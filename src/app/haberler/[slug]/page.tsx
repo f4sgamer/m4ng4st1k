@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getNewsBySlug } from "@/db/queries";
+import { getNewsBySlug, relatedMangaForNews } from "@/db/queries";
+import { Cover } from "@/components/Cover";
+import { MangaCard } from "@/components/MangaCard";
 import { SITE_URL } from "@/lib/config";
+import { formatPrice } from "@/lib/text";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -26,6 +29,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function NewsDetailPage({ params }: Props) {
   const item = await getNewsBySlug((await params).slug);
   if (!item) notFound();
+
+  const related = await relatedMangaForNews(item);
 
   const published = new Intl.DateTimeFormat("tr-TR", {
     dateStyle: "long",
@@ -67,7 +72,7 @@ export default async function NewsDetailPage({ params }: Props) {
     .filter(Boolean);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <nav aria-label="Konum" className="flex items-center gap-1.5 text-xs text-muted">
@@ -136,16 +141,54 @@ export default async function NewsDetailPage({ params }: Props) {
         </div>
       </article>
 
-      {item.seriesSlug && item.seriesTitle && (
-        <section className="glass flex flex-wrap items-center justify-between gap-4 p-5">
+      {/* Haberle İlgili Mangalar & Güncel En Ucuz Ciltleri */}
+      {related.series.length > 0 && (
+        <section className="glass space-y-5 p-5 sm:p-6" aria-labelledby="ilgili-mangalar">
           <div>
-            <p className="text-xs font-semibold text-accent2">İlgili manga serisi</p>
-            <p className="mt-0.5 font-display text-xl font-bold">{item.seriesTitle}</p>
-            <p className="text-xs text-muted">Türkiye mağazalarındaki en ucuz cilt fiyatlarını ve eksiklerini gör.</p>
+            <p className="text-xs font-bold tracking-wide text-accent2 uppercase">Haberde geçen mangalar</p>
+            <h2 id="ilgili-mangalar" className="mt-0.5 font-display text-xl font-bold sm:text-2xl">
+              İlgili seriler ve Türkiye’deki en ucuz fiyatları
+            </h2>
           </div>
-          <Link href={`/seri/${item.seriesSlug}`} className="btn-primary px-5 py-2 text-xs">
-            Fiyatları karşılaştır →
-          </Link>
+
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {related.series.map((rs) => (
+              <li key={rs.id}>
+                <Link
+                  href={`/seri/${rs.slug}`}
+                  prefetch={false}
+                  className="glass-card group flex items-center gap-3.5 p-3"
+                >
+                  <div className="w-14 shrink-0 overflow-hidden rounded-lg">
+                    <Cover title={rs.title} url={rs.coverUrl} small sizes="56px" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-base font-bold text-ink group-hover:text-accent2">
+                      {rs.title}
+                    </p>
+                    <p className="truncate text-xs text-muted">
+                      {rs.publisher} · {rs.volumes} cilt
+                    </p>
+                    <p className="mt-1 font-mono text-sm font-bold text-price">
+                      {rs.minPrice !== null ? `${formatPrice(rs.minPrice)}'den başlayan fiyatlar` : "Stok takibinde"}
+                    </p>
+                  </div>
+                  <span className="glass-btn shrink-0 rounded-full px-3 py-1 text-xs">Seriye git ›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          {related.volumes.length > 0 && (
+            <div className="border-t border-line pt-4">
+              <p className="mb-3 text-xs font-semibold text-muted">Hemen karşılaştırabileceğin ilgili ciltler</p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
+                {related.volumes.map((v) => (
+                  <MangaCard key={v.id} v={v} />
+                ))}
+              </div>
+            </div>
+          )}
         </section>
       )}
     </div>

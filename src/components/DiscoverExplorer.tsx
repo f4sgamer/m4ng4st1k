@@ -6,7 +6,7 @@ import { formatPrice } from "@/lib/text";
 import { Cover } from "./Cover";
 
 type StatusFilter = "all" | "completed" | "ongoing" | "oneshot";
-type SortMode = "popular" | "total_asc" | "avg_asc" | "short" | "long";
+type SortMode = "popular" | "newest" | "total_asc" | "avg_asc" | "short" | "long";
 
 const BUDGET_PRESETS = [
   { id: "any", label: "Tüm fiyatlar", min: null, max: null },
@@ -16,12 +16,25 @@ const BUDGET_PRESETS = [
   { id: "2500+", label: "2.500 TL ve üzeri", min: 2500, max: null },
 ] as const;
 
+const fmtSync = (iso: string | null | undefined) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Istanbul",
+  }).format(d);
+};
+
 /**
  * İnteraktif Keşfet & Fiyat Aralığına Göre Seri Önerici:
+ * - Mağazalardan her 6 saatte bir otomatik taranan canlı katalogla beslenir; yeni mangalar otomatik eklenir.
  * - Türkiye'de gerçekten tamamlanmış seriler, devam eden seriler ve tek ciltlik tam öyküler ayrılır.
- * - Bütçe aralığına (TL) ve türe göre anında seri önerir.
  */
-export function DiscoverExplorer({ catalog }: { catalog: CuratedSeries[] }) {
+export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries[]; lastSync?: string | null }) {
   const [status, setStatus] = useState<StatusFilter>("completed");
   const [preset, setPreset] = useState<string>("any");
   const [minTl, setMinTl] = useState<string>("");
@@ -29,6 +42,7 @@ export function DiscoverExplorer({ catalog }: { catalog: CuratedSeries[] }) {
   const [genre, setGenre] = useState<string>("Tümü");
   const [sort, setSort] = useState<SortMode>("popular");
   const [shown, setShown] = useState(24);
+  const syncLabel = fmtSync(lastSync);
 
   const genres = useMemo(() => {
     const counts = new Map<string, number>();
@@ -68,6 +82,7 @@ export function DiscoverExplorer({ catalog }: { catalog: CuratedSeries[] }) {
     });
 
     list.sort((a, b) => {
+      if (sort === "newest") return (b.latestAt ?? "").localeCompare(a.latestAt ?? "") || b.id - a.id;
       if (sort === "total_asc") return a.totalCost - b.totalCost || b.popularity - a.popularity;
       if (sort === "avg_asc") return a.avgPrice - b.avgPrice || b.popularity - a.popularity;
       if (sort === "short") return a.volumes - b.volumes || a.totalCost - b.totalCost;
@@ -83,9 +98,18 @@ export function DiscoverExplorer({ catalog }: { catalog: CuratedSeries[] }) {
       <div className="glass-strong space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
+            <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-2.5 py-0.5 font-bold text-emerald-800 dark:text-emerald-300">
+                <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+                Canlı katalog · {catalog.length} seri
+              </span>
+              {syncLabel && (
+                <span className="text-muted">Son otomatik güncelleme: {syncLabel}</span>
+              )}
+            </div>
             <h1 className="page-title">Keşfet &amp; Bütçene Göre Seri Bul</h1>
             <p className="mt-1 text-xs text-muted sm:text-sm">
-              Türkiye’de gerçekten tamamlanmış seriler ile devam eden serileri ayır, bütçe aralığına göre yeni seriler keşfet.
+              Yeni çıkan mangalar mağazalardan otomatik eklenir; tamamlanmış ve devam eden serileri bütçene göre filtrele.
             </p>
           </div>
           <Link href="/oneri-botu" className="btn-primary px-4 py-2 text-xs">
@@ -129,6 +153,7 @@ export function DiscoverExplorer({ catalog }: { catalog: CuratedSeries[] }) {
                 className="rounded-full border border-line bg-bg px-3 py-1 text-xs font-semibold"
               >
                 <option value="popular">En popüler</option>
+                <option value="newest">En yeni eklenenler</option>
                 <option value="total_asc">Toplam en ucuz</option>
                 <option value="avg_asc">Cilt başına en ucuz</option>
                 <option value="short">En kısa seri</option>

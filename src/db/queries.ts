@@ -4,6 +4,7 @@ import { rows } from "./client";
 import { compareOffers, discountPct, shippingFor } from "@/lib/pricing";
 import type { Filters, SortKey } from "@/lib/filters";
 import { fold, fuzzyScore, searchTokens } from "@/lib/text";
+import { matchCatalogSeries, type CatalogSeriesEntry } from "@/ingest/news";
 
 export type VolumeCard = {
   id: number; slug: string; number: number; label: string | null; seriesTitle: string; seriesSlug: string;
@@ -21,7 +22,7 @@ export type VolumeCard = {
 };
 
 const ACTIVE = sql`l.match_status IN ('auto','approved') AND st.active`;
-const HAS_LISTING = sql`EXISTS (SELECT 1 FROM listings x WHERE x.volume_id = v.id AND x.match_status IN ('auto','approved'))`;
+const HAS_LISTING = sql`EXISTS (SELECT 1 FROM listings x JOIN stores sx ON sx.id = x.store_id AND sx.active WHERE x.volume_id = v.id AND x.match_status IN ('auto','approved'))`;
 /** Sunucuya inmemiş kapak yalnızca next.config'te izinli sunuculardan gösterilir. */
 export const COVER = sql`coalesce('/kapak/' || v.cover_file, CASE WHEN v.cover_url LIKE 'https://img.kitapyurdu.com/%' OR v.cover_url LIKE 'https://i.dr.com.tr/%' THEN v.cover_url END)`;
 /** Kendi kapağı olmayan ciltte, aynı serinin numaraca en yakın kapağı gösterilir. */
@@ -318,19 +319,36 @@ export async function calendarVolumes(year: number, month: number, userId?: stri
     ORDER BY c."releaseDate" ASC, c."seriesTitle", c.number`);
 }
 
-/** Keşfet & Öneri Botu için zengin seri kataloğu. */
+/** Seçili ayın etrafındaki 7 aylık pencerede her ayda kaç cilt çıkışı olduğunu döner. */
+export async function calendarMonthCounts(year: number, month: number): Promise<Record<string, number>> {
+  const fromDt = new Date(Date.UTC(year, month - 4, 1));
+  const toDt = new Date(Date.UTC(year, month + 3, 1));
+  const start = fromDt.toISOString().slice(0, 10);
+  const end = toDt.toISOString().slice(0, 10);
+  const list = await rows<{ ym: string; n: number }>(sql`
+    SELECT to_char(v.release_date, 'YYYY-MM') AS ym, count(*)::int AS n
+    FROM volumes v
+    JOIN series s ON s.id = v.series_id
+    JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+    WHERE v.release_date >= ${start}::date AND v.release_date < ${end}::date AND ${HAS_LISTING}
+    GROUP BY 1`);
+  return Object.fromEntries(list.map((r) => [r.ym, r.n]));
+}
+
+/** Keşfet & Öneri Botu için zengin canlı seri kataloğu (her mağaza taramasında otomatik güncellenir). */
 export type CuratedSeries = {
   id: number; slug: string; title: string; publisher: string; author: string | null; volumes: number;
   inStockCount: number; totalCost: number; avgPrice: number; minPrice: number | null;
   coverUrl: string | null; completed: boolean; genres: string[]; popularity: number;
   description: string | null; jpVolumes: number | null; jpStatus: string | null;
+  latestAt: string | null;
 };
 export async function discoverCatalog(): Promise<CuratedSeries[]> {
   return rows<CuratedSeries>(sql`
     SELECT x.id, x.slug, x.title, x.publisher, x.author, x.volumes, x."inStockCount", x."totalCost",
            round(x."totalCost"::numeric / nullif(x."inStockCount", 0))::int AS "avgPrice",
            x."minPrice", x."coverUrl", x.completed, x.genres, x.popularity, x.description,
-           x."jpVolumes", x."jpStatus"
+           x."jpVolumes", x."jpStatus", x."latestAt"
     FROM (
       SELECT s.id, s.slug, s.title, p.name AS publisher, s.author, s.status = 'completed' AS completed,
              s.popularity, s.description, s.jp_volumes AS "jpVolumes", s.jp_status::text AS "jpStatus",
@@ -338,6 +356,7 @@ export async function discoverCatalog(): Promise<CuratedSeries[]> {
              count(b.price)::int AS "inStockCount",
              coalesce(sum(b.price), 0)::int AS "totalCost",
              min(b.price) AS "minPrice",
+             max(coalesce(v.release_date::text, v.created_at::date::text)) AS "latestAt",
              (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
              coalesce((SELECT json_agg(g.name ORDER BY g.name) FROM series_genres sg JOIN genres g ON g.id = sg.genre_id WHERE sg.series_id = s.id), '[]'::json) AS genres
       FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
@@ -351,8 +370,14 @@ export async function discoverCatalog(): Promise<CuratedSeries[]> {
     ORDER BY x.popularity DESC, x.title ASC`);
 }
 
+export async function lastCatalogSyncAt(): Promise<string | null> {
+  const [r] = await rows<{ at: string | null }>(sql`
+    SELECT max(finished_at)::text AS at FROM scraper_runs WHERE status IN ('success', 'partial')`);
+  return r?.at ?? null;
+}
+
 export async function curatedShelves() {
-  const [all, drops] = await Promise.all([discoverCatalog(), realDrops(12)]);
+  const [all, drops, lastSync] = await Promise.all([discoverCatalog(), realDrops(12), lastCatalogSyncAt()]);
   const completedAll = all.filter((s) => s.completed);
   const ongoingAll = all.filter((s) => !s.completed);
   const underBudget = completedAll
@@ -367,7 +392,7 @@ export async function curatedShelves() {
     .filter((s) => s.volumes >= 5 && s.avgPrice > 0)
     .sort((a, b) => a.avgPrice - b.avgPrice)
     .slice(0, 12);
-  return { all, completedAll, ongoingAll, underBudget, shortGems, budgetLong, drops };
+  return { all, completedAll, ongoingAll, underBudget, shortGems, budgetLong, drops, lastSync };
 }
 
 /** Anlık arama önerileri: seri + cilt + yayınevi (yazım hatası toleranslı). */
@@ -543,38 +568,105 @@ export type NewsCard = {
   id: number; slug: string; title: string; summary: string | null; highlight: string | null; url: string;
   source: string; language: string; imageUrl: string | null;
   seriesId: number | null; seriesTitle: string | null; seriesSlug: string | null;
+  seriesCoverUrl: string | null; seriesMinPrice: number | null; seriesVolumes: number | null;
   publishedAt: string; total?: number;
 };
 
-export async function listNews(opts: { page?: number; limit?: number } = {}) {
+const NEWS_SERIES_JOIN = sql`
+  LEFT JOIN series se ON se.id = n.series_id
+  LEFT JOIN LATERAL (
+    SELECT count(v.id)::int AS vols,
+           (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS cover,
+           min(b.price) AS min_price
+    FROM volumes v
+    LEFT JOIN LATERAL (
+      SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id
+      WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}
+    ) b ON true
+    WHERE v.series_id = se.id AND ${HAS_LISTING}
+  ) sm ON se.id IS NOT NULL`;
+
+export async function listNews(opts: { page?: number; limit?: number; source?: string | null; onlyWithManga?: boolean } = {}) {
   const limit = opts.limit ?? 18;
   const page = Math.max(1, opts.page ?? 1);
+  const conds: SQL[] = [sql`n.language = 'tr'`];
+  if (opts.source) conds.push(sql`n.source = ${opts.source}`);
+  if (opts.onlyWithManga) conds.push(sql`n.series_id IS NOT NULL`);
   const items = await rows<NewsCard>(sql`
     SELECT n.id, n.slug, n.title, n.summary, n.highlight, n.url, n.source, n.language, n.image_url AS "imageUrl",
            n.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
+           sm.cover AS "seriesCoverUrl", sm.min_price AS "seriesMinPrice", sm.vols AS "seriesVolumes",
            n.published_at::text AS "publishedAt", count(*) OVER ()::int AS total
-    FROM news_items n LEFT JOIN series se ON se.id = n.series_id
-    WHERE n.language = 'tr'
+    FROM news_items n ${NEWS_SERIES_JOIN}
+    WHERE ${sql.join(conds, sql` AND `)}
     ORDER BY n.published_at DESC, n.id DESC
     LIMIT ${limit} OFFSET ${(page - 1) * limit}`);
   return { items, total: items[0]?.total ?? 0 };
+}
+
+export async function listNewsSources(): Promise<{ source: string; n: number }[]> {
+  return rows<{ source: string; n: number }>(sql`
+    SELECT source, count(*)::int AS n FROM news_items WHERE language = 'tr'
+    GROUP BY source ORDER BY n DESC, source ASC`);
 }
 
 export const getNewsBySlug = cache(async (slug: string) =>
   (await rows<NewsCard>(sql`
     SELECT n.id, n.slug, n.title, n.summary, n.highlight, n.url, n.source, n.language, n.image_url AS "imageUrl",
            n.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
+           sm.cover AS "seriesCoverUrl", sm.min_price AS "seriesMinPrice", sm.vols AS "seriesVolumes",
            n.published_at::text AS "publishedAt"
-    FROM news_items n LEFT JOIN series se ON se.id = n.series_id
+    FROM news_items n ${NEWS_SERIES_JOIN}
     WHERE n.slug = ${slug} AND n.language = 'tr' LIMIT 1`))[0] ?? null);
 
 export const newsForSeries = (seriesId: number, limit = 4) => rows<NewsCard>(sql`
   SELECT n.id, n.slug, n.title, n.summary, n.highlight, n.url, n.source, n.language, n.image_url AS "imageUrl",
          n.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
+         sm.cover AS "seriesCoverUrl", sm.min_price AS "seriesMinPrice", sm.vols AS "seriesVolumes",
          n.published_at::text AS "publishedAt"
-  FROM news_items n LEFT JOIN series se ON se.id = n.series_id
+  FROM news_items n ${NEWS_SERIES_JOIN}
   WHERE n.series_id = ${seriesId} AND n.language = 'tr'
   ORDER BY n.published_at DESC LIMIT ${limit}`);
+
+export type NewsRelatedSeries = {
+  id: number; slug: string; title: string; publisher: string; volumes: number;
+  coverUrl: string | null; minPrice: number | null;
+};
+
+/** Bir haberde geçen tüm katalog mangalarını (en fazla 4 seri) ve en ucuz ciltlerini döner. */
+export async function relatedMangaForNews(item: NewsCard): Promise<{ series: NewsRelatedSeries[]; volumes: VolumeCard[] }> {
+  const catalog = await rows<CatalogSeriesEntry>(sql`
+    SELECT s.id, s.title, s.aliases, s.author
+    FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+    ORDER BY s.popularity DESC, s.id ASC`);
+  const ids = new Set<number>();
+  if (item.seriesId) ids.add(item.seriesId);
+  for (const id of matchCatalogSeries(item.title, item.summary, catalog, 4)) ids.add(id);
+  const picked = [...ids].slice(0, 4);
+  if (!picked.length) return { series: [], volumes: [] };
+
+  const idList = sql.join(picked.map((id) => sql`${id}`), sql`, `);
+  const [series, volumes] = await Promise.all([
+    rows<NewsRelatedSeries>(sql`
+      SELECT s.id, s.slug, s.title, p.name AS publisher, count(v.id)::int AS volumes,
+             (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
+             min(b.price) AS "minPrice"
+      FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+      JOIN volumes v ON v.series_id = s.id AND ${HAS_LISTING}
+      LEFT JOIN LATERAL (
+        SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id
+        WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}
+      ) b ON true
+      WHERE s.id IN (${idList})
+      GROUP BY s.id, p.name`),
+    rows<VolumeCard>(sql`
+      ${cards()} WHERE s.id IN (${idList}) AND b.price IS NOT NULL
+      ORDER BY (s.id = ${picked[0]}) DESC, v.number ASC
+      LIMIT 6`),
+  ]);
+  series.sort((a, b) => picked.indexOf(a.id) - picked.indexOf(b.id));
+  return { series, volumes };
+}
 
 /** Kullanıcının kendi özel kitaplığı için sırt görünümlü raf verisi. */
 export const userOwnBookcase = (userId: string) => rows<ShelfSeries & { hasNote: boolean; rating: number | null }>(sql`

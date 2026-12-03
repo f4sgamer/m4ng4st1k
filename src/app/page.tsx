@@ -17,7 +17,7 @@ export default async function Home() {
     realDrops(16),
     preorderVolumes(10),
     recentlyRestocked(12),
-    listNews({ limit: 4 }),
+    listNews({ limit: 6 }),
     activeSponsored("home"),
   ]);
 
@@ -152,25 +152,30 @@ export default async function Home() {
           <div className="mb-3 flex items-baseline justify-between gap-3 md:mb-4">
             <div>
               <h2 id="haberler-sec" className="page-title">Manga haberleri</h2>
-              <p className="mt-0.5 text-xs text-muted sm:text-sm">Türkçe kaynaklardan otomatik derlenen güncel manga haberleri</p>
+              <p className="mt-0.5 text-xs text-muted sm:text-sm">Türkçe kaynaklardan her saat otomatik derlenen güncel manga haberleri</p>
             </div>
             <Link href="/haberler" className="shrink-0 text-xs font-semibold text-accent2 hover:underline sm:text-sm">
               Tüm haberler →
             </Link>
           </div>
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
             {news.items.map((n) => (
               <Link key={n.id} href={`/haberler/${n.slug}`} className="glass-card flex flex-col p-4">
                 <div className="flex items-center justify-between gap-2 text-xs text-muted">
                   <span className="font-semibold text-accent2">{n.source}</span>
                   <time dateTime={n.publishedAt}>{newsDate(n.publishedAt)}</time>
                 </div>
-                <h3 className="mt-2 line-clamp-3 font-display text-base leading-snug font-semibold sm:text-lg">{n.title}</h3>
+                <h3 className="mt-2 line-clamp-2 font-display text-base leading-snug font-semibold sm:text-lg">{n.title}</h3>
                 {(n.highlight || n.summary) && (
                   <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted">{n.highlight || n.summary}</p>
                 )}
                 {n.seriesTitle && (
-                  <span className="mt-auto pt-3 text-xs font-semibold text-accent2">İlgili seri: {n.seriesTitle} →</span>
+                  <span className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs font-semibold text-accent2">
+                    <span className="truncate">İlgili manga: {n.seriesTitle}</span>
+                    {n.seriesMinPrice !== null && (
+                      <span className="shrink-0 font-mono text-price">{formatPrice(n.seriesMinPrice)}~</span>
+                    )}
+                  </span>
                 )}
               </Link>
             ))}

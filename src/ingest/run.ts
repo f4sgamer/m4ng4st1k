@@ -87,15 +87,36 @@ export async function ingestStore(a: StoreAdapter, opts: { items?: RawItem[]; is
     const isbn = await fillIsbns(store.id, http, opts.isbnBudget ?? 0);
     await matchAll();
     if (!a.catalogOnly) await refreshRanks(store.id, kept);
+    const runStatus = c.errors + isbn.errors ? (c.items.length ? "partial" : "failed") : "success";
     await db.update(s.scraperRuns).set({
-      status: c.errors + isbn.errors ? (c.items.length ? "partial" : "failed") : "success", finishedAt: new Date(),
+      status: runStatus, finishedAt: new Date(),
       itemsSeen: c.items.length, itemsUpdated: updated, errorCount: c.errors + isbn.errors, lastError: c.lastError ?? isbn.lastError,
     }).where(eq(s.scraperRuns.id, run.id));
     console.log(`${store.name}: ${c.items.length} ürün, ${kept.length} manga, ${updated} değişiklik, ${isbn.done} ISBN, ${c.errors + isbn.errors} hata`, c.lastError ?? "");
+    // Art arda 3 taramada 0 ürünle hata veren çalışmayan mağazayı otomatik pasife al
+    if (runStatus === "failed") {
+      const recent = await rows<{ status: string; itemsSeen: number }>(sql`
+        SELECT status, items_seen AS "itemsSeen" FROM scraper_runs
+        WHERE store_id = ${store.id} ORDER BY id DESC LIMIT 3`);
+      if (recent.length >= 3 && recent.every((r) => r.status === "failed" && r.itemsSeen === 0)) {
+        await db.update(s.stores).set({ active: false }).where(eq(s.stores.id, store.id));
+        console.warn(`${store.name}: art arda 3 başarısız tarama nedeniyle otomatik pasife alındı.`);
+      }
+    }
   } catch (e) {
     await db.update(s.scraperRuns).set({ status: "failed", finishedAt: new Date(), errorCount: 1, lastError: String(e).slice(0, 500) }).where(eq(s.scraperRuns.id, run.id));
     throw e;
   }
+}
+
+/** Kodda aktif bağdaştırıcısı kaldırılmış veya 0 stoklu kırık mağazaları otomatik pasife alır. */
+export async function deactivateBrokenStores() {
+  const db = await getDb();
+  const validKeys = ADAPTERS.map((a) => a.key);
+  await db.execute(sql`
+    UPDATE stores SET active = false
+    WHERE active = true AND source_type = 'scrape'
+      AND (adapter_key IS NULL OR adapter_key NOT IN (${sql.join(validKeys.map((k) => sql`${k}`), sql`, `)}))`);
 }
 
 async function saveListings(storeId: number, items: RawItem[], complete: boolean) {

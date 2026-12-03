@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { NEWS_FEEDS, parseRssXml } from "./news";
+import { isMangaNews, matchCatalogSeries, NEWS_FEEDS, parseRssXml, parseWpJson } from "./news";
 
-describe("Manga haber RSS ayrıştırıcı", () => {
+describe("Manga haber ayrıştırıcı ve seri eşleştirici", () => {
   it("yalnızca Türkçe haber kaynaklarını barındırır", () => {
-    assert.ok(NEWS_FEEDS.length >= 4);
+    assert.ok(NEWS_FEEDS.length >= 10);
     assert.ok(NEWS_FEEDS.every((f) => f.language === "tr"));
   });
 
-  it("genel Türkçe kaynakta yalnızca manga/anime haberlerini geçirir ve öne çıkan detayı çıkarır", () => {
+  it("genel Türkçe kaynakta yalnızca manga/anime haberlerini geçirir, ilgisiz oyun/TCG haberlerini eler", () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
       <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel>
         <item>
@@ -17,6 +17,12 @@ describe("Manga haber RSS ayrıştırıcı", () => {
           <description><![CDATA[<p>Kült <b>manga</b> serisi için yeni cilt tarihi açıklandı.</p>]]></description>
           <content:encoded><![CDATA[<p>Kült <b>manga</b> serisi için yeni cilt tarihi açıklandı. Yayınevi resmi duyurusunda 2026 Ekim ayında Türkçe baskının raflarda olacağını belirtti ve koleksiyonerlere özel poster müjdesi verdi.</p>]]></content:encoded>
           <pubDate>Mon, 01 Dec 2025 10:00:00 +0300</pubDate>
+        </item>
+        <item>
+          <title>Cyberpunk TCG Turnuva Takvimi Açıklandı</title>
+          <link>https://frpnet.net/haber/cyberpunk-tcg</link>
+          <description>Kart oyunu turnuvası başlıyor.</description>
+          <pubDate>Mon, 01 Dec 2025 09:30:00 +0300</pubDate>
         </item>
         <item>
           <title>Klasik Polisiye Roman Önerileri</title>
@@ -35,6 +41,47 @@ describe("Manga haber RSS ayrıştırıcı", () => {
     assert.equal(parsed[0].title, "Berserk Yeni Cilt Duyuruldu");
     assert.ok((parsed[0].summary ?? "").includes("2026 Ekim ayında"));
     assert.ok((parsed[0].highlight ?? "").includes("2026 Ekim"));
+    assert.equal(isMangaNews("Marvel Tokon Fighting Souls İnceleme", "Dövüş oyunu incelemesi"), false);
+  });
+
+  it("WordPress REST API verisinden görsel, özet ve öne çıkan detayı çıkarır", () => {
+    const out = parseWpJson(
+      [
+        {
+          link: "https://frpnet.net/haber/one-piece-yeni",
+          date_gmt: "2026-12-03T10:00:00",
+          title: { rendered: "The One Piece Animesinden Yeni Fragman Geldi" },
+          content: {
+            rendered:
+              "<p>WIT Studio tarafından hazırlanan yeni One Piece animesi için resmi çıkış tarihi 2027 Şubat olarak duyuruldu ve yeni seslendirme kadrosu tanıtıldı.</p>",
+          },
+          _embedded: { "wp:featuredmedia": [{ source_url: "https://frpnet.net/img/op.jpg" }] },
+        },
+      ],
+      { source: "FRPNET", url: "https://frpnet.net/wp-json/wp/v2/posts", language: "tr", kind: "wp", mangaDedicated: false },
+    );
+    assert.equal(out.length, 1);
+    assert.equal(out[0].imageUrl, "https://frpnet.net/img/op.jpg");
+    assert.ok((out[0].highlight ?? "").includes("2027"));
+  });
+
+  it("İngilizce ve Türkçe seri adlarını katalog serileriyle doğru eşleştirir", () => {
+    const catalog = [
+      { id: 10, title: "Titana Saldırı", aliases: [], author: "Hajime Isayama" },
+      { id: 20, title: "İblis Keser", aliases: [], author: "Koyoharu Gotouge" },
+      { id: 30, title: "One Piece", aliases: [], author: "Eiichiro Oda" },
+    ];
+    assert.deepEqual(
+      matchCatalogSeries("Attack on Titan Stüdyosundan Yeni Anime Duyurusu", "WIT Studio ve Hajime Isayama gündemde.", catalog),
+      [10],
+    );
+    assert.deepEqual(
+      matchCatalogSeries("Demon Slayer Yeni Filmi Gişe Rekoru Kırdı", "Kimetsu no Yaiba serisi zirvede.", catalog),
+      [20],
+    );
+    assert.deepEqual(
+      matchCatalogSeries("Eiichiro Oda yeni röportajında finali anlattı", "Ünlü mangaka serinin sonuna yaklaşıldığını söyledi.", catalog),
+      [30],
+    );
   });
 });
-

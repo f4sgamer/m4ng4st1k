@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 };
 
 export default async function DiscoverPage() {
-  const { all, drops } = await curatedShelves();
+  const { all, drops, lastSync } = await curatedShelves();
 
   return (
     <div className="space-y-12">
-      <DiscoverExplorer catalog={all} />
+      <DiscoverExplorer catalog={all} lastSync={lastSync} />
 
       {drops.length > 0 && (
         <section>

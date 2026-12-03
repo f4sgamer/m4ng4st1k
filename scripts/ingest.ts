@@ -14,7 +14,8 @@ import { applyShelves, fillTones } from "../src/ingest/shelves";
 import { checkAlerts } from "../src/lib/alerts";
 import { flushMail } from "../src/lib/mail";
 import { ingestNews } from "../src/ingest/news";
-import { ingestStore, matchAll, purgeSample, refreshRanks, removeEmpty } from "../src/ingest/run";
+import { syncCatalogMetadata } from "../src/ingest/catalog-sync";
+import { deactivateBrokenStores, ingestStore, matchAll, purgeSample, refreshRanks, removeEmpty } from "../src/ingest/run";
 
 async function rebuild() {
   const [c] = await rows<{ n: number }>(sql`SELECT ((SELECT count(*) FROM favorites) + (SELECT count(*) FROM collection_items) + (SELECT count(*) FROM price_alerts))::int AS n`);
@@ -36,6 +37,7 @@ async function main() {
   const h = await getHandle();
   await h.migrate();
   await purgeSample();
+  await deactivateBrokenStores();
   let failed = 0;
   if (args.includes("--yeniden-eslestir")) await rebuild();
   if (!args.includes("--yok"))
@@ -49,6 +51,10 @@ async function main() {
   else await matchAll();
   await removeEmpty();
   await applyGenres();
+  try {
+    const sync = await syncCatalogMetadata(Number(opt("anilist") ?? 30));
+    console.log(`Katalog senkron: ${sync.enriched} seri zenginleştirildi, ${sync.statusUpdated} yayın durumu güncellendi.`);
+  } catch (e) { console.error("Katalog senkron:", e); }
   await applyShelves();
   await fillTones();
   console.log(`Alarm: ${await checkAlerts()} gerçekleşti, ${await flushMail(200)} e-posta gönderildi.`);

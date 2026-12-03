@@ -70,10 +70,13 @@ function tsoft(key: string, name: string, origin: string, path: string, cdn: str
       const items = found(cards.map((_, el) => {
         const c = $(el);
         const a = c.find("a.product-title").first();
+        const oosText = /\b(tukendi|stokta yok|temin edilemiyor)\b/.test(clean(c.find(".out-of-stock, .stock-alarm, .badge-stock, .product-stock").text())?.toLocaleLowerCase("tr-TR") ?? "");
+        const cartBtn = c.find(".add-to-cart-btn").first();
+        const cartHidden = cartBtn.length === 0 || /display\s*:\s*none|d-none|hidden/i.test(`${cartBtn.attr("style") ?? ""} ${cartBtn.attr("class") ?? ""}`);
         return item(origin, {
           externalId: a.attr("href"), href: a.attr("href"), title: clean(a.text()), price: parsePrice(c.find(".product-price").first().text()),
           listPrice: parsePrice(c.find(".product-price-not-discounted").first().text()), publisher: clean(c.find(".brand-title").first().text()),
-          author: clean(c.find(".model-info, .model-title").first().text()), inStock: c.find(".add-to-cart-btn").length > 0,
+          author: clean(c.find(".model-info, .model-title").first().text()), inStock: !oosText && !cartHidden,
           isPreorder: detectPreorder(c.text(), null),
           coverUrl: cover(c.find("img[data-src]").attr("data-src"), cdn),
         });
@@ -159,36 +162,5 @@ export const kitapAmbari: StoreAdapter = {
   },
 };
 
-export const bkmKitap = tsoft("bkm-kitap", "BKM Kitap", "https://www.bkmkitap.com", "/manga-kitaplari", "cdn.bkmkitap.com");
-
-const PD = "https://www.pandora.com.tr";
-export const pandora: StoreAdapter = {
-  key: "pandora", catalogOnly: true,
-  store: { name: "Pandora", slug: "pandora", homepage: `${PD}/` },
-  origin: PD,
-  pageUrl: (p) => `${PD}/kitaplar/cizgi-roman-manga${p > 1 ? `?sayfa=${p}` : ""}`,
-  parsePage(html) {
-    const $ = cheerio.load(html);
-    const cards = $(".edebiyat-urun, .product-card, .kitap-item");
-    const items = found(cards.map((_, el) => {
-      const c = $(el);
-      const a = c.find("a.urun-adi, a.product-name, .kitap-adi a").first();
-      const href = a.attr("href");
-      return item(PD, {
-        externalId: c.attr("data-id") ?? href,
-        href,
-        title: clean(a.text()),
-        author: clean(c.find(".yazar, .product-author").first().text()),
-        publisher: clean(c.find(".yayinevi, .product-publisher").first().text()),
-        price: parsePrice(c.find(".indirimli-fiyat, .sale-price, .fiyat").first().text()),
-        listPrice: parsePrice(c.find(".liste-fiyati, .old-price").first().text()),
-        isbn: clean(c.attr("data-isbn") ?? c.find('[itemprop="isbn"]').attr("content")),
-        inStock: c.find(".sepete-ekle, .add-to-cart").length > 0 && !/tükendi|stokta yok/i.test(c.text()),
-      });
-    }).get());
-    const pages = [...html.matchAll(/[?&]sayfa=(\d+)/g)].map((m) => Number(m[1]));
-    return { items, cards: cards.length, lastPage: Math.max(1, ...pages) };
-  },
-};
-
-export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, ravza, kitapsec, istanbulKitapcisi, kitapAmbari, bkmKitap, pandora];
+/** Yalnızca canlı taramada ve ürün bağlantılarında doğrulanmış çalışan mağazalar. */
+export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, ravza, kitapsec, istanbulKitapcisi, kitapAmbari];

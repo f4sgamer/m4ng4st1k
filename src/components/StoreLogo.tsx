@@ -17,8 +17,6 @@ const BRANDS: Record<string, Brand> = {
   kitapsec: { bg: "#0284c7", fg: "#ffffff", ring: "#38bdf8", mono: "KS", icon: "book" },
   "istanbul-kitapcisi": { bg: "#7c2d12", fg: "#fef3c7", ring: "#d97706", mono: "İK", icon: "bridge" },
   "kitap-ambari": { bg: "#92400e", fg: "#fef3c7", ring: "#f59e0b", mono: "KA", icon: "box" },
-  "bkm-kitap": { bg: "#dc2626", fg: "#ffffff", ring: "#f87171", mono: "BKM", icon: "book" },
-  pandora: { bg: "#6d28d9", fg: "#ffffff", ring: "#a78bfa", mono: "PD", icon: "star" },
 };
 
 function resolveBrand(slug?: string | null, name?: string): Brand {
@@ -32,8 +30,6 @@ function resolveBrand(slug?: string | null, name?: string): Brand {
   if (f.includes("kitapsec")) return BRANDS.kitapsec;
   if (f.includes("istanbul")) return BRANDS["istanbul-kitapcisi"];
   if (f.includes("ambar")) return BRANDS["kitap-ambari"];
-  if (f.includes("bkm")) return BRANDS["bkm-kitap"];
-  if (f.includes("pandora")) return BRANDS.pandora;
   const initials = (name ?? "M")
     .split(/\s+/)
     .filter(Boolean)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Matcher } from "./match";
 import { parseTitle } from "./parse";
-import { bkmKitap, dropPublisher, gerekliSeyler, idefix, kitapAmbari, kitapsec, pandora, ravza } from "./stores";
+import { dropPublisher, EXTRA, gerekliSeyler, idefix, kitapAmbari, kitapsec, ravza } from "./stores";
 
 describe("ek mağazalar", () => {
   it("idefix yayınevi önekini atar", () => {
@@ -11,11 +11,15 @@ describe("ek mağazalar", () => {
     expect(r.items).toHaveLength(1);
     expect(r.items[0]).toMatchObject({ title: "Berserk Cilt 1", price: 17612, inStock: true, publisher: "Athica Yayınları" });
   });
-  it("Ravza (T-Soft)", () => {
-    const r = ravza.parsePage(`Toplam <span class="b">726</span> ürün bulunmaktadır.<div class="product-item"><a class="product-title" href="/mashle-8">Mashle 8</a><a class="brand-title">Akılçelen Kitaplar</a>
-      <span class="product-price-not-discounted">230,00</span><span class="product-price">188,60</span><span class="add-to-cart-btn"></span></div>`);
+  it("Ravza (T-Soft) stok ve tükenen ürün ayrımı", () => {
+    const r = ravza.parsePage(`Toplam <span class="b">726</span> ürün bulunmaktadır.
+      <div class="product-item"><a class="product-title" href="/mashle-8">Mashle 8</a><a class="brand-title">Akılçelen Kitaplar</a>
+      <span class="product-price-not-discounted">230,00</span><span class="product-price">188,60</span><span class="add-to-cart-btn"></span></div>
+      <div class="product-item"><a class="product-title" href="/mashle-9">Mashle 9</a><a class="brand-title">Akılçelen Kitaplar</a>
+      <span class="product-price">188,60</span><span class="add-to-cart-btn d-none"></span><span class="out-of-stock">Tükendi</span></div>`);
     expect(r.lastPage).toBe(23);
-    expect(r.items[0]).toMatchObject({ price: 18860, listPrice: 23000, url: "https://www.ravzakitap.com/mashle-8" });
+    expect(r.items[0]).toMatchObject({ price: 18860, listPrice: 23000, inStock: true, url: "https://www.ravzakitap.com/mashle-8" });
+    expect(r.items[1]).toMatchObject({ price: 18860, inStock: false, url: "https://www.ravzakitap.com/mashle-9" });
   });
   it("Gerekli Şeyler: sepet düğmesi yoksa stokta değil", () => {
     const r = gerekliSeyler.parsePage(`<div class="showcase"><div class="showcase-brand">Gerekli Şeyler</div><div class="showcase-title"><a href="/urun/a">Naruto 1.Cilt</a></div><div class="showcase-price-new">180,00 TL</div></div><a href="?tp=22">`);
@@ -37,15 +41,10 @@ describe("ek mağazalar", () => {
   });
   it("ek mağaza yeni seri açamaz", () =>
     expect(new Matcher().decide({ storeId: 1, title: "Batman 1", author: null, publisherId: 1, isbn: null, catalogOnly: true })).toMatchObject({ kind: "pending" }));
-  it("BKM Kitap (T-Soft)", () => {
-    const r = bkmKitap.parsePage(`Toplam <span>64</span> ürün<div class="product-item"><a class="product-title" href="/berserk-1">Berserk 1. Cilt</a><a class="brand-title">Athica</a><span class="product-price-not-discounted">320,00 TL</span><span class="product-price">240,00 TL</span><span class="add-to-cart-btn"></span></div>`);
-    expect(r.lastPage).toBe(2);
-    expect(r.items[0]).toMatchObject({ title: "Berserk 1. Cilt", price: 24000, listPrice: 32000, inStock: true, url: "https://www.bkmkitap.com/berserk-1" });
-  });
-  it("Pandora", () => {
-    const r = pandora.parsePage(`<div class="kitap-item" data-id="91" data-isbn="9786055686390"><div class="kitap-adi"><a href="/kitap/uzumaki/91">Uzumaki 1. Cilt</a></div><div class="yazar">Junji Ito</div><div class="yayinevi">Komikşeyler</div><span class="liste-fiyati">280,00 TL</span><span class="indirimli-fiyat">210,00 TL</span><button class="sepete-ekle">Sepete Ekle</button></div><a href="?sayfa=5">`);
-    expect(r.lastPage).toBe(5);
-    expect(r.items[0]).toMatchObject({ externalId: "91", isbn: "9786055686390", price: 21000, listPrice: 28000, inStock: true });
+  it("kırık 404 mağazalar listede yer almaz", () => {
+    const keys = EXTRA.map((x) => x.key);
+    expect(keys).not.toContain("bkm-kitap");
+    expect(keys).not.toContain("pandora");
   });
   it("iki cilt bir arada & ile", () => expect(parseTitle("Dragon Ball 3&4.Cilt")).toMatchObject({ series: "Dragon Ball", number: 3, label: "3-4" }));
 });

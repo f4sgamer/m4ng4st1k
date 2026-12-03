@@ -6,25 +6,122 @@ import * as s from "@/db/schema";
 import { fold, slugify } from "@/lib/text";
 import { USER_AGENT } from "./http";
 
-type FeedDef = {
+export type FeedDef = {
   source: string;
   url: string;
   language: "tr";
+  kind?: "rss" | "wp";
   /** true: tüm öğeler zaten manga/anime odaklı, false: başlık/özet/etiket manga filtresinden geçer */
   mangaDedicated: boolean;
+  /** Kaynaktan tek seferde alınacak maksimum öğe */
+  limit?: number;
 };
 
-/** Yalnızca doğrulanmış aktif Türkçe manga/geek haber kaynakları. */
+/** Yalnızca canlı sunucuda HTTP 200 ile doğrulanan aktif Türkçe manga/anime haber kaynakları. */
 export const NEWS_FEEDS: FeedDef[] = [
-  { source: "Kayıp Rıhtım", url: "https://kayiprihtim.com/feed/", language: "tr", mangaDedicated: false },
-  { source: "FRPNET", url: "https://frpnet.net/feed", language: "tr", mangaDedicated: false },
-  { source: "IGN Türkiye", url: "https://tr.ign.com/feed.xml", language: "tr", mangaDedicated: false },
-  { source: "Geekyapar!", url: "https://geekyapar.com/feed/", language: "tr", mangaDedicated: false },
-  { source: "Fantastik Canavarlar", url: "https://fantastikcanavarlar.com/feed/", language: "tr", mangaDedicated: false },
+  // WordPress REST API kaynakları (tam içerik + yüksek çözünürlüklü görsel + bol haber)
+  { source: "FRPNET", url: "https://frpnet.net/wp-json/wp/v2/posts?search=manga&per_page=25&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, limit: 25 },
+  { source: "FRPNET", url: "https://frpnet.net/wp-json/wp/v2/posts?search=anime&per_page=25&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, limit: 25 },
+  { source: "Geekyapar!", url: "https://geekyapar.com/wp-json/wp/v2/posts?search=manga&per_page=25&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, limit: 25 },
+  { source: "Geekyapar!", url: "https://geekyapar.com/wp-json/wp/v2/posts?search=anime&per_page=25&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, limit: 25 },
+  { source: "Genzo Manga", url: "https://www.thegenzo.com/wp-json/wp/v2/posts?per_page=30&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, limit: 30 },
+  { source: "AnimeFantastica", url: "https://www.animefantastica.com/wp-json/wp/v2/posts?per_page=25&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: true, limit: 25 },
+  { source: "Atarita", url: "https://www.atarita.com/wp-json/wp/v2/posts?search=manga&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, limit: 15 },
+  { source: "Atarita", url: "https://www.atarita.com/wp-json/wp/v2/posts?search=anime&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, limit: 15 },
+  { source: "SaveButonu", url: "https://savebutonu.com/wp-json/wp/v2/posts?search=manga&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, limit: 15 },
+  { source: "SaveButonu", url: "https://savebutonu.com/wp-json/wp/v2/posts?search=anime&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, limit: 15 },
+
+  // Doğrulanmış Türkçe RSS beslemeleri (Kayıp Rıhtım çoklu sayfa arşivi dahil)
+  { source: "Kayıp Rıhtım", url: "https://kayiprihtim.com/category/haberler/cizgi-roman-manga/feed/", language: "tr", kind: "rss", mangaDedicated: false, limit: 15 },
+  { source: "Kayıp Rıhtım", url: "https://kayiprihtim.com/category/haberler/cizgi-roman-manga/feed/?paged=2", language: "tr", kind: "rss", mangaDedicated: false, limit: 15 },
+  { source: "Kayıp Rıhtım", url: "https://kayiprihtim.com/category/haberler/cizgi-roman-manga/feed/?paged=3", language: "tr", kind: "rss", mangaDedicated: false, limit: 15 },
+  { source: "Kayıp Rıhtım", url: "https://kayiprihtim.com/feed/", language: "tr", kind: "rss", mangaDedicated: false, limit: 15 },
+  { source: "IGN Türkiye", url: "https://tr.ign.com/feed.xml", language: "tr", kind: "rss", mangaDedicated: false, limit: 40 },
+  { source: "Webtekno", url: "https://www.webtekno.com/rss.xml", language: "tr", kind: "rss", mangaDedicated: false, limit: 40 },
+  { source: "DonanımHaber", url: "https://www.donanimhaber.com/rss/tum/", language: "tr", kind: "rss", mangaDedicated: false, limit: 40 },
+  { source: "Beyazperde", url: "https://www.beyazperde.com/rss/haberler.xml", language: "tr", kind: "rss", mangaDedicated: false, limit: 25 },
+  { source: "Playtuşu", url: "https://www.playtusu.com/feed/", language: "tr", kind: "rss", mangaDedicated: false, limit: 15 },
+  { source: "Bigumigu", url: "https://bigumigu.com/feed/", language: "tr", kind: "rss", mangaDedicated: false, limit: 15 },
 ];
 
+/** Kesin manga/anime konu filtresi: genel oyun/Marvel/TCG gürültüsünü dışarıda bırakır. */
 const MANGA_NEWS_RE =
-  /\b(manga|anime|shonen|seinen|shoujo|mangaka|cizgi roman|one piece|berserk|jujutsu|chainsaw man|naruto|bleach|demon slayer|iblis keser|vinland saga|attack on titan|titana saldiri|hunter x hunter|sakamoto|dandadan|blue lock|dragon ball|frieren|solo leveling|spy x family|gerekli seyler|athica|marmara cizgi|komikseyler|akil celen|kurukafa|kayip kita|crunchyroll|shueisha|kodansha|jump|webtoon|manhwa|studio ghibli|miyazaki)\b/;
+  /\b(manga|mangaka|anime|animesi|animeleri|animenin|shonen|seinen|shoujo|josei|manhwa|manhua|webtoon|one piece|berserk|jujutsu kaisen|chainsaw man|testere adam|naruto|boruto|bleach|demon slayer|kimetsu no yaiba|iblis keser|vinland saga|attack on titan|titana saldiri|hunter x hunter|sakamoto days|sakamoto gunleri|dandadan|blue lock|dragon ball|frieren|solo leveling|spy x family|one punch man|tek yumruk|death note|olum defteri|fullmetal alchemist|celik simyaci|my hero academia|kahramanlik akademim|tokyo ghoul|tokyo gul|tokyo revengers|oshi no ko|osi no ko|kaiju no 8|gachiakuta|kagurabachi|hell s paradise|jigokuraku|sifaci gunceleri|apothecary diaries|vagabond|slam dunk|haikyuu|evangelion|cowboy bebop|junji ito|uzumaki|gerekli seyler|athica|marmara cizgi|komikseyler|akil celen|akilcelen|kurukafa|kayip kita|crunchyroll|shueisha|kodansha|shonen jump|wit studio|mappa|ufotable|toei animation|studio ghibli|miyazaki)\b/;
+
+/** İlgisiz oyun/TCG/süper kahraman yazılarının yanlışlıkla sızmasını önleyen negatif filtre. */
+const NOISE_RE = /\b(tcg turnuva|fighting souls|arc raiders|gta 6|call of duty|counter strike|valorant|league of legends)\b/;
+
+/** Türkçe / İngilizce / Japonca eşdeğer seri adları (haber → katalog serisi eşleştirmesi için). */
+const ALIAS_GROUPS: string[][] = [
+  ["one piece", "eiichiro oda", "luffy"],
+  ["titana saldiri", "attack on titan", "shingeki no kyojin", "hajime isayama"],
+  ["iblis keser", "demon slayer", "kimetsu no yaiba", "koyoharu gotouge"],
+  ["testere adam", "chainsaw man", "tatsuki fujimoto"],
+  ["celik simyaci", "fullmetal alchemist", "hiromu arakawa"],
+  ["tek yumruk", "one punch man", "onepunch man"],
+  ["olum defteri", "death note", "tsugumi ohba"],
+  ["kahramanlik akademim", "my hero academia", "boku no hero academia", "kohei horikoshi"],
+  ["tokyo gul", "tokyo ghoul", "sui ishida"],
+  ["sifaci gunceleri", "apothecary diaries", "kusuriya no hitorigoto", "maomao"],
+  ["osi no ko", "oshi no ko"],
+  ["vadedilmis yokyer", "promised neverland", "yakusoku no neverland"],
+  ["yedi olumcul gunah", "seven deadly sins", "nanatsu no taizai"],
+  ["bocci the rock", "bocchi the rock"],
+  ["kiyamet melegi", "seraph of the end", "owari no seraph"],
+  ["cehennemdeki cennet", "hell s paradise", "hells paradise", "jigokuraku", "yuji kaku"],
+  ["ask savastir", "kaguya sama", "kaguya-sama"],
+  ["sokak kopekleri", "bungo stray dogs", "bungou stray dogs"],
+  ["sakamoto gunleri", "sakamoto days", "yuto suzuki"],
+  ["jujutsu kaisen", "lanet savaslari", "gege akutami"],
+  ["berserk", "kentaro miura"],
+  ["naruto", "masashi kishimoto"],
+  ["bleach", "tite kubo"],
+  ["dragon ball", "akira toriyama"],
+  ["hunter x hunter", "yoshihiro togashi"],
+  ["vinland saga", "makoto yukimura"],
+  ["spy x family", "tatsuya endo"],
+  ["dandadan", "yukinobu tatsu"],
+  ["frieren", "sousou no frieren"],
+  ["solo leveling"],
+  ["blue lock"],
+  ["tokyo revengers", "tokyo intikamcilari"],
+  ["mob psycho 100", "mob psycho"],
+  ["dr stone", "dr. stone"],
+  ["black clover", "kara yonca"],
+  ["fairy tail"],
+  ["haikyuu", "haikyu"],
+  ["slam dunk", "takehiko inoue"],
+  ["vagabond"],
+  ["monster", "naoki urasawa"],
+  ["uzumaki", "tomie", "junji ito"],
+  ["kaiju no 8", "kaiju 8"],
+  ["gachiakuta"],
+  ["wind breaker"],
+  ["blue period"],
+  ["zom 100"],
+  ["mashle"],
+  ["re zero", "re:zero"],
+  ["mushoku tensei"],
+  ["sword art online"],
+  ["neon genesis evangelion", "evangelion"],
+  ["cowboy bebop"],
+  ["nana"],
+  ["horimiya"],
+  ["another"],
+  ["gantz"],
+  ["hellsing"],
+  ["claymore"],
+  ["akame keser", "akame ga kill"],
+  ["gintama"],
+  ["jojo", "jojo s bizarre adventure"],
+];
+
+export type CatalogSeriesEntry = {
+  id: number;
+  title: string;
+  aliases: string[];
+  author?: string | null;
+};
 
 export type ParsedNews = {
   title: string;
@@ -47,7 +144,7 @@ const stripHtml = (raw: string) =>
     .trim();
 
 /** Metni cümle sınırını bozmadan belirtilen uzunluğa kısaltır. */
-export function cleanExcerpt(text: string, maxLen = 1050): string | null {
+export function cleanExcerpt(text: string, maxLen = 1100): string | null {
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean) return null;
   if (clean.length <= maxLen) return clean;
@@ -58,7 +155,7 @@ export function cleanExcerpt(text: string, maxLen = 1050): string | null {
 }
 
 const HOOK_RE =
-  /(\d{4}|\d+\s*(?:cilt|bölüm|sezon|milyon|yıl|ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)|duyurdu|açıklandı|yayınlanacak|çıkış tarihi|final|uyarlama|resmi|ilk kez|rekor|başlıyor|dönüyor|türkçe)/i;
+  /(\d{4}|\d+\s*(?:cilt|bölüm|sezon|milyon|yıl|ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)|duyurdu|açıklandı|yayınlanacak|çıkış tarihi|final|uyarlama|resmi|ilk kez|rekor|başlıyor|dönüyor|türkçe|fragman)/i;
 
 /** Haberin en can alıcı, somut bilgi içeren 1-2 cümlesini seçer. */
 export function pickHighlight(text: string, title: string): string | null {
@@ -78,7 +175,7 @@ export function pickHighlight(text: string, title: string): string | null {
     if (HOOK_RE.test(s)) score += 3;
     if (/[“"«»]/.test(s)) score += 2;
     if (s.length >= 85 && s.length <= 240) score += 2;
-    if (i > 0 && i <= 4) score += 1; // İlk cümle yerine gövdedeki asıl detayı tercih et
+    if (i > 0 && i <= 4) score += 1;
     if (score > bestScore) {
       bestScore = score;
       best = s;
@@ -87,19 +184,82 @@ export function pickHighlight(text: string, title: string): string | null {
   return best;
 }
 
+export function isMangaNews(title: string, summary: string | null, categories: string[] = [], dedicated = false): boolean {
+  const hay = fold(`${title} ${summary ?? ""} ${categories.join(" ")}`);
+  if (NOISE_RE.test(hay)) return false;
+  if (dedicated) return true;
+  const titleFold = fold(title);
+  // Başlıkta doğrudan manga/anime/seri geçiyorsa kesin kabul
+  if (MANGA_NEWS_RE.test(titleFold)) return true;
+  // Gövdede en az 2 farklı manga/anime eşleşmesi veya güçlü kategori etiketi varsa kabul
+  const catFold = fold(categories.join(" "));
+  if (/\b(manga|anime|manhwa|webtoon)\b/.test(catFold)) return true;
+  const hits = new Set(hay.match(new RegExp(MANGA_NEWS_RE.source, "g")) ?? []);
+  return hits.size >= 2;
+}
+
+/**
+ * Bir haber metninde geçen tüm katalog serilerini (başlık, alias, İngilizce/Türkçe karşılık, mangaka) bulur.
+ * En güçlü eşleşmeden başlayarak benzersiz seri ID listesi döner.
+ */
+export function matchCatalogSeries(title: string, summary: string | null, catalog: CatalogSeriesEntry[], max = 4): number[] {
+  const titleHay = ` ${fold(title)} `;
+  const fullHay = ` ${fold(`${title} ${summary ?? ""}`)} `;
+
+  // Her alias grubunu katalogdaki eşleşen seri ID'lerine bağla
+  const scored = new Map<number, number>();
+  const bump = (id: number, pts: number) => scored.set(id, Math.max(scored.get(id) ?? 0, pts));
+
+  for (const c of catalog) {
+    const names = [c.title, ...c.aliases].map((n) => fold(n)).filter((k) => k.length >= 4);
+    // Kısa başlık (ilk ":" veya "/" öncesi) de eşleşebilsin (örn. "One Piece: Maceraların Doğuşu" → "one piece")
+    const shortName = fold(c.title.split(/[:/–-]/)[0] ?? "");
+    if (shortName.length >= 5 && !names.includes(shortName)) names.push(shortName);
+
+    // Katalog serisi bir alias grubuna aitse grubun tüm İngilizce/Japonca/mangaka anahtarlarını da ekle
+    const expanded = new Set(names);
+    for (const grp of ALIAS_GROUPS) {
+      if (grp.some((g) => names.some((n) => n === g || n.startsWith(`${g} `) || g.startsWith(`${n} `)))) {
+        for (const g of grp) if (g.length >= 4) expanded.add(g);
+      }
+    }
+
+    for (const k of expanded) {
+      if (titleHay.includes(` ${k} `)) {
+        bump(c.id, 100 + k.length);
+      } else if (fullHay.includes(` ${k} `)) {
+        bump(c.id, 40 + k.length);
+      }
+    }
+
+    // Mangaka adı eşleşmesi (yalnızca ad+soyad en az 8 karakter ise)
+    if (c.author) {
+      const a = fold(c.author);
+      if (a.length >= 8 && a.includes(" ") && fullHay.includes(` ${a} `)) {
+        bump(c.id, titleHay.includes(` ${a} `) ? 70 : 25);
+      }
+    }
+  }
+
+  return [...scored.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, max)
+    .map(([id]) => id);
+}
+
 export function parseRssXml(xml: string, feed: FeedDef): ParsedNews[] {
   const $ = cheerio.load(xml, { xmlMode: true });
   const out: ParsedNews[] = [];
   $("item, entry").each((_, el) => {
     const c = $(el);
-    const title = c.find("title").first().text().replace(/\s+/g, " ").trim();
+    const title = stripHtml(c.find("title").first().text());
     const link = (c.find("link").first().attr("href") || c.find("link").first().text() || "").trim();
     if (!title || !/^https?:\/\//i.test(link)) return;
 
     const rawEncoded = c.find("content\\:encoded, content").first().text() || "";
     const rawDesc = c.find("description, summary").first().text() || "";
     const fullText = stripHtml(rawEncoded.length > rawDesc.length ? rawEncoded : rawDesc);
-    const summary = cleanExcerpt(fullText, 1050);
+    const summary = cleanExcerpt(fullText, 1100);
     const highlight = pickHighlight(fullText, title);
 
     const categories = c.find("category").map((_, cat) => $(cat).text().trim()).get().filter(Boolean);
@@ -110,9 +270,7 @@ export function parseRssXml(xml: string, feed: FeedDef): ParsedNews[] {
     const parsedDate = dateRaw ? new Date(dateRaw) : new Date();
     const publishedAt = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
 
-    const hay = fold(`${title} ${summary ?? ""} ${categories.join(" ")}`);
-    const relevant = feed.mangaDedicated || MANGA_NEWS_RE.test(hay);
-    if (!relevant) return;
+    if (!isMangaNews(title, summary, categories, feed.mangaDedicated)) return;
 
     out.push({
       title: title.slice(0, 220),
@@ -129,43 +287,99 @@ export function parseRssXml(xml: string, feed: FeedDef): ParsedNews[] {
   return out;
 }
 
-/** Türkçe RSS beslemelerini otomatik çekip katalogdaki serilerle eşleştirerek kaydeder. */
-export async function ingestNews(): Promise<{ added: number; checked: number }> {
+type WpPost = {
+  link?: string;
+  date_gmt?: string;
+  date?: string;
+  title?: { rendered?: string };
+  excerpt?: { rendered?: string };
+  content?: { rendered?: string };
+  _embedded?: {
+    "wp:featuredmedia"?: Array<{ source_url?: string }>;
+  };
+};
+
+/** WordPress REST API yanıtından Türkçe manga/anime haberlerini ayrıştırır. */
+export function parseWpJson(posts: WpPost[], feed: FeedDef): ParsedNews[] {
+  const out: ParsedNews[] = [];
+  for (const p of posts) {
+    const title = stripHtml(p.title?.rendered ?? "");
+    const link = (p.link ?? "").trim();
+    if (!title || !/^https?:\/\//i.test(link)) continue;
+
+    const rawContent = p.content?.rendered ?? "";
+    const rawExcerpt = p.excerpt?.rendered ?? "";
+    const fullText = stripHtml(rawContent.length > rawExcerpt.length ? rawContent : rawExcerpt);
+    const summary = cleanExcerpt(fullText, 1100);
+    const highlight = pickHighlight(fullText, title);
+
+    if (!isMangaNews(title, summary, [], feed.mangaDedicated)) continue;
+
+    const featured = p._embedded?.["wp:featuredmedia"]?.[0]?.source_url;
+    const imgFromHtml = rawContent.match(/<img[^>]+src=["'](https:\/\/[^"']+)["']/i)?.[1];
+    const imageUrl = (featured && /^https:\/\//.test(featured) ? featured : imgFromHtml) ?? null;
+
+    const rawDate = p.date_gmt ? `${p.date_gmt}Z` : p.date ?? "";
+    const parsed = rawDate ? new Date(rawDate) : new Date();
+    const publishedAt = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+
+    out.push({
+      title: title.slice(0, 220),
+      summary,
+      highlight,
+      url: link.slice(0, 500),
+      source: feed.source,
+      language: "tr",
+      imageUrl,
+      publishedAt,
+      categories: [],
+    });
+  }
+  return out;
+}
+
+/** Tüm Türkçe RSS ve WP REST API kaynaklarını çekip katalog serileriyle eşleştirerek kaydeder. */
+export async function ingestNews(): Promise<{ added: number; updated: number; checked: number; matched: number }> {
   const db = await getDb();
-  // İngilizce haber kalıntılarını temizle
+  // İngilizce haber kalıntılarını ve ilgisiz gürültü haberlerini temizle
   await db.delete(s.newsItems).where(eq(s.newsItems.language, "en"));
 
-  const catalog = await rows<{ id: number; title: string; aliases: string[] }>(sql`
-    SELECT s.id, s.title, s.aliases FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed`);
+  const catalog = await rows<CatalogSeriesEntry>(sql`
+    SELECT s.id, s.title, s.aliases, s.author
+    FROM series s
+    JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+    ORDER BY s.popularity DESC, s.id ASC`);
 
-  const matchSeries = (text: string): number | null => {
-    const hay = ` ${fold(text)} `;
-    let best: { id: number; len: number } | null = null;
-    for (const c of catalog) {
-      for (const n of [c.title, ...c.aliases]) {
-        const k = fold(n);
-        if (k.length < 4) continue;
-        if (hay.includes(` ${k} `) && (!best || k.length > best.len)) best = { id: c.id, len: k.length };
-      }
-    }
-    return best?.id ?? null;
-  };
+  let added = 0, updated = 0, checked = 0, matched = 0;
+  const seenUrls = new Set<string>();
 
-  let added = 0, checked = 0;
   for (const feed of NEWS_FEEDS) {
     try {
+      const isWp = feed.kind === "wp";
       const res = await fetch(feed.url, {
-        headers: { "User-Agent": USER_AGENT, Accept: "application/rss+xml, application/xml, text/xml" },
+        headers: {
+          "User-Agent": USER_AGENT,
+          Accept: isWp ? "application/json" : "application/rss+xml, application/xml, text/xml",
+        },
         signal: AbortSignal.timeout(15_000),
       });
       if (!res.ok) continue;
-      const items = parseRssXml(await res.text(), feed).slice(0, 25);
+
+      const items = (isWp ? parseWpJson((await res.json()) as WpPost[], feed) : parseRssXml(await res.text(), feed))
+        .slice(0, feed.limit ?? 25);
+
       checked += items.length;
       for (const item of items) {
+        if (seenUrls.has(item.url)) continue;
+        seenUrls.add(item.url);
+
         const hash = createHash("sha1").update(item.url).digest("hex").slice(0, 7);
         const slug = `${slugify(item.title).slice(0, 65) || "haber"}-${hash}`;
-        const seriesId = matchSeries(`${item.title} ${item.summary ?? ""}`);
-        const inserted = await db
+        const matches = matchCatalogSeries(item.title, item.summary, catalog, 1);
+        const seriesId = matches[0] ?? null;
+        if (seriesId) matched++;
+
+        const resRow = await db
           .insert(s.newsItems)
           .values({
             slug,
@@ -185,14 +399,35 @@ export async function ingestNews(): Promise<{ added: number; checked: number }> 
               summary: sql`CASE WHEN coalesce(length(${s.newsItems.summary}), 0) < coalesce(length(${item.summary}), 0) THEN ${item.summary} ELSE ${s.newsItems.summary} END`,
               highlight: sql`coalesce(${s.newsItems.highlight}, ${item.highlight})`,
               imageUrl: sql`coalesce(${s.newsItems.imageUrl}, ${item.imageUrl})`,
+              seriesId: sql`coalesce(${s.newsItems.seriesId}, ${seriesId})`,
             },
           })
-          .returning({ id: s.newsItems.id });
-        if (inserted.length) added++;
+          .returning({ id: s.newsItems.id, isNew: sql<boolean>`(xmax = 0)` });
+
+        if (resRow[0]?.isNew) added++;
+        else if (resRow.length) updated++;
       }
     } catch (e) {
       console.error(`Haber kaynağı alınamadı (${feed.source}):`, e instanceof Error ? e.message : e);
     }
   }
-  return { added, checked };
+
+  // Var olan eşleşmemiş haberler için de yeni katalog serilerini/aliaslarını tarayıp bağla, gürültüyü temizle
+  const existing = await rows<{ id: number; title: string; summary: string | null; seriesId: number | null }>(sql`
+    SELECT id, title, summary, series_id AS "seriesId" FROM news_items WHERE language = 'tr'`);
+  for (const row of existing) {
+    if (NOISE_RE.test(fold(`${row.title} ${row.summary ?? ""}`))) {
+      await db.delete(s.newsItems).where(eq(s.newsItems.id, row.id));
+      continue;
+    }
+    if (row.seriesId === null) {
+      const m = matchCatalogSeries(row.title, row.summary, catalog, 1);
+      if (m[0]) {
+        await db.update(s.newsItems).set({ seriesId: m[0] }).where(eq(s.newsItems.id, row.id));
+        matched++;
+      }
+    }
+  }
+
+  return { added, updated, checked, matched };
 }
