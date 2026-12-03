@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 export const metadata: Metadata = { title: "Yönetim", robots: { index: false, follow: false } };
 const TABS = [
   ["/yonetim", "Durum"],
+  ["/yonetim/ortaklik", "Ortaklık"],
   ["/yonetim/magazalar", "Mağazalar"],
   ["/yonetim/eslesmeler", "Eşleşmeler"],
   ["/yonetim/yayinevleri", "Yayınevleri"],

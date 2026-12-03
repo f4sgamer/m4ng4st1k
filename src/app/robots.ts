@@ -4,7 +4,7 @@ import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 export default function robots(): MetadataRoute.Robots {
   if (DEMO) return { rules: { userAgent: "*", disallow: "/" } };
   const disallow = [
-    "/git/", "/haber-git/", "/api/", "/yonetim", "/hesap", "/kitapligim", "/giris", "/kayit", "/sifre", "/dogrula", "/ara?q=",
+    "/git/", "/haber-git/", "/pazaryeri-git/", "/api/", "/yonetim", "/hesap", "/kitapligim", "/giris", "/kayit", "/sifre", "/dogrula", "/ara?q=",
     ...(SHOW_SECONDHAND ? [] : ["/ikinci-el"]),
   ];
   return { rules: { userAgent: "*", allow: "/", disallow }, sitemap: `${SITE_URL}/sitemap.xml` };

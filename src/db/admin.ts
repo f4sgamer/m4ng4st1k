@@ -16,10 +16,11 @@ export const adminStores = () => rows<StoreRow>(sql`
   LEFT JOIN LATERAL (SELECT * FROM scraper_runs WHERE store_id = st.id ORDER BY started_at DESC LIMIT 1) r ON true
   ORDER BY st.id`);
 
-export const adminTotals = async () => (await rows<{ users: number; verified: number; alerts: number; hits: number; clicks: number; clicks7: number; pending: number; mailWait: number; mailFail: number; series: number; nosum: number }>(sql`
+export const adminTotals = async () => (await rows<{ users: number; verified: number; alerts: number; hits: number; clicks: number; clicks7: number; partnerClicks: number; partnerClicks7: number; pending: number; mailWait: number; mailFail: number; series: number; nosum: number }>(sql`
   SELECT (SELECT count(*)::int FROM users) AS users, (SELECT count(*)::int FROM users WHERE email_verified_at IS NOT NULL) AS verified,
     (SELECT count(*)::int FROM price_alerts WHERE active) AS alerts, (SELECT count(*)::int FROM price_alerts WHERE hit_price IS NOT NULL) AS hits,
     (SELECT count(*)::int FROM click_events) AS clicks, (SELECT count(*)::int FROM click_events WHERE clicked_at > now() - interval '7 days') AS clicks7,
+    (SELECT count(*)::int FROM partner_click_events) AS "partnerClicks", (SELECT count(*)::int FROM partner_click_events WHERE clicked_at > now() - interval '7 days') AS "partnerClicks7",
     (SELECT count(DISTINCT listing_id)::int FROM match_candidates m JOIN listings l ON l.id = m.listing_id WHERE m.status = 'pending' AND l.match_status = 'pending') AS pending,
     (SELECT count(*)::int FROM mail_outbox WHERE status = 'pending') AS "mailWait", (SELECT count(*)::int FROM mail_outbox WHERE status = 'failed') AS "mailFail",
     (SELECT count(*)::int FROM series) AS series, (SELECT count(*)::int FROM series WHERE description IS NULL) AS nosum`))[0];
@@ -61,3 +62,32 @@ export const adminSponsoredSlots = () => rows<{
 
 export const adminMails = () => rows<{ id: number; subject: string; status: string; attempts: number; error: string | null; at: string }>(sql`
   SELECT id, subject, status, attempts, error, to_char(created_at AT TIME ZONE 'Europe/Istanbul', 'DD.MM HH24:MI') AS at FROM mail_outbox ORDER BY id DESC LIMIT 20`);
+
+export type AffiliatePartnerRow = {
+  id: number;
+  slug: string;
+  name: string;
+  homepage: string;
+  searchTemplate: string;
+  tagParam: string | null;
+  trackingTag: string | null;
+  affiliateTemplate: string | null;
+  badge: string | null;
+  directLink: boolean;
+  active: boolean;
+  sortOrder: number;
+  clicks7: number;
+  clicks30: number;
+  clicksTotal: number;
+};
+
+export const adminAffiliatePartners = () => rows<AffiliatePartnerRow>(sql`
+  SELECT ap.id, ap.slug, ap.name, ap.homepage, ap.search_template AS "searchTemplate",
+         ap.tag_param AS "tagParam", ap.tracking_tag AS "trackingTag",
+         ap.affiliate_template AS "affiliateTemplate", ap.badge,
+         ap.direct_link AS "directLink", ap.active, ap.sort_order AS "sortOrder",
+         (SELECT count(*)::int FROM partner_click_events c WHERE c.partner_id = ap.id AND c.clicked_at > now() - interval '7 days') AS "clicks7",
+         (SELECT count(*)::int FROM partner_click_events c WHERE c.partner_id = ap.id AND c.clicked_at > now() - interval '30 days') AS "clicks30",
+         (SELECT count(*)::int FROM partner_click_events c WHERE c.partner_id = ap.id) AS "clicksTotal"
+  FROM affiliate_partners ap
+  ORDER BY ap.sort_order, ap.id`);

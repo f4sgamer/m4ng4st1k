@@ -5,7 +5,7 @@ type Brand = {
   fg: string;
   ring: string;
   mono: string;
-  icon: "book" | "dr" | "idefix" | "star" | "shelf" | "box" | "bridge" | "bag";
+  icon: "book" | "dr" | "idefix" | "star" | "shelf" | "box" | "bridge" | "bag" | "smile";
 };
 
 const BRANDS: Record<string, Brand> = {
@@ -17,11 +17,17 @@ const BRANDS: Record<string, Brand> = {
   kitapsec: { bg: "#0284c7", fg: "#ffffff", ring: "#38bdf8", mono: "KS", icon: "book" },
   "istanbul-kitapcisi": { bg: "#7c2d12", fg: "#fef3c7", ring: "#d97706", mono: "İK", icon: "bridge" },
   "kitap-ambari": { bg: "#92400e", fg: "#fef3c7", ring: "#f59e0b", mono: "KA", icon: "box" },
+  "amazon-tr": { bg: "#131921", fg: "#ff9900", ring: "#ff9900", mono: "az", icon: "smile" },
+  trendyol: { bg: "#f27a1a", fg: "#ffffff", ring: "#fdba74", mono: "TY", icon: "bag" },
+  hepsiburada: { bg: "#ff6000", fg: "#ffffff", ring: "#fb923c", mono: "HB", icon: "box" },
 };
 
 function resolveBrand(slug?: string | null, name?: string): Brand {
   if (slug && BRANDS[slug]) return BRANDS[slug];
   const f = fold(name ?? "");
+  if (f.includes("amazon")) return BRANDS["amazon-tr"];
+  if (f.includes("trendyol")) return BRANDS.trendyol;
+  if (f.includes("hepsiburada")) return BRANDS.hepsiburada;
   if (f.includes("kitapyurdu")) return BRANDS.kitapyurdu;
   if (f === "dr" || f.includes("d r") || f.includes("d&r")) return BRANDS.dr;
   if (f.includes("idefix")) return BRANDS.idefix;
@@ -72,6 +78,7 @@ export function StoreLogo({
         {b.icon === "star" && <path d="M16 4l3.5 8 8.5 1-6.4 5.7 1.8 8.3L16 22.8 8.6 27l1.8-8.3L4 13l8.5-1z" stroke="currentColor" strokeWidth="2.2" />}
         {b.icon === "box" && <path d="M5 10l11-5 11 5v12l-11 5-11-5V10zm0 0l11 5 11-5m-11 5v12" stroke="currentColor" strokeWidth="2" />}
         {b.icon === "bridge" && <path d="M3 22h26M6 22c2-9 18-9 20 0M11 22v-6m10 6v-6" stroke="currentColor" strokeWidth="2" />}
+        {b.icon === "smile" && <path d="M5 20c6 5 16 5 22 0m-3-1l3 1-1 3" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />}
         {(b.icon === "dr" || b.icon === "idefix" || b.icon === "shelf" || b.icon === "bag") && (
           <circle cx="24" cy="8" r="8" stroke="currentColor" strokeWidth="2.4" />
         )}

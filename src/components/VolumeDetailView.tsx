@@ -7,6 +7,7 @@ import { shortTitle } from "@/lib/shelf";
 import { formatPrice, volumeName, volumeShort } from "@/lib/text";
 import { BookActions } from "./BookActions";
 import { Cover } from "./Cover";
+import { MarketplaceLinks } from "./MarketplaceLinks";
 import { PriceChart } from "./PriceChart";
 import { StoreLogo } from "./StoreLogo";
 import { useMine } from "./useMine";
@@ -523,6 +524,12 @@ export function VolumeDetailView({
               Fiyatlar mağazalardan otomatik kontrol edilir. Kargo ücretleri ve ücretsiz kargo eşikleri mağaza sepet tutarına göre değişebilir.
             </p>
           </section>
+
+          <MarketplaceLinks
+            links={cur.marketplaceLinks ?? []}
+            subject={volumeName(series.title, cur.v.number, cur.v.label)}
+            outOfStock={!best}
+          />
         </div>
       </div>
 

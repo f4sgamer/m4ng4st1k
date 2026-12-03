@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
+import { validateAffiliateTemplate } from "@/lib/affiliate";
 import { matchAll } from "@/ingest/run";
 import { slugify } from "@/lib/text";
 
@@ -21,10 +22,8 @@ export async function saveStore(_: Result, f: FormData): Promise<Result> {
   await requireAdmin();
   const id = num(f, "id"), fee = kurus(str(f, "kargo")), free = kurus(str(f, "bedava")), tpl = str(f, "sablon"), sec = Number(str(f, "aralik"));
   if (!id || fee === undefined || free === undefined) return { error: "Kargo tutarları geçersiz." };
-  if (tpl) {
-    const test = URL.parse(tpl.replace("{url}", "x"));
-    if (!tpl.includes("{url}") || test?.protocol !== "https:" || tpl.length > 500) return { error: "Şablon https ile başlamalı ve {url} içermeli." };
-  }
+  const tplErr = validateAffiliateTemplate(tpl, { allowFixedUrl: false });
+  if (tplErr) return { error: tplErr };
   if (!Number.isFinite(sec) || sec < 5 || sec > 300) return { error: "İstek aralığı 5 ile 300 saniye arasında olmalı." };
   await (await getDb()).update(s.stores).set({ active: f.get("acik") === "1", shippingFee: fee, freeShippingThreshold: free, affiliateTemplate: tpl || null, minRequestIntervalMs: Math.round(sec * 1000) }).where(eq(s.stores.id, id));
   revalidatePath("/yonetim", "layout");
@@ -163,4 +162,39 @@ export async function refundDisputedOrder(_: Result, f: FormData): Promise<Resul
   revalidatePath("/yonetim/ikinci-el");
   revalidatePath("/ikinci-el");
   return { ok: "Sipariş alıcı güvencesi dahil %100 iade edildi olarak işlendi." };
+}
+
+export async function saveAffiliatePartner(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "id");
+  if (!id) return { error: "Geçersiz ortaklık kaydı." };
+
+  const trackingTag = str(f, "kod").slice(0, 80);
+  if (trackingTag && !/^[A-Za-z0-9._-]{2,80}$/.test(trackingTag)) {
+    return { error: "Takip kodu yalnızca harf, rakam, tire (-), alt çizgi (_) ve nokta (.) içerebilir." };
+  }
+
+  const tpl = str(f, "sablon");
+  const tplErr = validateAffiliateTemplate(tpl, { allowFixedUrl: true });
+  if (tplErr) return { error: tplErr };
+
+  const badge = str(f, "etiket").slice(0, 80);
+  const active = f.get("acik") === "1";
+  const directLink = f.get("dogrudan") === "1";
+
+  await (await getDb())
+    .update(s.affiliatePartners)
+    .set({
+      active,
+      directLink,
+      trackingTag: trackingTag || null,
+      affiliateTemplate: tpl || null,
+      badge: badge || null,
+      updatedAt: new Date(),
+    })
+    .where(eq(s.affiliatePartners.id, id));
+
+  revalidatePath("/", "layout");
+  revalidatePath("/yonetim", "layout");
+  return { ok: "Ortaklık ayarları kaydedildi ve canlıya yansıdı." };
 }

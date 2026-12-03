@@ -8,7 +8,7 @@ export default async function Page() {
   const [t, stores, mails] = await Promise.all([adminTotals(), adminStores(), adminMails()]);
   const NAMES: Record<string, string> = { running: "Sürüyor", success: "Başarılı", partial: "Eksik", failed: "Başarısız" };
   const MAIL: Record<string, string> = { pending: "Bekliyor", sent: "Gönderildi", failed: "Gönderilemedi" };
-  const cells: [string, number | string][] = [["Üye", t.users], ["Doğrulanmış", t.verified], ["Bekleyen alarm", t.alerts], ["Gerçekleşen alarm", t.hits], ["Mağazaya tıklama (7 gün)", t.clicks7], ["Tıklama (toplam)", t.clicks], ["Bekleyen e-posta", t.mailWait]];
+  const cells: [string, number | string][] = [["Üye", t.users], ["Doğrulanmış", t.verified], ["Bekleyen alarm", t.alerts], ["Gerçekleşen alarm", t.hits], ["Mağazaya tıklama (7 gün)", t.clicks7], ["Pazaryeri tıklama (7 gün)", t.partnerClicks7], ["Toplam tıklama", t.clicks + t.partnerClicks], ["Bekleyen e-posta", t.mailWait]];
   return (
     <>
       <dl className="mb-8 flex flex-wrap gap-x-10 gap-y-4">

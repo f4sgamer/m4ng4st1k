@@ -16,8 +16,8 @@ export default function Privacy() {
       <p>Site trafiği Cloudflare üzerinden geçer. E-posta gönderimi açıldığında adresin, iletiyi taşıyan e-posta hizmetiyle paylaşılır.</p>
       <H>Çerezler</H>
       <p>Yalnızca giriş yaptığında oturumunu açık tutan zorunlu bir çerez kullanılır. Tema seçimin tarayıcında saklanır. İzleme çerezi yoktur.</p>
-      <H>Mağaza bağlantıları</H>
-      <p>Mağaza bağlantıları ortaklık bağlantısı olabilir; satın alımlardan komisyon kazanılabilir. Bu, ödediğin fiyatı değiştirmez. Mağazaya geçtiğinde o mağazanın gizlilik kuralları geçerlidir.</p>
+      <H>Mağaza ve pazaryeri bağlantıları (Satış Ortaklığı)</H>
+      <p>Mangastik, Amazon Gelir Ortaklığı Programı ve diğer mağaza/pazaryeri satış ortaklığı programlarına katılabilir; bu bağlantılar üzerinden yapılan nitelikli satın alımlardan komisyon kazanabilir. Bu durum ödediğin fiyatı değiştirmez. Mağazaya veya pazaryerine geçtiğinde ilgili sitenin kendi gizlilik ve çerez kuralları geçerlidir.</p>
       <H>Hakların</H>
       <p>Hesap sayfasından hesabını ve ona bağlı bütün verileri istediğin an silebilirsin. KVKK’nın 11. maddesindeki diğer hakların için site yöneticisine başvurabilirsin.</p>
     </article>

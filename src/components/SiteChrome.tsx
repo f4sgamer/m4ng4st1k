@@ -96,7 +96,7 @@ function ChromeInner({
             <Link href="/gizlilik">Gizlilik</Link>
           </nav>
           <p>
-            Mağaza ve haber bağlantıları iş ortağı yönlendirmesi içerebilir; bu, fiyatını değiştirmez. Kapak görselleri ilgili yayınevi ve mağazalara aittir.
+            Mangastik, Amazon Gelir Ortaklığı ve diğer iş ortağı programları kapsamında nitelikli satın alımlardan komisyon kazanabilir; bu durum ödediğin fiyatı değiştirmez. Kapak görselleri ilgili yayınevi ve mağazalara aittir.
           </p>
         </div>
       </footer>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { adminSponsoredSlots, adminStores } from "@/db/admin";
 import { AdminForm } from "@/components/AdminForm";
 import { addSponsored, deleteSponsored, saveStore } from "../islemler";
@@ -10,7 +11,10 @@ export default async function Page() {
   const nextMonth = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
   return (
     <>
-      <p className="mb-6 max-w-2xl text-sm text-muted">Kapatılan mağaza taranmaz ve fiyatları sitede görünmez. Ortaklık şablonunda {"{url}"} yerine ürün adresi konur. Yeni mağaza, kod tarafında bir bağdaştırıcı yazılınca burada kendiliğinden belirir.</p>
+      <p className="mb-6 max-w-2xl text-sm text-muted">
+        Kapatılan mağaza taranmaz ve fiyatları sitede görünmez. Ortaklık şablonunda <code className="font-mono">{"https://partner/?u={url}"}</code> veya <code className="font-mono">?utm_source=mangastik</code> biçimleri kullanılabilir. Amazon.com.tr, Trendyol ve Hepsiburada ortaklık kodları için{" "}
+        <Link href="/yonetim/ortaklik" className="underline font-semibold text-ink">Ortaklık sekmesine</Link> geç.
+      </p>
       <ul>{stores.map((s) => (
         <li key={s.id} className="border-b border-line py-5">
           <h2 className="mb-3 font-semibold">{s.name} <a href={s.homepage} target="_blank" rel="noopener noreferrer" className="text-sm font-normal text-muted underline">{new URL(s.homepage).host}</a></h2>
@@ -19,7 +23,7 @@ export default async function Page() {
             <label><span className="adm-lab">Kargo (TL)</span><input name="kargo" className="adm-in w-24" defaultValue={s.fee === null ? "" : s.fee / 100} placeholder="bilinmiyor" /></label>
             <label><span className="adm-lab">Bedava kargo sınırı (TL)</span><input name="bedava" className="adm-in w-28" defaultValue={s.free === null ? "" : s.free / 100} /></label>
             <label><span className="adm-lab">İstek aralığı (sn)</span><input name="aralik" className="adm-in w-20" defaultValue={s.interval / 1000} /></label>
-            <label className="min-w-64 flex-1"><span className="adm-lab">Ortaklık bağlantısı şablonu</span><input name="sablon" className="adm-in w-full" maxLength={500} defaultValue={s.tpl ?? ""} placeholder="https://…?hedef={url}" /></label>
+            <label className="min-w-64 flex-1"><span className="adm-lab">Ortaklık bağlantısı şablonu</span><input name="sablon" className="adm-in w-full" maxLength={500} defaultValue={s.tpl ?? ""} placeholder="https://…?u={url} veya ?utm_source=mangastik" /></label>
           </AdminForm>
         </li>
       ))}</ul>

@@ -406,3 +406,37 @@ export const shelfFollows = pgTable("shelf_follows", {
   index("shelf_follows_followed_idx").on(t.followedUserId),
 ]);
 
+/* ---------- Pazaryeri Satış Ortaklığı (Amazon TR, Trendyol, Hepsiburada) ---------- */
+/**
+ * Fiyat kazımadan, program kurallarına tam uyumlu pazaryeri satış ortaklığı ayarları.
+ * - Amazon.com.tr: directLink = true (link maskelenmez, ?tag=... doğrudan eklenir)
+ * - Trendyol / Hepsiburada: {url} deeplink, ?param=deger veya ty.gl / app.hb.biz sabit linki desteklenir
+ */
+export const affiliatePartners = pgTable("affiliate_partners", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  homepage: text("homepage").notNull(),
+  searchTemplate: text("search_template").notNull(),
+  tagParam: text("tag_param"),
+  trackingTag: text("tracking_tag"),
+  affiliateTemplate: text("affiliate_template"),
+  badge: text("badge"),
+  directLink: boolean("direct_link").notNull().default(false),
+  active: boolean("active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+});
+
+/** Pazaryeri ortaklık yönlendirme tıklamaları (IP veya kişisel veri tutulmaz). */
+export const partnerClickEvents = pgTable("partner_click_events", {
+  id: serial("id").primaryKey(),
+  partnerId: integer("partner_id").notNull().references(() => affiliatePartners.id, { onDelete: "cascade" }),
+  volumeId: integer("volume_id").references(() => volumes.id, { onDelete: "set null" }),
+  seriesId: integer("series_id").references(() => series.id, { onDelete: "set null" }),
+  source: text("source").notNull().default("volume"),
+  clickedAt: ts("clicked_at").notNull().defaultNow(),
+}, (t) => [index("partner_click_events_partner_idx").on(t.partnerId, t.clickedAt)]);
+
+

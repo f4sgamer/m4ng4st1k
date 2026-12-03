@@ -64,6 +64,13 @@
       "when": 1796304209864,
       "tag": "0008_takip_ve_haber_tik",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796313479288,
+      "tag": "0009_ortaklik_pazaryeri",
+      "breakpoints": true
     }
   ]
 }

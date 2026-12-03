@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSeries, newsForSeries, seriesOffers, seriesVolumes } from "@/db/queries";
 import { SeriesCompleter } from "@/components/SeriesCompleter";
+import { MarketplaceLinks } from "@/components/MarketplaceLinks";
+import { marketplaceLinksForSeries } from "@/lib/affiliate-server";
 import { currentUser } from "@/lib/auth";
 import { SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { marketListingsForSeries } from "@/lib/market";
@@ -26,12 +28,13 @@ export default async function SeriesPage({ params, searchParams }: Props) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const s = await getSeries(slug);
   if (!s) notFound();
-  const [vols, offers, user, used, relatedNews] = await Promise.all([
+  const [vols, offers, user, used, relatedNews, marketLinks] = await Promise.all([
     seriesVolumes(s.slug),
     seriesOffers(s.id),
     currentUser(),
     SHOW_SECONDHAND ? marketListingsForSeries(s.id, 6) : Promise.resolve([]),
     newsForSeries(s.id, 3),
+    marketplaceLinksForSeries({ id: s.id, title: s.title }),
   ]);
   const basla = Number(sp.basla);
   const initialFrom = Number.isInteger(basla) && basla > 1 && basla <= 500 ? basla : null;
@@ -101,6 +104,12 @@ export default async function SeriesPage({ params, searchParams }: Props) {
           volumes={vols.map((v) => ({ id: v.id, slug: v.slug, name: volumeShort(v.number, v.label), title: v.seriesTitle, number: v.number, coverUrl: v.coverUrl, borrowed: v.borrowed }))}
         />
       </div>
+
+      {marketLinks.length > 0 && (
+        <div className="mt-6">
+          <MarketplaceLinks links={marketLinks} subject={`${s.title} set ve ciltleri`} compact />
+        </div>
+      )}
 
       {SHOW_SECONDHAND && (
         <section className="glass mt-10 p-5 sm:p-6">
