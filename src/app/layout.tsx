@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Caveat, Dela_Gothic_One, JetBrains_Mono, M_PLUS_1p, Newsreader } from "next/font/google";
 import { MobileBar } from "@/components/MobileBar";
 import { SiteChrome } from "@/components/SiteChrome";
@@ -67,6 +66,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <head>
         {ads.adsenseClient && <meta name="google-adsense-account" content={ads.adsenseClient} />}
+        {ads.enabled && ads.adsenseClient && (
+          <script
+            async
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ads.adsenseClient)}`}
+            crossOrigin="anonymous"
+          />
+        )}
         <script
           dangerouslySetInnerHTML={{
             __html: `try{if(localStorage.getItem("tema")==="dark"){document.documentElement.dataset.theme="dark";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#a80022");}}catch(e){}`,
@@ -75,14 +81,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }} />
       </head>
       <body className="min-h-dvh">
-        {ads.enabled && ads.adsenseClient && (
-          <Script
-            id="adsense-js"
-            strategy="afterInteractive"
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ads.adsenseClient)}`}
-            crossOrigin="anonymous"
-          />
-        )}
         {DEMO && (
           <p className="bg-[#15152b] px-4 py-1.5 text-center text-xs font-bold text-[#ffd400]">
             Örnek veri: fiyatlar, stoklar ve yayınevi eşleşmeleri gerçek değildir.
