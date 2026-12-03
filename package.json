@@ -1,0 +1,42 @@
+{
+  "name": "mangafiyat",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "npm run db:setup",
+    "dev": "next dev",
+    "prestart": "npm run db:setup",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:setup": "tsx --env-file-if-exists=.env scripts/setup.ts",
+    "db:reset": "tsx --env-file-if-exists=.env scripts/setup.ts --reset",
+    "ingest": "tsx --env-file-if-exists=.env scripts/ingest.ts --isbn=100 --kapak=500"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "cheerio": "^1.2.0",
+    "drizzle-orm": "^0.45.4",
+    "next": "^16.5.0",
+    "nodemailer": "10.6.0",
+    "postgres": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vitest": "^5.1.2"
+  }
+}

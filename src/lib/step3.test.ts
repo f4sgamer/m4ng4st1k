@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { completeSeries } from "./complete";
+import { filterUrl, parseFilters } from "./filters";
+import { dailySeries, lowest } from "./history";
+
+const DAY = 86_400_000;
+
+describe("filtreler", () => {
+  it("geçersiz girdileri atar", () => {
+    const f = parseFilters({ tur: ["seinen", "a'; DROP"], min: "300", max: "100", sirala: "__proto__", sayfa: "-1", stok: "1" });
+    expect(f).toMatchObject({ tur: ["seinen"], min: 100, max: 300, sort: "populer", page: 1, stok: true });
+  });
+  it("adres gidiş dönüş", () => {
+    const f = parseFilters({ q: "naruto", yayinevi: ["a", "b"], max: "200", bitti: "1", sirala: "ucuz" });
+    const u = new URL(filterUrl(f, { page: 2 }), "http://x");
+    expect(u.searchParams.getAll("yayinevi")).toEqual(["a", "b"]);
+    expect(u.searchParams.get("sayfa")).toBe("2");
+    expect(filterUrl(parseFilters({}))).toBe("/ara");
+  });
+});
+
+describe("fiyat geçmişi", () => {
+  const now = 100 * DAY;
+  const p = (listingId: number, storeId: number, day: number, price: number, inStock = true) => ({ listingId, storeId, price, inStock, at: day * DAY });
+  it("son fiyatı taşır, stoksuz günü boş bırakır, en düşük ilanı alır", () => {
+    const r = dailySeries([p(1, 1, 90, 200), p(2, 1, 95, 180), p(1, 1, 98, 100), p(3, 2, 97, 150), p(3, 2, 99, 150, false)], 30, now);
+    const at = (d: number) => r.find((x) => x.t === d * DAY)!;
+    expect(at(92).s1).toBe(200);
+    expect(at(96).s1).toBe(180);
+    expect(at(98).s1).toBe(100);
+    expect(at(98).s2).toBe(150);
+    expect(at(100).s2).toBeNull();
+    expect(lowest(r)).toEqual({ price: 100, t: 98 * DAY });
+  });
+  it("pencere öncesi kayıt ilk güne taşınır", () => expect(dailySeries([p(1, 1, 10, 50)], 30, now)).toHaveLength(30));
+  it("boş", () => expect(dailySeries([], 30, now)).toEqual([]));
+});
+
+describe("seri tamamlama", () => {
+  const o = (volumeId: number, storeId: number, price: number, fee: number | null = null, freeThreshold: number | null = null) =>
+    ({ listingId: volumeId * 10 + storeId, volumeId, storeId, store: `M${storeId}`, price, fee, freeThreshold });
+  it("her cildi en ucuz mağazadan seçer, eksikleri bildirir", () => {
+    const { best, single } = completeSeries([1, 2, 3], [o(1, 1, 100), o(1, 2, 90), o(2, 1, 80), o(2, 2, 95)]);
+    expect(best.subtotal).toBe(170);
+    expect(best.missing).toEqual([3]);
+    expect(best.total).toBeNull();
+    expect(single).toMatchObject({ subtotal: 180 });
+  });
+  it("kargo eşiği sepet toplamına göre", () => {
+    expect(completeSeries([1, 2], [o(1, 1, 100, 30, 150), o(2, 1, 100, 30, 150)]).best.total).toBe(200);
+    expect(completeSeries([1], [o(1, 1, 100, 30, 150)]).best.total).toBe(130);
+  });
+  it("boş seçim", () => expect(completeSeries([], [o(1, 1, 100)]).best.subtotal).toBe(0));
+});

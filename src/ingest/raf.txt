@@ -1,0 +1,296 @@
+# seri adı başlangıcı | raf (boşsa genres.txt'deki ilk tür) | kısa özet (kendi cümlelerimiz)
+86: Seksen Altı||İnsansız denilen savaş makinelerinin içinde aslında sayılmayan gençler vardır; bir subay onların sesi olmaya çalışır.
+Ajin||Öldükten sonra geri gelen bir lise öğrencisi, insanlığın avladığı ölümsüzlerden biri olduğunu öğrenir.
+Akame, Keser||Yozlaşmış başkente gelen genç bir kılıç ustası, imparatorluğa karşı savaşan suikastçılara katılır.
+Akira||Yıkımdan doğan Neo-Tokyo'da bir motosiklet çetesi, devletin sakladığı korkunç bir güçle karşılaşır.
+All You Need Is Kill||Uzaylılara karşı ilk savaşında ölen acemi asker, aynı günü tekrar tekrar yaşamaya başlar.
+Ano Hana|Romantik|Çocukken kaybettikleri arkadaşlarının hayaleti, dağılmış bir dost grubunu yeniden bir araya getirir.
+Another||Sınıfına yeni gelen bir öğrenci, herkesin yok saydığı kızın ardındaki uğursuz sırrı araştırır.
+Arkana'nın Şafağı|Shoujo|Düşman krallığın prensiyle evlendirilen bir prenses, zamanı gören gücüyle halkını korumaya çalışır.
+Astra||Uzayın ortasında kaybolan bir grup öğrenci, eve dönmek için gezegen gezegen hayatta kalmaya çalışır.
+Ateş Böceklerinin|Romantik|Bir kız, dokunulduğunda yok olacak bir orman ruhuyla her yaz yeniden buluşur.
+Bakemonogatari||Tuhaf varlıkların musallat olduğu kızlarla karşılaşan bir lise öğrencisi, sorunları konuşarak çözmeye çalışır.
+Banana Fish||New York'ta bir çete lideri, gizemli bir kelimenin peşinde karanlık bir komployla yüzleşir.
+Batman / Adalet|Aksiyon|Batman, suçluları ölümle cezalandıran yeni bir adalet savaşçısıyla karşı karşıya kalır.
+Beastars||Etoburlarla otoburların birlikte okuduğu bir okulda utangaç bir kurt, içgüdüleriyle boğuşur.
+Ben Bir Kahramanım||Hayalleri suya düşmüş bir manga çizeri asistanı, salgın başladığında tüfeğiyle hayatta kalmaya çalışır.
+Beni Ay'a Götür|Romantik|Hayatını kurtaran gizemli kıza ilk görüşte âşık olan genç, yıllar sonra onunla evlenir.
+Benim Mutlu Evliliğim||Ailesinin hor gördüğü bir genç kız, soğuk bilinen bir komutanla nişanlanınca hayatı değişir.
+Berserk||Dev kılıcıyla yalnız dolaşan Guts, lanetli geçmişinin ve iblislerin peşinde karanlık bir yolculuğa çıkar.
+Beş Yaprak||İşsiz kalan çekingen bir samuray, nazik görünümlü bir fidyeci çetesinin koruması olur.
+Beyblade|Shonen|Topaçlarıyla yarışan Tyson ve arkadaşları, dünyanın en güçlü rakiplerine meydan okur.
+Black Lagoon||Şirketinin gözden çıkardığı sıradan bir Japon memur, Güneydoğu Asya'da kaçakçılara katılır.
+Black Torch||Hayvanlarla konuşabilen bir ninja torunu, kadim bir ruhla birleşerek gizli bir örgüte girer.
+Bleach||Ruhları görebilen İçigo, bir ölüm meleğinin güçlerini alınca iki dünya arasındaki savaşa karışır.
+Blend.S|Komedi|Sert bakışlı tatlı bir kız, garsonların farklı karakterler canlandırdığı bir kafede işe başlar.
+Blue Lock||Japonya, dünyanın en bencil golcüsünü yaratmak için üç yüz forveti acımasız bir elemeye sokar.
+Blue Period||Her şeyde başarılı ama boşlukta bir genç, resimle tanışınca sanat okulunun zorlu yoluna girer.
+Boççi the Rock||Aşırı utangaç bir gitarist, yanlışlıkla bir gruba girince sahneye çıkmayı öğrenmek zorunda kalır.
+Brutal|Gizem|Gündüz başarılı bir dedektif olan adam, geceleri suçluları kendi yöntemleriyle cezalandırır.
+Btooom!||Bir oyun tutkunu, oynadığı bombalı savaş oyununun gerçeğe dönüştüğü bir adada uyanır.
+Buna Gizem Deme||Çok konuşan, keskin gözlem gücü olan bir öğrenci, karıştığı olayları sohbet ederek çözer.
+Bungou Stray Dogs||Yetimhaneden atılan bir genç, adlarını yazarlardan alan özel güçlü dedektiflere katılır.
+Büyücü Kız Madoka Magica||Bir dilek karşılığında büyücü kız olmak, Madoka ve arkadaşlarını acı bir gerçekle yüzleştirir.
+Cadı Avcısı|Fantastik|Cadıların insanlığa savaş açtığı bir dünyada bir cadı avcısı, savaşçısıyla birlikte kendi yolunu arar.
+Cehennem Yıldızı Remina||Bilinmeyen bir boyuttan gelen gezegen Dünya'ya yaklaşırken insanlık çıldırmaya başlar.
+Çarpık Dünyalar|Korku|Junji Ito'nun gündelik hayatı kâbusa çeviren kısa korku öyküleri.
+Chainsaw Man||Borç içindeki Denji, testere iblisiyle birleşerek devlet için iblis avlamaya başlar.
+Cowboy Bebop||Uzay gemisi Bebop'un ödül avcıları, Güneş Sistemi'nde yeni bir işin peşine düşer.
+Cthulhu'nun Çağrısı|Korku|H. P. Lovecraft'ın kozmik dehşeti, Gou Tanabe'nin ayrıntılı çizgileriyle yeniden hayat buluyor.
+Cyberpunk||Teknolojinin bedeni ve şehri ele geçirdiği bir gelecekte hayatta kalma mücadelesi.
+Dai Dark||Kemikleri her dileği gerçekleştiren bir genç, uzayda peşindeki avcılarla eğlenceli ve kanlı bir savaş verir.
+Dandadan||Hayaletlere inanan bir kızla uzaylılara inanan bir oğlan, ikisinin de gerçek olduğunu öğrenir.
+Dead Dead Demons||Tokyo'nun üstünde asılı duran dev uzay gemisinin gölgesinde iki genç kızın sıradan hayatı sürer.
+Delicious in Dungeon||Parasız kalan maceracılar, arkadaşlarını kurtarmak için zindandaki canavarları pişirerek ilerler.
+Dengeki Daisy||Ağabeyini kaybeden bir kız, yalnızca mesajlarından tanıdığı koruyucusu Daisy'nin kim olduğunu arar.
+Denizin Çocukları||Yaz tatilinde deniz tarafından büyütülmüş iki çocukla tanışan bir kız, okyanusun sırrına çekilir.
+Disney|Disney ve Çocuk|
+Twisted Wonderland|Disney ve Çocuk|Sihirli bir okulda uyanan öğrenci, Disney'in kötülerinden ilham alan yurtların arasında yolunu arar.
+Witch|Disney ve Çocuk|Beş arkadaş, elementlere hükmeden güçleriyle dünyalar arasındaki düzeni korur.
+Witch Hat Atelier||Büyücü olarak doğmadığı için üzülen bir kız, büyünün gerçekte nasıl yapıldığını görünce çırak olur.
+Minecraft|Disney ve Çocuk|Minecraft dünyasında geçen, dünyanın sonuna uzanan bir macera.
+Dışarı'daki Kız||Lanetli bir dünyada küçük bir kızla insan olmayan koruyucusu sessiz bir hayat sürer.
+Dövüş Sınıfı|Webtoon|Zorbalığa uğrayan bir öğrenci, dövüş sanatlarıyla kendine yeni bir yol açmaya çalışır.
+Dövüş Tanrısı|Webtoon|Liseli bir tekvandocu, her dileği gerçekleştireceği söylenen dev bir dövüş turnuvasına katılır.
+Dragon Ball||Maymun kuyruklu Goku, dilek gerçekleştiren yedi küreyi ararken dünyanın en güçlü savaşçılarıyla karşılaşır.
+Drifters||Tarihin ünlü savaşçıları başka bir dünyada uyanır ve birbirlerine karşı savaşmaya başlar.
+Dr. Stone||İnsanlık taşa dönüştükten binlerce yıl sonra uyanan bir dahi, uygarlığı bilimle yeniden kurar.
+Dünyayı Değiştir||Savaşçı bir karakterle girdiği oyunda en baştan başlayan usta oyuncu, zirveye giden yolu yeniden kurar.
+Elden Ring|Komedi|Arkadaşsız bir Lekeli'nin Altın Ağaç'a giden yolculuğunu anlatan esprili bir Elden Ring uyarlaması.
+Eleceed|Webtoon|Olağanüstü hızlı, kedi sever bir genç, yaralı bir kedinin aslında güçlü bir dövüşçü olduğunu öğrenir.
+Elfen Lied||Görünmez kollarıyla öldüren bir kız, laboratuvardan kaçınca hafızasını yitirip iki gencin yanına sığınır.
+Elveda Eri||Annesinin son günlerini filme çeken bir genç, gizemli bir kızla yeni bir film yapmaya girişir.
+Emanonun|Bilim Kurgu|Bir feribotta tanışılan genç kadın, yaşamın başlangıcından beri her şeyi hatırladığını söyler.
+Erased||Felaketlerden önce zamanda geri giden bir adam, çocukluğuna dönüp bir cinayeti engellemeye çalışır.
+Eriyen Sınıf||Sürekli özür dileyen bir öğrenciyle kız kardeşi, gittikleri yerde insanları eritmeye başlar.
+Eşsiz Beşizler||Çalışkan ama yoksul bir öğrenci, ders çalışmaktan nefret eden beşizlere özel ders vermeye başlar.
+Eternal Sabbath|Seinen|Başkalarının zihnine girebilen gizemli bir adam, bir bilim insanının dikkatini çeker.
+Ev Erkeğinin Yolu||Efsanevi bir yakuza, her şeyi bırakıp kusursuz bir ev erkeği olmaya karar verir.
+Fairy Tail||Lucy, dünyanın en gürültülü büyücü loncasına katılıp ejderha avcısı Natsu ile maceralara atılır.
+Fire Force||İnsanların durup dururken alev aldığı bir dünyada özel itfaiyeciler bu yangınların sırrını araştırır.
+Frankenstein||Mary Shelley'nin klasiği, Junji Ito'nun ürkütücü çizgileriyle.
+Frieren||Uzun ömürlü bir elf büyücü, eski yol arkadaşlarını kaybettikten sonra insanları anlamak için yola çıkar.
+Fullmetal Alchemist||Yasak bir simya denemesinde bedenlerini kaybeden iki kardeş, felsefe taşını arar.
+Gachiakuta||Haksız yere uçuruma atılan bir genç, çöplerden doğan canavarlarla savaşan Temizlikçilere katılır.
+Gangsta||Suç dolu bir şehirde her işi yapan iki adam, mafya ile polis arasında hayatta kalır.
+Gantz||Öldükten sonra siyah bir kürenin olduğu odada uyanan gençler, uzaylıları avlamaya zorlanır.
+Gash Bell||Zeki bir öğrenci, bin yılda bir yapılan iblis savaşına katılan küçük Gash'ın ortağı olur.
+Gecenin Çağrısı||Geceleri uyuyamayan bir genç, tanıştığı vampire âşık olup onlardan biri olmak ister.
+Gençlik Yolculuğu|Shoujo|İlk aşkıyla yıllar sonra lisede karşılaşan Futaba, değişen duygularını anlamaya çalışır.
+Given||Sevdiğini kaybeden bir genç, kırık gitarıyla bir gruba katılınca sesini yeniden bulur.
+Goblin Slayer||Yalnızca goblinleri avlayan sessiz bir savaşçı, acemi bir rahibeyle yola devam eder.
+Güzel Kokulu Çiçekler||Sert görünümlü ama nazik bir genç, komşu kız okulundan Kaoruko ile yakınlaşır.
+GYO||Denizden bacaklı balıklar çıkar ve dayanılmaz bir kokuyla şehri istila eder.
+Haikyu||Kısa boylu Hinata, eski rakibiyle aynı takımda voleybolun zirvesine çıkmak ister.
+Happiness||Bir vampirin saldırısından sağ kurtulan liseli, kana olan açlığıyla yeni hayatına alışmaya çalışır.
+Hellsing||Vampirlere karşı savaşan gizli bir örgütün en güçlü silahı, yine bir vampir olan Alucard'dır.
+Hell's Paradise||İdama mahkûm bir ninja, özgürlüğü karşılığında ölümsüzlük iksirini arayacağı bir adaya gönderilir.
+Hikaru'nun Veda||Yoşiki, dağda kaybolup dönen en yakın arkadaşının artık aynı kişi olmadığını fark eder.
+Hooky|Fantastik|Okul otobüsünü kaçıran ikiz büyücüler, kendilerini krallığı sarsan olayların ortasında bulur.
+Horimiya||Okulda bambaşka görünen iki öğrenci, birbirlerinin gerçek yüzünü keşfeder.
+Huzurlu Kamp||Yalnız kamp yapmayı seven Rin ile hevesli Nadeşiko'nun doğa ve yemek dolu kampları.
+İblis Keser||Ailesi iblislerce öldürülen Tanjiro, iblise dönüşen kız kardeşini kurtarmak için avcı olur.
+İkigami||Devletin rastgele seçtiği gençlere, yirmi dört saat sonra öleceklerini bildiren kâğıt ulaştırılır.
+İlk Aşkım Sensin|Romantik|Gençlik aşkının izini süren, duygusal bir hikâye.
+İmparatorun Kızı|Webtoon|Yeniden doğduğunda zalim bir imparatorun kızı olan küçük prenses, sarayda hayatta kalmaya çalışır.
+İnsanlığımı Yitirirken||Osamu Dazai'nin romanı, Junji Ito'nun elinde psikolojik bir kâbusa dönüşür.
+İskelet Şövalye||Oyun karakterinin iskelet bedeniyle başka bir dünyada uyanan adam, görünüşünü saklayarak iyilik yapar.
+İyi Geceler Punpun||Sıradan bir çocuk olan Punpun'un büyürken yaşadığı aşk, kayıp ve yalnızlık.
+Joker / Tek|Komedi|Joker, bebeğe dönüşen Batman'i büyütmek zorunda kalır.
+Josee, Kaplan|Romantik|Hayalleri olan bir öğrenciyle tekerlekli sandalyedeki Josee birbirlerinin dünyasını genişletir.
+Jujutsu Kaisen||Lanetli bir parmağı yutan Yuji, lanetlere karşı savaşan büyücülerin okuluna girer.
+Junji İto'nun Kedi|Komedi|Korku ustası Junji Ito'nun iki kedisiyle geçen komik günleri.
+Kaguya-Sama||Birbirini seven iki dahi öğrenci, ilk itirafı karşı tarafa yaptırmak için zekâ savaşı verir.
+Kahramanlık Akademim||Herkesin güçleri olduğu bir dünyada güçsüz doğan İzuku, en büyük kahraman olmayı hayal eder.
+Kaiju No: 8||Canavar temizleyen Kafka, kendisi bir canavara dönüşünce savunma gücüne girme hayalini gizlice sürdürür.
+Kalbimdeki Deli|Romantik|Kendini tehlikeli sanan içe dönük bir çocuk, sınıfın en güzel kızına yavaş yavaş âşık olur.
+Kamisama Kiss||Evsiz kalan bir lise öğrencisi, bir tapınağın tanrısı olur ve huysuz tilki ruhuyla yaşamaya başlar.
+Kara Kahya||Genç bir kont, intikamı karşılığında ruhunu kusursuz kâhyası olan bir iblise satar.
+Kara Paradoks||İntihar etmek için buluşan dört kişi, tuhaf taşların geldiği bir geçit keşfeder.
+Kayıp Eşyalar Hanı|Fantastik|İki dünya arasındaki bir handa misafirler, kaybettikleri şeylerle yeniden karşılaşır.
+Kedim Oyunlarım||İşe ve oyunlara düşkün genç bir kadın, eve gelen kediyi anlamaya çalışır.
+Kitap Kurdu'nun||Kitaplara tutkun bir genç kadın, kitabın lüks olduğu bir dünyada kendi kitabını yapmaya girişir.
+Kılıç Olarak||Başka bir dünyada bilinçli bir kılıç olarak doğan kahraman, genç bir kedi kızla yola çıkar.
+Kızıl Saçlı Pamuk||Kızıl saçları yüzünden ülkesinden kaçan Şirayuki, komşu krallıkta şifalı bitkiler ustası olmak ister.
+Kızların Kıyamet||İnsanlığın yok olduğu bir şehirde iki kız, küçük araçlarıyla yukarı katlara doğru ilerler.
+Kobayaşi Hanesinin||Yorgun bir ofis çalışanı, evine hizmetçi olarak gelen bir ejderhayla yaşamaya başlar.
+Komi Konuşmaktan||Konuşmakta zorlanan Komi, sıra arkadaşının yardımıyla yüz arkadaş edinmeye çalışır.
+K - On||Dağılmak üzere olan müzik kulübünü kurtaran dört kızın çay saati ve müzikle dolu lise yılları.
+Kör Noktadaki Venüs|Korku|Junji Ito'nun takıntı ve güzellik üzerine ürpertici öyküleri.
+Kötülerin Kaderi|Webtoon|Bir oyunun kötü karakterinin bedeninde uyanan genç kadın, ölümle biten sonlardan kaçmaya çalışır.
+Kralın Oyunu||Bir sınıfın telefonlarına gelen emirler yerine getirilmezse ceza ölümdür.
+Kuma Kuma Kuma||Ayı kostümüyle bir oyun dünyasına düşen Yuna, sevimli görünümüyle büyük güçlere sahiptir.
+Kuroko'nun||Varlığı zor fark edilen Kuroko, yeni takım arkadaşıyla eski mucize nesil oyuncularına meydan okur.
+Kuzey Yıldızı'nın||Kıyamet sonrası dünyada dövüş sanatı ustası Kenşiro, zayıfları zorbalara karşı korur.
+Kyoto'nun|Fantastik|
+Lanetli Prenses|Webtoon|Güzel olmadığı için dışlanan bir prenses, kendini olduğu gibi seven lanetli prenseslerle tanışır.
+Leviathan|Korku|Uzayda terk edilmiş bir gemide bulunan günlük, öğrencilerin hayatta kalma savaşını anlatır.
+Liar Game||Aşırı dürüst bir öğrenci, yalan üzerine kurulu yüksek ödüllü bir oyunda dolandırıcıdan yardım ister.
+Limit||Kaza geçiren okul otobüsünden kurtulan birkaç kız, ormanda birbirleriyle de mücadele eder.
+Liseli Paralı|Webtoon|Uçak kazasından sonra paralı asker olarak büyüyen genç, ülkesine dönüp lise hayatına alışmaya çalışır.
+Look Back||Biri okulda, biri evde manga çizen iki kızın dostluğu ve çizmeye adanmış yılları.
+Lookism||Dış görünüşü yüzünden zorbalık gören bir genç, bir gün ikinci ve kusursuz bir bedenle uyanır.
+Lore Olympus|Webtoon|Hades ile Persephone'nin aşkı, modern bir Olimpos'ta yeniden anlatılıyor.
+Made in Abyss||Annesinin izindeki Riko, robot çocuk Reg ile dipsiz bir çukurun derinliklerine iner.
+Maid - Sama||Okulun sert başkanı Misaki'nin gizlice hizmetçi kafede çalıştığını en popüler öğrenci öğrenir.
+Mari'nin İçindeyim||Eve kapanmış bir genç, uzaktan izlediği lise öğrencisinin bedeninde uyanır.
+Mashle||Büyünün her şey olduğu dünyada büyüsüz doğan Mash, kaslarıyla büyü okulunda yükselir.
+Medalist||Artistik patinaja geç başlayan bir kız ile hayali yarım kalmış antrenörü zirveyi hedefler.
+Mezarlar||Junji Ito'dan mezarlar ve lanetler çevresinde dönen korku öyküleri.
+Mieruko-chan||Korkunç hayaletler görmeye başlayan Miko, hayatta kalmak için onları görmezden gelir.
+Mimi'nin||Mimi'nin başına gelen tekinsiz olaylar, Junji Ito'nun çizgileriyle.
+Mobuko'nun Aşkı|Romantik|Kendini hikâyenin figüranı sanan Mobuko, iş yerindeki arkadaşına sessizce âşıktır.
+Monster||Hayatını kurtardığı çocuğun bir katile dönüştüğünü öğrenen cerrah, onun peşine düşer.
+Moriarty the Patriot||Sherlock Holmes'un ezeli düşmanı Moriarty, sınıf düzenini yıkmak için kusursuz suçlar tasarlar.
+Mushoku Tensei||Hayatını boşa geçirmiş bir adam, büyülü bir dünyada yeniden doğunca bu kez dolu dolu yaşamaya karar verir.
+Nana||Aynı adı taşıyan iki genç kadın, Tokyo'da aynı evi paylaşıp aşk ve müzikle büyür.
+Naruto||İçine dokuz kuyruklu tilki mühürlenen Naruto, köyünün lideri Hokage olmayı hedefler.
+Nasıl Prenses||Okuduğu romandaki talihsiz prensesin bedeninde doğan kız, babası imparatorun sevgisini kazanmaya çalışır.
+NieR: Automata||İnsanlık için savaşan androidlerin Pearl Harbor'a inişini anlatan, oyunun öncesine uzanan hikâye.
+Noragami||Tapınağı bile olmayan bir tanrı, kurtardığı kızla birlikte ünlenmek için her işi kabul eder.
+Old Boy||On yıl sebepsiz yere hapsedilen bir adam, serbest kalınca bunu yapanı aramaya başlar.
+Ölülerin Aşk||Sisli bir şehirde kavşakta bekleyen güzel bir çocuk, aşk falı soranları ölüme sürükler.
+Ölüm Defteri||Adı yazılanın öldüğü bir defter bulan dahi öğrenci, kendi adaletini kurmaya başlar.
+One Piece||Lastik bedenli Luffy, efsanevi hazineyi bulup Korsanlar Kralı olmak için denize açılır.
+One-Punch Man||Her rakibini tek yumrukla yenen Saitama, heyecan verici bir dövüş aramaktadır.
+Orange||Gelecekteki kendisinden mektup alan Naho, yeni sınıf arkadaşını kurtarmaya çalışır.
+Oşi No Ko||Hayranı olduğu idolün çocuğu olarak doğan genç, eğlence dünyasının karanlık yüzünü araştırır.
+Oyuncak Bebek||Geleneksel bebek yapan utangaç bir genç, popüler sınıf arkadaşının cosplay kostümlerini dikmeye başlar.
+Pandora Hearts||Reşit olma töreninde karanlık bir boyuta atılan Oz, bir zincir olan Alice ile sözleşme yapar.
+Pankreasını||Ölümcül hastalığını gizleyen bir kız ile içine kapanık sınıf arkadaşının kısa ama derin dostluğu.
+Paradise Kiss||Sınavlardan bunalan bir lise öğrencisi, moda okulundaki gençlerin modeli olunca hayatı değişir.
+Parazit||Sağ eline bir uzaylı parazit yerleşen Şinici, onunla birlikte insan yiyen türdeşlerine karşı savaşır.
+Pç Kurusu|Webtoon|Babasının bir seri katil olduğunu bilen genç, ona yardım etmekle karşı çıkmak arasında kalır.
+Radiant||Gökten düşen canavarlarla savaşan genç büyücü Seth, onların kaynağı Radiant'ı arar.
+Ragnarok Valkürleri||İnsanlığın yok edilip edilmeyeceğine, tanrılarla tarihin en büyük insanları arasındaki düellolar karar verir.
+ReLife||İşsiz bir adam, bir deneyle on yaş gençleşip bir yıllığına liseye döner.
+Rosario||Yanlışlıkla canavarlar okuluna yazılan bir genç, güzel bir vampirle yakınlaşır.
+Şafağın Kızı||Sarayından kaçmak zorunda kalan prenses Yona, efsanevi ejderha savaşçılarını arar.
+Sahirin Gelini||Ruhları gören yetim Çise, onu satın alan kadim büyücünün hem çırağı hem gelini olur.
+Sailor Moon||Sakar Usagi, konuşan bir kediyle tanışınca aşk ve adalet için savaşan bir savaşçıya dönüşür.
+Sakamoto Days||Efsanevi bir suikastçı, âşık olup emekli olur; ama bakkalını işletirken geçmişi peşini bırakmaz.
+Saniyede 5|Romantik|Çocukluk aşklarının araya giren mesafe ve zamanla sınanan hikâyesi.
+Sekreter Kimin|Webtoon|Kusursuz sekreteri istifa edince şımarık başkan yardımcısı onsuz yapamayacağını anlar.
+Senin Adın||Birbirini tanımayan iki genç, uykularında beden değiştirmeye başlar.
+Seninle Bir İklim|Romantik|Tokyo'ya kaçan bir genç, dua ederek havayı açabilen bir kızla tanışır.
+Seninle İçtiğim|Romantik|Yorgun bir ofis çalışanı, marketin arkasında sigara molasında tanıştığı kadınla yakınlaşır.
+Sensör||Yanardağ eteğindeki altın saçlı bir kadın, evrenin sırlarını arayan bir tarikatın hedefi olur.
+Seraph of the End||Ailesini vampirlere kaybeden Yuiçiro, intikam için onlara karşı savaşan orduya katılır.
+Shaman King||Ruhlarla iletişim kuran Yoh, şamanların kralını belirleyecek turnuvaya katılır.
+Şifacı Günceleri||Saraya satılan zeki eczacı Maomao, zehirler ve sırlar etrafındaki olayları çözer.
+Sihirli Kız Sitesi||Zorbalığa uğrayan bir kız, gizemli bir siteden ölümcül bir sihirli silah alır.
+Sığınak|Korku|
+Sıradan Bir Köylü|Fantastik|Köyünde kılıç öğreten orta yaşlı bir usta, ünlü öğrencisinin çağrısıyla şövalyelerin eğitmeni olur.
+Skip and Loafer||Taşradan Tokyo'ya gelen hedefleri net Mitsumi, yeni lisesinde dostluklar kurar.
+Slime Olarak||Bıçaklanıp ölen bir adam, başka bir dünyada sümüksü bir yaratık olarak doğar ve kendi ülkesini kurar.
+Soichi||Çivi çiğneyen, lanet okumayı seven tuhaf çocuk Soichi'nin öyküleri.
+Solo Leveling||En zayıf avcı Sung Jinwoo, ölümün eşiğinden döndükten sonra tek başına güçlenebildiğini keşfeder.
+Sondan Sonraki|Webtoon|Güçlü bir kral, büyü dolu bir dünyada ikinci bir hayata başlar.
+Spy x Family||Bir casus, bir suikastçı ve zihin okuyan bir kız, birbirinden habersiz sahte bir aile kurar.
+Suikast Sınıfı||Ay'ı patlatan bir yaratık öğretmen olur; öğrencilerinin görevi yıl bitmeden onu öldürmektir.
+Suzume||Felaketlere açılan kapıları kapatan bir gençle tanışan Suzume, Japonya boyunca yolculuğa çıkar.
+Sweet Home||Eve kapanan bir genç, insanların canavara dönüştüğü apartmanda hayatta kalmaya çalışır.
+Sword Art Online||Kirito, kaybolan Asuna'yı bulmak için perilerin yaşadığı yeni bir sanal dünyaya girer.
+Takopi'nin||Mutluluk dağıtmak isteyen küçük bir uzaylı, mutsuz bir kızın hayatını düzeltmeye çalışır.
+Tanrı'nın Kulesi||Tek arkadaşının peşinden kuleye giren Bam, katları aşmak için sınavlardan geçer.
+Tearmoon|Fantastik|Giyotinde ölen bencil prenses, geçmişe dönünce kaderini değiştirmek için çabalar.
+Terk Edilmiş|Webtoon|Haksızca idam edilen imparatoriçe, çocukluğuna dönerek geleceğini değiştirmeye çalışır.
+The Breaker|Webtoon|Zorbalığa uğrayan bir öğrenci, öğretmeninin dövüş sanatları dünyasından bir usta olduğunu keşfeder.
+The Ghost in the Shell||Sibernetik bedenli binbaşı Kusanagi, zihinleri ele geçiren bir hacker'ın peşine düşer.
+The Horizon|Webtoon|Savaşın ortasında yalnız kalan iki çocuk, bitmeyen bir yolda birlikte yürür.
+Titana Saldırı||İnsanlık dev duvarların ardında yaşarken titanlar duvarı aşınca Eren hepsini yok etmeye yemin eder.
+Titana Saldırı: Çöküşten||Duvarların düşmesinden yıllar önce, titanlara karşı savaşın ilk araçlarının doğuşu.
+Titana Saldırı - Kayıp||Titana Saldırı'nın kadın kahramanlarına odaklanan yan öyküler.
+Tokyo Gul||İnsan etiyle beslenen gulların organı nakledilince Kaneki, iki dünya arasında kalır.
+Tokyo Gul: RE||Gul özellikleri taşıyan bir müfettiş, ekibini yönetirken kayıp geçmişiyle yüzleşir.
+Tokyo Revengers||Eski sevgilisinin öldüğünü öğrenen Takemiçi, geçmişe dönüp çetenin içinde kaderi değiştirmeye çalışır.
+Tomie||Güzelliğiyle erkekleri çıldırtan Tomie, her öldürüldüğünde yeniden geri döner.
+Toradora||Sert bakışlı ama nazik bir genç ile minik ama öfkeli Taiga, birbirlerinin aşkına yardım eder.
+Tougen Anki||Onilerin kanını taşıdığını öğrenen Şiki, babasını öldürenlere karşı savaşmayı seçer.
+Trace||Adli tıp uzmanı bir adam, delillerin izinde kendi ailesinin davasını da aydınlatmaya çalışır.
+True Beauty|Webtoon|Makyajla okulun en güzeli olan Jugyeong, makyajsız halini gören gençlerle yakınlaşır.
+Tuvalet Hayaleti||Dileği için okul hayaletini çağıran Nene, Hanako'nun yardımcısı olur.
+Unico|Disney ve Çocuk|Osamu Tezuka'nın sevimli tek boynuzlusu Unico, yeni çizimlerle geri dönüyor.
+Ürperti||Junji Ito'nun seçme kısa korku öyküleri.
+Üstün Yetenekliler|Shonen|Öğrencilerin puanla sınandığı seçkin bir okulda Ayanokoji, gerçek yeteneğini gizler.
+Uzumaki||Küçük bir kasaba, her yere yayılan spiral lanetinin etkisi altına girer.
+Vadedilmiş Yokyer||Mutlu bir yetimhanede büyüyen çocuklar, evlerinin ardındaki korkunç gerçeği öğrenip kaçış planlar.
+Vampir Şövalye||Gündüz insanların, gece vampirlerin okuduğu okulda Yuki, iki sınıf arasındaki düzeni korur.
+Vanitasın||Paris'te bir vampir, vampirleri iyileştirdiğini söyleyen gizemli doktor Vanitas'ın yoldaşı olur.
+Vinland Saga||Babasının katilinden intikam almak isteyen genç Thorfinn, Viking savaşlarının ortasında büyür.
+Vitamin||Bir olay yüzünden sınıfının hedefi olan kız, çizim tutkusuyla ayakta kalmaya çalışır.
+Wotakoi||İş yerinde yeniden karşılaşan iki otaku çocukluk arkadaşı, sevgili olmaya karar verir.
+Yakuza'nın Çocuk||Sert bir yakuza, patronunun küçük kızına bakmakla görevlendirilir.
+Yalnız Kurt||İhanete uğrayan bir cellat, küçük oğluyla birlikte kiralık katil olarak intikam yoluna çıkar.
+Yamada||Oyundan tanıştığı soğuk profesyonel oyuncu, terk edilen Akane'nin hayatına yavaşça girer.
+Yaramaz Kardeşim|Komedi|Dışarıda kusursuz olan Umaru, evde tembel ve oyun düşkünü bir kardeşe dönüşür.
+Yedi Ölümcül Günah||Bir prenses, krallığını kurtarmak için ihanetle suçlanan efsanevi yedi şövalyeyi arar.
+Yine Aynı Rüyayı||Mutluluğun ne olduğunu arayan küçük bir kız, farklı yaşlardan üç arkadaşından cevaplar öğrenir.
+Yıldız Bekçisi|Günlük Yaşam|Bir adamla sadık köpeğinin son yolculuğunu anlatan dokunaklı bir hikâye.
+Yotsuba||Her şeye hayran kalan küçük Yotsuba'nın, sıradan günleri maceraya çeviren komik hikâyeleri.
+Your Lie in April||Annesinin ölümünden sonra piyanoyu duyamayan dâhi, özgür ruhlu bir kemancıyla yeniden müziğe döner.
+Yumi'nin|Webtoon|Yumi'nin aşk ve iş hayatı, kafasının içindeki minik hücrelerin gözünden anlatılır.
+Zom 100||Zombi salgını, işinden bunalmış Akira için özgürlüktür; ölmeden yapacaklarının listesini çıkarır.
+Assassin's Creed|Tarihi|Suikastçı Shao Jun, imparatorluğun gölgesinde Tapınakçılara karşı savaşır.
+Cadılar|Fantastik|
+Cadıların Cenneti|Fantastik|
+Çılgın Cadının|Webtoon|
+Crush Of|Webtoon|
+Büyücünün Geri|Webtoon|
+Asiller|Webtoon|Uzun bir uykudan uyanan soylu bir vampir, modern dünyada bir liseye yazılır.
+Bu Hayatımda|Webtoon|
+Dükün|Webtoon|
+Eğitim Kulesinin|Webtoon|
+Hassas Bir|Webtoon|
+Hayatım Bir|Webtoon|
+Kızıl İblisin|Webtoon|
+Kocamı Tarafıma|Webtoon|
+Kötü Kadın|Webtoon|
+Köpek Olmak|Webtoon|
+Kuzey Kılıcı|Webtoon|
+Varoluş|Webtoon|
+Yeon'un|Webtoon|
+Paranoya|Webtoon|
+King Hotel|Webtoon|
+Karanlık Yolun|Fantastik|
+İskelet Ejderin|Fantastik|
+Ejderhanın|Fantastik|
+Köpeğimle|Isekai|
+Kahramanların|Isekai|
+Yeni Geçit|Isekai|Ölüm oyununu bitiren oyuncu, oyunun beş yüz yıl sonrasında, gerçek olmuş bir dünyada uyanır.
+Tamon-Kun|Shoujo|Sahnede göz alıcı, evde karamsar bir idolün evine temizlikçi giren hayranı onu ayakta tutmaya çalışır.
+Öpücük Yalanı|Romantik|
+Öpücüğe Uzanan|Romantik|
+Küçük Bir Aşk|Romantik|
+İddiayla|Romantik|
+O Yaz Günleri|Romantik|
+Yürü Be|Romantik|
+Kese Kağıdı|Romantik|
+Katiller Tatilde|Komedi|
+Kötü Adamın|Komedi|Dünyayı ele geçirmeye çalışan kötü adam, izin günlerinde pandaları izleyip huzur bulur.
+Lanet Olası|Komedi|
+Çılgın Yemek|Komedi|
+Otisabi|Komedi|
+Beceriksiz|Komedi|
+Kedi Dostları|Günlük Yaşam|
+Tadımlık|Günlük Yaşam|
+İkinci El|Günlük Yaşam|
+Kehanet|Gizem|Yüzünü gazeteyle gizleyen biri, internette işleyeceği suçları önceden duyurur.
+Hakikat|Gizem|
+Kıyamet Lunaparkı|Korku|
+Korku Dağı|Korku|
+Şiki Otogi|Korku|
+İnugami|Korku|
+İlahi Bahçenin|Korku|
+Tabi Po|Korku|
+Ölüm Ağacı|Korku|
+Monoton Blue|Fantastik|
+Wonderland|Gizem|Küçülerek uyanan insanlar, artık dev olan bir şehirde hayatta kalmaya çalışır.
+Renksiz|Bilim Kurgu|Renklerin kaybolduğu bir dünyada renk arayan bir adam, saçı renkli bir kızla karşılaşır.
+Yeni Normal|Romantik|Herkesin maske taktığı bir gelecekte iki genç, birbirlerinin yüzünü gördükçe yakınlaşır.
+Öteki Dünyadaki|Bilim Kurgu|
+Emanon|Bilim Kurgu|
+Gea|Aksiyon|
+Her Şeyi|Isekai|Yalnızca savuşturma becerisi olan bir genç, farkında olmadan olağanüstü bir güce ulaşmıştır.
+Sekiro|Aksiyon|Ölümsüz Hanbei'nin geçmişini anlatan, Sekiro oyununun yan hikâyesi.
+Sığınak|Korku|

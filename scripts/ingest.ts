@@ -1,0 +1,58 @@
+/**
+ * Fiyat güncelleme: tsx scripts/ingest.ts [mağaza...] [--isbn=200] [--kapak=300] [--dosya=klasör]
+ * --dosya: önceden alınmış <mağaza>.json dosyalarını kullanır (siteye istek atmaz).
+ * --yok: mağazaları taramaz, yalnızca eşleştirme/tür/kapak adımlarını çalıştırır.
+ * --yeniden-eslestir: kataloğu ilanlardan yeniden kurar (kullanıcı verisi varsa reddeder).
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { sql } from "drizzle-orm";
+import { getDb, getHandle, rows } from "../src/db/client";
+import { ADAPTERS } from "../src/ingest/registry";
+import { downloadCovers } from "../src/ingest/covers";
+import { applyGenres } from "../src/ingest/genres";
+import { applyShelves, fillTones } from "../src/ingest/shelves";
+import { checkAlerts } from "../src/lib/alerts";
+import { flushMail } from "../src/lib/mail";
+import { ingestStore, matchAll, purgeSample, refreshRanks, removeEmpty } from "../src/ingest/run";
+
+async function rebuild() {
+  const [c] = await rows<{ n: number }>(sql`SELECT ((SELECT count(*) FROM favorites) + (SELECT count(*) FROM collection_items) + (SELECT count(*) FROM price_alerts))::int AS n`);
+  if (c.n) throw new Error("Kullanıcı verisi var: yeniden eşleştirme yapılmadı.");
+  await (await getDb()).transaction(async (tx) => {
+    await tx.execute(sql`UPDATE listings SET volume_id = NULL, match_status = 'pending', match_score = NULL WHERE match_status IN ('auto','pending')`);
+    await tx.execute(sql`DELETE FROM match_candidates`);
+    await tx.execute(sql`DELETE FROM volumes v WHERE NOT EXISTS (SELECT 1 FROM listings l WHERE l.volume_id = v.id)`);
+    await tx.execute(sql`DELETE FROM series s WHERE NOT EXISTS (SELECT 1 FROM volumes v WHERE v.series_id = s.id)`);
+  });
+  await matchAll();
+  for (const st of await rows<{ id: number }>(sql`SELECT id FROM stores ORDER BY id`)) await refreshRanks(st.id);
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
+  const names = args.filter((a) => !a.startsWith("--"));
+  const h = await getHandle();
+  await h.migrate();
+  await purgeSample();
+  let failed = 0;
+  if (args.includes("--yeniden-eslestir")) await rebuild();
+  if (!args.includes("--yok"))
+    for (const a of ADAPTERS.filter((x) => !names.length || names.includes(x.key))) {
+      const file = opt("dosya") && `${opt("dosya")}/${a.key}.json`;
+      if (file && !existsSync(file)) continue;
+      try {
+        await ingestStore(a, { items: file ? JSON.parse(readFileSync(file, "utf8")) : undefined, isbnBudget: Number(opt("isbn") ?? 0) });
+      } catch (e) { failed++; console.error(`${a.store.name}:`, e); }
+    }
+  else await matchAll();
+  await removeEmpty();
+  await applyGenres();
+  await applyShelves();
+  await fillTones();
+  console.log(`Alarm: ${await checkAlerts()} gerçekleşti, ${await flushMail(200)} e-posta gönderildi.`);
+  if (opt("kapak")) await downloadCovers(Number(opt("kapak")));
+  await h.close();
+  process.exit(failed ? 1 : 0);
+}
+main().catch((e) => { console.error(e); process.exit(1); });

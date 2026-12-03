@@ -1,0 +1,35 @@
+@import "tailwindcss";
+@import "./library.css";
+
+:root {
+  color-scheme: light;
+  --c-bg: #fff; --c-card: #f2f3f4; --c-line: #cfd3d6; --c-accent: #111; --c-accent2: #5a6064;
+  --c-text: #111; --c-muted: #5a6064; --c-drop: #00702f; --c-on-accent: #fff; --c-price: #c90d18;
+  --top: #ffdc00; --top-ink: #111; --tag: #ffdc00;
+  --chart-1: #d4141f; --chart-2: #1463c8; --chart-3: #00804a; --chart-4: #a66a00;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-bg: #17191b; --c-card: #23272a; --c-line: #41474b; --c-accent: #ffdc00; --c-accent2: #a7aeb3;
+  --c-text: #f3f4f5; --c-muted: #a7aeb3; --c-drop: #54c481; --c-on-accent: #111; --c-price: #ff7a70;
+  --top: #000; --top-ink: #f3f4f5;
+  --chart-1: #ff6b62; --chart-2: #5aa0ff; --chart-3: #34b87c; --chart-4: #e0a52a;
+}
+
+@theme inline {
+  --color-bg: var(--c-bg); --color-card: var(--c-card); --color-line: var(--c-line);
+  --color-accent: var(--c-accent); --color-accent2: var(--c-accent2); --color-ink: var(--c-text);
+  --color-muted: var(--c-muted); --color-drop: var(--c-drop); --color-on-accent: var(--c-on-accent); --color-price: var(--c-price);
+  --font-display: var(--font-head), sans-serif;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+}
+
+@layer base {
+  body { background: var(--c-bg); color: var(--c-text); font-family: var(--font-sans); }
+  :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+  ::selection { background: var(--c-accent); color: var(--c-on-accent); }
+}
+
+.cover { container-type: inline-size; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

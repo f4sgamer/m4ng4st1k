@@ -1,0 +1,50 @@
+import { sql } from "drizzle-orm";
+import { rows } from "./client";
+
+export type StoreRow = {
+  id: number; name: string; homepage: string; active: boolean; fee: number | null; free: number | null; tpl: string | null; interval: number;
+  listings: number; matched: number; inStock: number; clicks: number; status: string | null; started: string | null; seen: number | null; updated: number | null; errors: number | null; lastError: string | null; failed7: number;
+};
+export const adminStores = () => rows<StoreRow>(sql`
+  SELECT st.id, st.name, st.homepage, st.active, st.shipping_fee AS fee, st.free_shipping_threshold AS free, st.affiliate_template AS tpl, st.min_request_interval_ms AS interval,
+    x.listings, x.matched, x."inStock",
+    (SELECT count(*)::int FROM click_events c JOIN listings l ON l.id = c.listing_id WHERE l.store_id = st.id AND c.clicked_at > now() - interval '30 days') AS clicks,
+    r.status::text, to_char(r.started_at AT TIME ZONE 'Europe/Istanbul', 'DD.MM HH24:MI') AS started, r.items_seen AS seen, r.items_updated AS updated, r.error_count AS errors, r.last_error AS "lastError",
+    (SELECT count(*)::int FROM scraper_runs f WHERE f.store_id = st.id AND f.status IN ('failed','partial') AND f.started_at > now() - interval '7 days') AS "failed7"
+  FROM stores st
+  JOIN LATERAL (SELECT count(*)::int AS listings, count(*) FILTER (WHERE volume_id IS NOT NULL)::int AS matched, count(*) FILTER (WHERE in_stock AND volume_id IS NOT NULL)::int AS "inStock" FROM listings WHERE store_id = st.id) x ON true
+  LEFT JOIN LATERAL (SELECT * FROM scraper_runs WHERE store_id = st.id ORDER BY started_at DESC LIMIT 1) r ON true
+  ORDER BY st.id`);
+
+export const adminTotals = async () => (await rows<{ users: number; verified: number; alerts: number; hits: number; clicks: number; clicks7: number; pending: number; mailWait: number; mailFail: number; series: number; nosum: number }>(sql`
+  SELECT (SELECT count(*)::int FROM users) AS users, (SELECT count(*)::int FROM users WHERE email_verified_at IS NOT NULL) AS verified,
+    (SELECT count(*)::int FROM price_alerts WHERE active) AS alerts, (SELECT count(*)::int FROM price_alerts WHERE hit_price IS NOT NULL) AS hits,
+    (SELECT count(*)::int FROM click_events) AS clicks, (SELECT count(*)::int FROM click_events WHERE clicked_at > now() - interval '7 days') AS clicks7,
+    (SELECT count(DISTINCT listing_id)::int FROM match_candidates m JOIN listings l ON l.id = m.listing_id WHERE m.status = 'pending' AND l.match_status = 'pending') AS pending,
+    (SELECT count(*)::int FROM mail_outbox WHERE status = 'pending') AS "mailWait", (SELECT count(*)::int FROM mail_outbox WHERE status = 'failed') AS "mailFail",
+    (SELECT count(*)::int FROM series) AS series, (SELECT count(*)::int FROM series WHERE description IS NULL) AS nosum`))[0];
+
+export type MatchRow = { id: number; title: string; publisher: string | null; store: string; url: string; price: number; candidates: { volumeId: number; title: string; number: number; label: string | null; slug: string; publisher: string; score: number; reasons: string[] | null; price: number | null }[] };
+const base = sql`FROM listings l JOIN stores st ON st.id = l.store_id LEFT JOIN publishers p ON p.id = l.publisher_id WHERE l.match_status = 'pending' AND l.volume_id IS NULL AND coalesce(p.allowed, false)`;
+export const PER = 25;
+export const adminMatches = (withCandidates: boolean, page: number) => rows<MatchRow & { total: number }>(sql`
+  SELECT l.id, l.raw_title AS title, l.raw_publisher AS publisher, st.name AS store, l.url, l.price, count(*) OVER ()::int AS total,
+    coalesce((SELECT json_agg(json_build_object('volumeId', v.id, 'title', s.title, 'number', v.number, 'label', v.label, 'slug', v.slug, 'publisher', sp.name, 'score', m.score, 'reasons', m.reasons,
+      'price', (SELECT min(x.price) FROM listings x WHERE x.volume_id = v.id AND x.in_stock)) ORDER BY m.score DESC)
+      FROM match_candidates m JOIN volumes v ON v.id = m.volume_id JOIN series s ON s.id = v.series_id JOIN publishers sp ON sp.id = s.publisher_id WHERE m.listing_id = l.id AND m.status = 'pending'), '[]'::json) AS candidates
+  ${base} AND ${withCandidates ? sql`` : sql`NOT`} EXISTS (SELECT 1 FROM match_candidates m WHERE m.listing_id = l.id AND m.status = 'pending')
+  ORDER BY l.in_stock DESC, l.id LIMIT ${PER} OFFSET ${(page - 1) * PER}`);
+
+export const adminPublishers = () => rows<{ id: number; name: string; slug: string; allowed: boolean; series: number; waiting: number }>(sql`
+  SELECT p.id, p.name, p.slug, p.allowed, (SELECT count(*)::int FROM series s WHERE s.publisher_id = p.id) AS series,
+    (SELECT count(*)::int FROM listings l WHERE l.publisher_id = p.id AND l.volume_id IS NULL AND l.match_status = 'pending') AS waiting
+  FROM publishers p ORDER BY p.allowed DESC, series DESC, p.name`);
+
+export const adminSeries = (q: string, page: number) => rows<{ id: number; slug: string; title: string; publisher: string; shelf: string | null; status: string; description: string | null; total: number }>(sql`
+  SELECT s.id, s.slug, s.title, p.name AS publisher, s.shelf, s.status::text, s.description, count(*) OVER ()::int AS total
+  FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+  WHERE ${q ? sql`s.title ILIKE ${`%${q.replace(/[%_\\]/g, "\\$&")}%`}` : sql`(s.description IS NULL OR s.shelf = 'Diğer')`}
+  ORDER BY s.popularity DESC, s.id LIMIT ${PER} OFFSET ${(page - 1) * PER}`);
+
+export const adminMails = () => rows<{ id: number; subject: string; status: string; attempts: number; error: string | null; at: string }>(sql`
+  SELECT id, subject, status, attempts, error, to_char(created_at AT TIME ZONE 'Europe/Istanbul', 'DD.MM HH24:MI') AS at FROM mail_outbox ORDER BY id DESC LIMIT 20`);

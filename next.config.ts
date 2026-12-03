@@ -1,0 +1,17 @@
+import type { NextConfig } from "next";
+
+const config: NextConfig = {
+  serverExternalPackages: ["@electric-sql/pglite", "postgres"],
+  poweredByHeader: false,
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "img.kitapyurdu.com", pathname: "/v1/getImage/**", search: "" },
+      { protocol: "https", hostname: "i.dr.com.tr", pathname: "/cache/**", search: "" },
+    ],
+    // Kapaklar nadiren değişir; mağaza sunucularına gereksiz istek gitmesin.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+    deviceSizes: [640, 828],
+    imageSizes: [128, 256, 384],
+  },
+};
+export default config;

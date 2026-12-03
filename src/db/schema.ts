@@ -1,0 +1,239 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, uniqueIndex, uuid,
+} from "drizzle-orm/pg-core";
+
+// Bütün para alanları KURUŞ cinsinden tamsayıdır.
+const ts = (name: string) => timestamp(name, { withTimezone: true });
+const createdAt = () => ts("created_at").notNull().defaultNow();
+
+export const sourceType = pgEnum("source_type", ["api", "affiliate_feed", "xml_feed", "scrape", "sample"]);
+export const matchStatus = pgEnum("match_status", ["pending", "auto", "approved", "rejected"]);
+export const seriesStatus = pgEnum("series_status", ["ongoing", "completed", "hiatus"]);
+export const runStatus = pgEnum("run_status", ["running", "success", "partial", "failed"]);
+export const userRole = pgEnum("user_role", ["user", "admin"]);
+
+/* ---------- Katalog ---------- */
+export const stores = pgTable("stores", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  homepage: text("homepage").notNull(),
+  adapterKey: text("adapter_key").notNull(),
+  sourceType: sourceType("source_type").notNull(),
+  active: boolean("active").notNull().default(true),
+  /** null: bilinmiyor */
+  shippingFee: integer("shipping_fee"),
+  freeShippingThreshold: integer("free_shipping_threshold"),
+  /** "{url}" yer tutuculu affiliate şablonu; boşsa ürün linki doğrudan kullanılır. */
+  affiliateTemplate: text("affiliate_template"),
+  minRequestIntervalMs: integer("min_request_interval_ms").notNull().default(5000),
+  createdAt: createdAt(),
+});
+
+export const publishers = pgTable("publishers", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  aliases: text("aliases").array().notNull().default(sql`'{}'::text[]`),
+  /** Manga filtresindeki izin listesi (admin panelden düzenlenecek). */
+  allowed: boolean("allowed").notNull().default(true),
+  /** Yönetici karar verdiyse koddaki varsayılan liste bunu değiştirmez. */
+  decidedByAdmin: boolean("decided_by_admin").notNull().default(false),
+});
+
+export const genres = pgTable("genres", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+});
+
+export const series = pgTable("series", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  aliases: text("aliases").array().notNull().default(sql`'{}'::text[]`),
+  author: text("author"),
+  publisherId: integer("publisher_id").notNull().references(() => publishers.id),
+  status: seriesStatus("status").notNull().default("ongoing"),
+  popularity: integer("popularity").notNull().default(0),
+  description: text("description"),
+  /** Kitaplıktaki raf (kategori). */
+  shelf: text("shelf"),
+  /** Yönetici elle düzenlediyse dosyadaki raf ve özet üzerine yazmaz. */
+  editedByAdmin: boolean("edited_by_admin").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [index("series_publisher_idx").on(t.publisherId)]);
+
+export const seriesGenres = pgTable("series_genres", {
+  seriesId: integer("series_id").notNull().references(() => series.id, { onDelete: "cascade" }),
+  genreId: integer("genre_id").notNull().references(() => genres.id, { onDelete: "cascade" }),
+}, (t) => [primaryKey({ columns: [t.seriesId, t.genreId] }), index("series_genres_genre_idx").on(t.genreId)]);
+
+export const volumes = pgTable("volumes", {
+  id: serial("id").primaryKey(),
+  seriesId: integer("series_id").notNull().references(() => series.id),
+  number: integer("number").notNull(),
+  slug: text("slug").notNull().unique(),
+  isbn: text("isbn").unique(),
+  /** Birden çok cildi içeren baskılar için "25-26" gibi gösterim; yoksa number kullanılır. */
+  label: text("label"),
+  coverUrl: text("cover_url"),
+  /** Sunucumuzda saklanan kapak dosyası (COVER_DIR). */
+  coverFile: text("cover_file"),
+  /** Kapaktan çıkarılan sırt rengi (#rrggbb). */
+  tone: text("tone"),
+  releaseDate: date("release_date"),
+  /** Türkçe karakterleri sadeleştirilmiş arama metni (lib/text.ts içindeki fold). */
+  searchText: text("search_text").notNull(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("volumes_series_number_uq").on(t.seriesId, t.number), index("volumes_release_idx").on(t.releaseDate)]);
+
+/* ---------- Mağaza ürünleri ve fiyat ---------- */
+/** Mağazadan gelen ham ürün. volumeId boş olabilir: eşleşme bekliyor demektir. */
+export const listings = pgTable("listings", {
+  id: serial("id").primaryKey(),
+  storeId: integer("store_id").notNull().references(() => stores.id),
+  volumeId: integer("volume_id").references(() => volumes.id),
+  externalId: text("external_id").notNull(),
+  url: text("url").notNull(),
+  rawTitle: text("raw_title").notNull(),
+  rawPublisher: text("raw_publisher"),
+  rawCategory: text("raw_category"),
+  publisherId: integer("publisher_id").references(() => publishers.id),
+  rawAuthor: text("raw_author"),
+  rawReleaseDate: date("raw_release_date"),
+  coverUrl: text("cover_url"),
+  isbnCheckedAt: ts("isbn_checked_at"),
+  isbn: text("isbn"),
+  price: integer("price").notNull(),
+  listPrice: integer("list_price"),
+  /** Boşsa mağazanın genel kargo kuralı geçerlidir. */
+  shippingFee: integer("shipping_fee"),
+  inStock: boolean("in_stock").notNull().default(true),
+  matchStatus: matchStatus("match_status").notNull().default("pending"),
+  matchScore: real("match_score"),
+  lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("listings_store_external_uq").on(t.storeId, t.externalId),
+  index("listings_volume_idx").on(t.volumeId),
+  index("listings_isbn_idx").on(t.isbn),
+  index("listings_match_idx").on(t.matchStatus),
+  check("listings_price_positive", sql`${t.price} > 0`),
+]);
+
+/** Yalnızca fiyat veya stok değiştiğinde satır eklenir. */
+export const priceHistory = pgTable("price_history", {
+  id: serial("id").primaryKey(),
+  listingId: integer("listing_id").notNull().references(() => listings.id, { onDelete: "cascade" }),
+  price: integer("price").notNull(),
+  inStock: boolean("in_stock").notNull(),
+  recordedAt: ts("recorded_at").notNull().defaultNow(),
+}, (t) => [index("price_history_listing_time_idx").on(t.listingId, t.recordedAt)]);
+
+/** Admin onayına düşen eşleşme adayları. */
+export const matchCandidates = pgTable("match_candidates", {
+  id: serial("id").primaryKey(),
+  listingId: integer("listing_id").notNull().references(() => listings.id, { onDelete: "cascade" }),
+  volumeId: integer("volume_id").notNull().references(() => volumes.id, { onDelete: "cascade" }),
+  score: real("score").notNull(),
+  reasons: jsonb("reasons"),
+  status: matchStatus("status").notNull().default("pending"),
+  reviewedBy: uuid("reviewed_by").references(() => users.id),
+  reviewedAt: ts("reviewed_at"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("match_candidates_uq").on(t.listingId, t.volumeId)]);
+
+export const scraperRuns = pgTable("scraper_runs", {
+  id: serial("id").primaryKey(),
+  storeId: integer("store_id").notNull().references(() => stores.id),
+  status: runStatus("status").notNull().default("running"),
+  startedAt: ts("started_at").notNull().defaultNow(),
+  finishedAt: ts("finished_at"),
+  itemsSeen: integer("items_seen").notNull().default(0),
+  itemsUpdated: integer("items_updated").notNull().default(0),
+  errorCount: integer("error_count").notNull().default(0),
+  lastError: text("last_error"),
+}, (t) => [index("scraper_runs_store_idx").on(t.storeId, t.startedAt)]);
+
+/* ---------- Kullanıcı ---------- */
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash"),
+  role: userRole("role").notNull().default("user"),
+  emailVerifiedAt: ts("email_verified_at"),
+  createdAt: createdAt(),
+});
+
+/** Çerezdeki anahtarın yalnızca özeti saklanır. */
+export const sessions = pgTable("sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: ts("expires_at").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("sessions_user_idx").on(t.userId)]);
+
+/** Tek kullanımlık e-posta bağlantıları (doğrulama, parola yenileme) */
+export const authTokens = pgTable("auth_tokens", {
+  tokenHash: text("token_hash").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  expiresAt: ts("expires_at").notNull(),
+}, (t) => [index("auth_tokens_user_idx").on(t.userId)]);
+
+export const mailOutbox = pgTable("mail_outbox", {
+  id: serial("id").primaryKey(),
+  recipient: text("recipient").notNull(),
+  subject: text("subject").notNull(),
+  body: text("body").notNull(),
+  status: text("status").notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  error: text("error"),
+  nextTryAt: ts("next_try_at").notNull().defaultNow(),
+  sentAt: ts("sent_at"),
+  createdAt: createdAt(),
+}, (t) => [index("mail_outbox_status_idx").on(t.status, t.nextTryAt)]);
+
+export const favorites = pgTable("favorites", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  seriesId: integer("series_id").notNull().references(() => series.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.userId, t.seriesId] })]);
+
+export const collectionItems = pgTable("collection_items", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  volumeId: integer("volume_id").notNull().references(() => volumes.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.userId, t.volumeId] })]);
+
+export const priceAlerts = pgTable("price_alerts", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  volumeId: integer("volume_id").notNull().references(() => volumes.id, { onDelete: "cascade" }),
+  targetPrice: integer("target_price").notNull(),
+  active: boolean("active").notNull().default(true),
+  lastNotifiedAt: ts("last_notified_at"),
+  /** Alarm çaldığındaki fiyat */
+  hitPrice: integer("hit_price"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("price_alerts_user_volume_uq").on(t.userId, t.volumeId), index("price_alerts_volume_idx").on(t.volumeId)]);
+
+/* ---------- Gelir ---------- */
+/** Kişisel veri (IP vb.) tutulmaz. */
+export const clickEvents = pgTable("click_events", {
+  id: serial("id").primaryKey(),
+  listingId: integer("listing_id").notNull().references(() => listings.id, { onDelete: "cascade" }),
+  price: integer("price").notNull(),
+  clickedAt: ts("clicked_at").notNull().defaultNow(),
+}, (t) => [index("click_events_listing_idx").on(t.listingId, t.clickedAt)]);
+
+export const sponsoredSlots = pgTable("sponsored_slots", {
+  id: serial("id").primaryKey(),
+  storeId: integer("store_id").notNull().references(() => stores.id),
+  placement: text("placement").notNull(),
+  startsAt: ts("starts_at").notNull(),
+  endsAt: ts("ends_at").notNull(),
+  active: boolean("active").notNull().default(true),
+});

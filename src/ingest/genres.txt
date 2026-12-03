@@ -1,0 +1,183 @@
+# seri adı başlangıcı | türler | tamam (Japonya/Kore'deki ana seri bitti)
+Berserk|Seinen,Fantastik
+Blue Lock|Shonen,Spor
+Şifacı Günceleri|Seinen,Gizem,Tarihi
+Ölüm Defteri|Shonen,Gizem|tamam
+Jujutsu Kaisen|Shonen,Korku,Fantastik|tamam
+Güzel Kokulu Çiçekler|Shonen,Romantik
+Yotsuba|Komedi,Günlük Yaşam
+Sailor Moon|Shoujo,Fantastik|tamam
+Spy x Family|Shonen,Aksiyon,Komedi
+Hikaru'nun Veda|Korku,Gizem
+Witch Hat Atelier|Seinen,Fantastik
+Chainsaw Man|Shonen,Korku,Aksiyon
+Delicious in Dungeon|Seinen,Fantastik|tamam
+Kuma Kuma Kuma Bear|Isekai,Fantastik
+Naruto|Shonen,Aksiyon|tamam
+One-Punch Man|Aksiyon,Komedi
+Gachiakuta|Shonen,Aksiyon
+Oyuncak Bebek Sevgilim|Seinen,Romantik|tamam
+Dışarı'daki Kız|Fantastik,Gizem|tamam
+One Piece|Shonen,Aksiyon
+Parazit|Seinen,Korku,Bilim Kurgu|tamam
+Moriarty the Patriot|Shonen,Gizem,Tarihi
+Horimiya|Shonen,Romantik|tamam
+Medalist|Seinen,Spor
+Büyücü Kız Madoka Magica|Fantastik,Gizem|tamam
+Titana Saldırı|Shonen,Aksiyon,Korku|tamam
+Made in Abyss|Seinen,Fantastik
+Kaguya-Sama|Seinen,Romantik,Komedi|tamam
+Akame|Shonen,Aksiyon,Fantastik|tamam
+İblis Keser|Shonen,Aksiyon,Fantastik|tamam
+Dai Dark|Seinen,Bilim Kurgu
+Hell's Paradise|Shonen,Aksiyon,Tarihi|tamam
+İkigami|Seinen,Gizem|tamam
+Kamisama Kiss|Shoujo,Romantik,Fantastik|tamam
+Look Back|Günlük Yaşam|tamam
+Dandadan|Shonen,Aksiyon,Komedi
+Oşi No Ko|Seinen,Gizem|tamam
+Kedim Oyunlarım|Komedi,Günlük Yaşam
+Cyberpunk|Bilim Kurgu,Aksiyon
+Toradora|Romantik,Komedi
+Gecenin Çağrısı|Shonen,Romantik|tamam
+Boççi|Komedi,Günlük Yaşam
+Tokyo Gul|Seinen,Korku,Aksiyon|tamam
+Skip and Loafer|Seinen,Günlük Yaşam
+Tokyo Revengers|Shonen,Aksiyon|tamam
+The Ghost in the Shell|Seinen,Bilim Kurgu|tamam
+Drifters|Seinen,Aksiyon,Isekai
+Mieruko|Korku,Komedi
+ReLife|Romantik,Günlük Yaşam|tamam
+Kralın Oyunu|Korku,Gizem
+Dr. Stone|Shonen,Bilim Kurgu|tamam
+Vanitas|Shonen,Fantastik
+Happiness|Shonen,Korku|tamam
+Fullmetal Alchemist|Shonen,Fantastik,Aksiyon|tamam
+Benim Mutlu Evliliğim|Romantik,Fantastik
+Mushoku Tensei|Isekai,Fantastik
+Yakuza'nın Çocuk|Komedi,Günlük Yaşam
+Bahar Fırtınası ve Canavar|Shoujo,Romantik|tamam
+Black Torch|Shonen,Aksiyon|tamam
+İskelet Şövalye|Isekai,Fantastik
+Sahirin Gelini|Shonen,Fantastik
+Haikyu|Shonen,Spor|tamam
+Uzumaki|Seinen,Korku|tamam
+Tomie|Korku|tamam
+Gyo|Seinen,Korku|tamam
+Soichi|Korku
+Sensör|Korku|tamam
+Mezarlar|Korku
+Kara Paradoks|Korku|tamam
+Eriyen Sınıf|Korku|tamam
+Cehennem Yıldızı Remina|Korku,Bilim Kurgu|tamam
+Mimi'nin Dehşet|Korku
+Frankenstein|Korku|tamam
+Ürperti|Korku
+Ölülerin Aşk Hastalığı|Korku
+Moira Sarmalı|Korku
+Bleach|Shonen,Aksiyon|tamam
+Tuvalet Hayaleti Hanako|Shonen,Fantastik
+Dead Dead Demons|Seinen,Bilim Kurgu|tamam
+Takopi|Shonen,Gizem|tamam
+86: Seksen Altı|Bilim Kurgu,Aksiyon
+Vinland Saga|Seinen,Tarihi,Aksiyon|tamam
+Sihirli Kız Sitesi|Korku,Fantastik|tamam
+Huzurlu Kamp|Seinen,Günlük Yaşam
+Bungou Stray Dogs|Seinen,Aksiyon,Gizem
+Beş Yaprak|Seinen,Tarihi|tamam
+Suikast Sınıfı|Shonen,Komedi,Aksiyon|tamam
+Yedi Ölümcül Günah|Shonen,Fantastik|tamam
+All You Need Is Kill|Bilim Kurgu,Aksiyon|tamam
+Noragami|Shonen,Fantastik,Aksiyon|tamam
+Goblin Slayer|Seinen,Fantastik
+Gangsta|Seinen,Aksiyon
+Orange|Romantik,Bilim Kurgu|tamam
+Zom 100|Korku,Komedi
+Dengeki Daisy|Shoujo,Romantik|tamam
+Your Lie in April|Shonen,Romantik|tamam
+Kara Kahya|Shonen,Gizem,Tarihi
+Shaman King|Shonen,Aksiyon|tamam
+Vampir Şövalye|Shoujo,Romantik,Fantastik|tamam
+Trace|Seinen,Gizem
+Kitap Kurdu'nun Yükselişi|Isekai,Fantastik
+Beastars|Shonen,Gizem|tamam
+Solo Leveling|Aksiyon,Fantastik|tamam
+Fairy Tail|Shonen,Fantastik|tamam
+NieR|Bilim Kurgu,Aksiyon
+İnsanlığımı Yitirirken|Korku|tamam
+Bakemonogatari|Shonen,Gizem|tamam
+Dragon Ball|Shonen,Aksiyon|tamam
+Vadedilmiş Yokyer|Shonen,Gizem,Korku|tamam
+Black Lagoon|Seinen,Aksiyon
+Gash Bell|Shonen,Komedi|tamam
+Maid - Sama|Shoujo,Romantik,Komedi|tamam
+Pandora Hearts|Shonen,Fantastik|tamam
+Erased|Seinen,Gizem|tamam
+Kızıl Saçlı Pamuk Prenses|Shoujo,Romantik
+Şafağın Kızı Yona|Shoujo,Fantastik
+Buna Gizem Deme|Gizem
+Ev Erkeğinin Yolu|Seinen,Komedi
+Monster|Seinen,Gizem|tamam
+Kuroko'nun Basketbolu|Shonen,Spor|tamam
+Tougen Anki|Shonen,Aksiyon
+Seraph of the End|Shonen,Fantastik,Aksiyon
+Sakamoto Days|Shonen,Aksiyon,Komedi
+Ben Bir Kahramanım|Seinen,Korku|tamam
+Ragnarok Valkürleri|Seinen,Aksiyon
+Eşsiz Beşizler|Shonen,Romantik,Komedi|tamam
+Kılıç Olarak Yeniden Doğdum|Isekai,Fantastik
+İyi Geceler Punpun|Seinen|tamam
+Wotakoi|Romantik,Komedi|tamam
+Gantz|Seinen,Aksiyon,Bilim Kurgu|tamam
+Ajin|Seinen,Aksiyon,Korku|tamam
+Kahramanlık Akademim|Shonen,Aksiyon|tamam
+K - On|Komedi,Günlük Yaşam|tamam
+Banana Fish|Shoujo,Aksiyon|tamam
+Btooom|Seinen,Aksiyon|tamam
+Kızların Kıyamet Yolculuğu|Bilim Kurgu,Günlük Yaşam|tamam
+Fire Force|Shonen,Aksiyon|tamam
+Sword Art Online|Fantastik,Aksiyon
+Kobayaşi Hanesinin|Komedi,Fantastik
+Astra|Shonen,Bilim Kurgu|tamam
+Mashle|Shonen,Komedi,Fantastik|tamam
+Blue Period|Seinen,Günlük Yaşam
+Rosario + Vampire|Shonen,Romantik,Fantastik|tamam
+Paradise Kiss|Romantik|tamam
+Given|Romantik|tamam
+Radiant|Shonen,Fantastik
+Slime Olarak Reenkarne|Isekai,Fantastik
+Kaiju No|Shonen,Aksiyon,Bilim Kurgu|tamam
+Yamada|Romantik,Komedi
+Kuzey Yıldızı'nın Yumruğu|Shonen,Aksiyon|tamam
+Hellsing|Seinen,Aksiyon,Korku|tamam
+Akira|Seinen,Bilim Kurgu|tamam
+Cowboy Bebop|Bilim Kurgu,Aksiyon
+Frieren|Shonen,Fantastik
+Nana|Shoujo,Romantik
+Liar Game|Seinen,Gizem|tamam
+Senin Adın|Romantik|tamam
+Suzume|Fantastik|tamam
+Komi Konuşmaktan|Shonen,Komedi,Romantik|tamam
+Elfen Lied|Seinen,Korku|tamam
+Pankreasını Yemek|Romantik|tamam
+Yalnız Kurt ve Yavrusu|Seinen,Tarihi|tamam
+Old Boy|Seinen,Gizem|tamam
+Dorohedoro|Seinen,Fantastik|tamam
+Eleceed|Aksiyon,Fantastik
+True Beauty|Romantik|tamam
+Lookism|Aksiyon
+Tanrı'nın Kulesi|Fantastik,Aksiyon
+Asiller|Aksiyon,Fantastik|tamam
+Sweet Home|Korku|tamam
+Omniscient Reader|Aksiyon,Fantastik
+Another|Korku,Gizem|tamam
+Denizin Çocukları|Seinen,Fantastik|tamam
+Parmak Uçlarında Aşk|Shoujo,Romantik|tamam
+Mari'nin İçindeyim|Seinen,Gizem|tamam
+Vitamin|Gizem|tamam
+Limit|Korku,Gizem|tamam
+Dünyayı Değiştir|Aksiyon
+Elveda Eri|Günlük Yaşam|tamam
+Mob Psycho|Aksiyon,Komedi|tamam
+Yine Aynı Rüyayı|Günlük Yaşam|tamam
+Nasıl Prenses Oldum|Isekai,Romantik|tamam

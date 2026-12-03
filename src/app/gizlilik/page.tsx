@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Gizlilik ve aydınlatma metni", alternates: { canonical: "/gizlilik" } };
+
+const H = ({ children }: { children: React.ReactNode }) => <h2 className="mt-8 mb-2 text-lg font-semibold">{children}</h2>;
+export default function Privacy() {
+  return (
+    <article className="max-w-2xl leading-relaxed">
+      <h1 className="page-title mb-4">Gizlilik ve aydınlatma metni</h1>
+      <p>Bu metin, Mangastik’in (mangastik.com) hangi kişisel verileri neden işlediğini anlatır.</p>
+      <H>Hangi veriler işlenir</H>
+      <p>Hesap açarsan e-posta adresin, parolanın geri döndürülemez özeti, favorilerin, koleksiyonun ve fiyat alarmların saklanır. Hesap açmadan siteyi kullanırken kimliğini belirten bir veri istenmez. Mağazaya giderken hangi ürüne tıklandığı sayılır; bu sayım IP adresi veya hesap bilgisi içermez. Sunucu, güvenlik için kısa süreli erişim kaydı tutar.</p>
+      <H>Neden işlenir</H>
+      <p>Hesabını çalıştırmak, seçtiğin ciltleri göstermek ve istediğin fiyat alarmlarını iletmek için; hukuki dayanak, üyelik ilişkisinin kurulması ve yürütülmesidir. Reklam e-postası gönderilmez, veriler satılmaz.</p>
+      <H>Kimlerle paylaşılır</H>
+      <p>Site trafiği Cloudflare üzerinden geçer. E-posta gönderimi açıldığında adresin, iletiyi taşıyan e-posta hizmetiyle paylaşılır.</p>
+      <H>Çerezler</H>
+      <p>Yalnızca giriş yaptığında oturumunu açık tutan zorunlu bir çerez kullanılır. Tema seçimin tarayıcında saklanır. İzleme çerezi yoktur.</p>
+      <H>Mağaza bağlantıları</H>
+      <p>Mağaza bağlantıları ortaklık bağlantısı olabilir; satın alımlardan komisyon kazanılabilir. Bu, ödediğin fiyatı değiştirmez. Mağazaya geçtiğinde o mağazanın gizlilik kuralları geçerlidir.</p>
+      <H>Hakların</H>
+      <p>Hesap sayfasından hesabını ve ona bağlı bütün verileri istediğin an silebilirsin. KVKK’nın 11. maddesindeki diğer hakların için site yöneticisine başvurabilirsin.</p>
+    </article>
+  );
+}
