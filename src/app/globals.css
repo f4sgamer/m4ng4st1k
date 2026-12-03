@@ -30,6 +30,9 @@
   --mag-bu-bg: #b9dcf2;
   --mag-bu-ink: #0e2350;
 
+  --mag-gn-bg: #c0ebd0;
+  --mag-gn-ink: #0c3b22;
+
   --mag-wh-bg: #ffffff;
   --mag-wh-ink: #15152b;
   --mag-sets-border: #15152b;
@@ -152,6 +155,9 @@
 
   --mag-bu-bg: #0e1f38;
   --mag-bu-ink: #bce1fc;
+
+  --mag-gn-bg: #0f291c;
+  --mag-gn-ink: #b9f0cb;
 
   --mag-wh-bg: #111124;
   --mag-wh-ink: #f4f2ec;
@@ -578,6 +584,7 @@
   .mag-pk { background: var(--mag-pk-bg); color: var(--mag-pk-ink); }
   .mag-yl { background: var(--mag-yl-bg); color: var(--mag-yl-ink); }
   .mag-bu { background: var(--mag-bu-bg); color: var(--mag-bu-ink); }
+  .mag-gn { background: var(--mag-gn-bg); color: var(--mag-gn-ink); }
   .mag-wh { background: var(--mag-wh-bg); color: var(--mag-wh-ink); }
 
   .mag-hd {
@@ -695,7 +702,7 @@
     font-size: 19px;
   }
 
-  /* Bölüm 3: Mavi kâğıt — Takvim + Haberler 2 sütun */
+  /* Bölüm 3 & 4: Mavi kâğıt (Takvim) & Yeşil kâğıt (Haberler) */
   .mag-two {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -711,6 +718,18 @@
   }
   .mag-toc li:last-child {
     border-bottom: 2px solid currentColor;
+  }
+  .mag-toc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+  .mag-toc-grid li {
+    border-top: 0;
+    border-bottom: 2px solid currentColor;
+  }
+  .mag-toc-grid li:nth-child(-n + 2) {
+    border-top: 2px solid currentColor;
   }
   .mag-toc a {
     display: grid;
@@ -916,6 +935,12 @@
     .mag-two {
       grid-template-columns: minmax(0, 1fr);
       gap: 40px;
+    }
+    .mag-toc-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .mag-toc-grid li:nth-child(2) {
+      border-top: 0;
     }
     .mag-sets {
       grid-template-columns: minmax(0, 1fr);

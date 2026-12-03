@@ -241,70 +241,71 @@ export default async function Home() {
         </section>
       )}
 
-      {/* BÖLÜM 3 — MAVİ KÂĞIT: Aylık Takvim & Türkçe Manga Haberleri */}
-      <section className="mag-sec mag-bu" aria-label="Takvim ve haberler">
-        <div className="mag-in mag-two">
-          <div>
-            <div className="mag-hd">
-              <h2>{monthHeading}</h2>
-              <Link href="/takvim">Tüm takvim</Link>
-            </div>
-            <ul className="mag-toc">
-              {calItems.map((v) => {
-                const dayMonth = shortDayMonth(v.releaseDate);
-                const meta = [v.isPreorder ? "Ön sipariş" : null, dayMonth, v.publisher].filter(Boolean).join(", ");
-                return (
-                  <li key={v.id}>
-                    <Link href={`/manga/${v.slug}`} prefetch={false}>
-                      <span className="mag-th">
-                        <Cover
-                          title={v.seriesTitle}
-                          number={v.number}
-                          url={v.coverUrl}
-                          small
-                          compact
-                          fillContainer
-                          objectPosition="50% 25%"
-                          sizes="54px"
-                        />
-                      </span>
-                      <span>
-                        <b>{volumeName(v.seriesTitle, v.number, v.label)}</b>
-                        <span className="mag-sm">{meta}</span>
-                      </span>
-                      <span className="mag-pp">{v.price !== null ? formatPrice(v.price) : "Yakında"}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+      {/* BÖLÜM 3 — MAVİ KÂĞIT: Aylık Takvim */}
+      <section className="mag-sec mag-bu" aria-labelledby="takvim">
+        <div className="mag-in">
+          <div className="mag-hd">
+            <h2 id="takvim">{monthHeading}</h2>
+            <Link href="/takvim">Tüm takvim</Link>
           </div>
+          <ul className="mag-toc mag-toc-grid">
+            {calItems.map((v) => {
+              const dayMonth = shortDayMonth(v.releaseDate);
+              const meta = [v.isPreorder ? "Ön sipariş" : null, dayMonth, v.publisher].filter(Boolean).join(", ");
+              return (
+                <li key={v.id}>
+                  <Link href={`/manga/${v.slug}`} prefetch={false}>
+                    <span className="mag-th">
+                      <Cover
+                        title={v.seriesTitle}
+                        number={v.number}
+                        url={v.coverUrl}
+                        small
+                        compact
+                        fillContainer
+                        objectPosition="50% 25%"
+                        sizes="54px"
+                      />
+                    </span>
+                    <span>
+                      <b>{volumeName(v.seriesTitle, v.number, v.label)}</b>
+                      <span className="mag-sm">{meta}</span>
+                    </span>
+                    <span className="mag-pp">{v.price !== null ? formatPrice(v.price) : "Yakında"}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
 
-          <div>
-            <div className="mag-hd">
-              <h2>Manga haberleri</h2>
-              <Link href="/haberler">Tüm haberler</Link>
-            </div>
-            {news.items.length > 0 ? (
-              <ul className="mag-toc mag-nw">
-                {news.items.map((n) => (
-                  <li key={n.id}>
-                    <Link href={`/haberler/${n.slug}`} prefetch={false}>
-                      <span className="mag-sm">
-                        <b>{shortDayMonth(n.publishedAt) ?? ""}</b>
-                      </span>
-                      <span>
-                        <b>{n.title}</b>
-                        <span className="mag-sm">{n.source}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mag-sm">Güncel Türkçe manga haberleri yakında burada listelenecek.</p>
-            )}
+      {/* BÖLÜM 4 — YEŞİL KÂĞIT: Türkçe Manga Haberleri */}
+      <section className="mag-sec mag-gn" aria-labelledby="haberler">
+        <div className="mag-in">
+          <div className="mag-hd">
+            <h2 id="haberler">Manga haberleri</h2>
+            <Link href="/haberler">Tüm haberler</Link>
           </div>
+          {news.items.length > 0 ? (
+            <ul className="mag-toc mag-toc-grid mag-nw">
+              {news.items.map((n) => (
+                <li key={n.id}>
+                  <Link href={`/haberler/${n.slug}`} prefetch={false}>
+                    <span className="mag-sm">
+                      <b>{shortDayMonth(n.publishedAt) ?? ""}</b>
+                    </span>
+                    <span>
+                      <b>{n.title}</b>
+                      <span className="mag-sm">{n.source}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mag-sm">Güncel Türkçe manga haberleri yakında burada listelenecek.</p>
+          )}
         </div>
       </section>
 
