@@ -98,6 +98,17 @@ function ChromeInner({
           <p>
             Mangastik, Amazon Gelir Ortaklığı ve diğer iş ortağı programları kapsamında nitelikli satın alımlardan komisyon kazanabilir; bu durum ödediğin fiyatı değiştirmez. Kapak görselleri ilgili yayınevi ve mağazalara aittir.
           </p>
+          <p className="mt-2 font-semibold">
+            <a
+              href="https://oyapar.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-current/60 underline-offset-2 hover:decoration-current"
+            >
+              oyapar.com
+            </a>{" "}
+            ile yapılmıştır. 2026
+          </p>
         </div>
       </footer>
     </div>
