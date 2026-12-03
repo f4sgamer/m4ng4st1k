@@ -98,17 +98,26 @@ function ChromeInner({
           <p>
             Mangastik, Amazon Gelir Ortaklığı ve diğer iş ortağı programları kapsamında nitelikli satın alımlardan komisyon kazanabilir; bu durum ödediğin fiyatı değiştirmez. Kapak görselleri ilgili yayınevi ve mağazalara aittir.
           </p>
-          <p className="mt-2 font-semibold">
-            <a
-              href="https://oyapar.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-current/60 underline-offset-2 hover:decoration-current"
+          <div className="mt-6 flex flex-col gap-2.5 border-t border-white/25 pt-5 text-xs text-white/85 sm:flex-row sm:items-center sm:justify-between">
+            <span>© 2026 Mangastik. Tüm hakları saklıdır.</span>
+            <Link
+              href="/gizlilik"
+              className="w-fit underline decoration-white/60 underline-offset-4 hover:text-white hover:decoration-white"
             >
-              oyapar.com
-            </a>{" "}
-            ile yapılmıştır. 2026
-          </p>
+              Çerez Tercihleri
+            </Link>
+            <span>
+              <a
+                href="https://oyapar.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold hover:text-white hover:underline hover:underline-offset-4"
+              >
+                Oyapar
+              </a>{" "}
+              altyapısıyla hazırlanmıştır.
+            </span>
+          </div>
         </div>
       </footer>
     </div>
