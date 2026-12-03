@@ -54,5 +54,20 @@ export function buildShelves(list: ShelfSeries[]): Shelf[] {
   }));
 }
 
+export type PersonalShelfItem = ShelfItem & { hasNote: boolean; rating: number | null };
+export type PersonalShelf = { name: string; id: string; items: PersonalShelfItem[] };
+
+export function buildPersonalShelves(list: (ShelfSeries & { hasNote: boolean; rating: number | null })[]): PersonalShelf[] {
+  const byMeta = new Map(list.map((x) => [x.id, { hasNote: x.hasNote, rating: x.rating }]));
+  return buildShelves(list).map((sh) => ({
+    ...sh,
+    items: sh.items.map((it) => ({
+      ...it,
+      hasNote: byMeta.get(it.id)?.hasNote ?? false,
+      rating: byMeta.get(it.id)?.rating ?? null,
+    })),
+  }));
+}
+
 /** İlk çizim için tahmin; tarayıcı gerçek genişliğe göre düzeltir. */
 export const isPhone = (h: Headers) => /Mobi|Android|iPhone/i.test(h.get("user-agent") ?? "");

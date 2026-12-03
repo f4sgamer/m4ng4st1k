@@ -19,16 +19,16 @@ function SeriesRow({ title, subtitle, list, metric }: { title: string; subtitle:
     <section>
       <h2 className="page-title">{title}</h2>
       <p className="mt-1 mb-5 text-sm text-muted">{subtitle}</p>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+      <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
         {list.map((s) => (
           <li key={s.id}>
-            <Link href={`/seri/${s.slug}`} prefetch={false} className="group block">
-              <div className="overflow-hidden border border-line">
+            <Link href={`/seri/${s.slug}`} prefetch={false} className="glass-card group flex h-full flex-col p-2.5">
+              <div className="overflow-hidden rounded-xl">
                 <Cover title={s.title} url={s.coverUrl} small sizes="(max-width: 640px) 45vw, 180px" />
               </div>
-              <p className="mt-2 line-clamp-2 font-semibold leading-snug group-hover:underline">{s.title}</p>
-              <p className="text-xs text-muted">{s.publisher} · {s.volumes} cilt</p>
-              <p className="mt-1 font-display text-lg font-bold text-price">{metric(s)}</p>
+              <p className="mt-2 line-clamp-2 px-0.5 text-sm font-semibold leading-snug group-hover:text-accent2">{s.title}</p>
+              <p className="px-0.5 text-xs text-muted">{s.publisher} · {s.volumes} cilt</p>
+              <p className="mt-auto px-0.5 pt-2 font-mono text-sm font-bold text-price">{metric(s)}</p>
             </Link>
           </li>
         ))}

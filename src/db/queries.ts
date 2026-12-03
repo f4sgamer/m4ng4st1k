@@ -372,7 +372,7 @@ export async function searchSuggestions(rawQ: string): Promise<SearchSuggestion>
 /** Herkese açık kullanıcı rafı (/raf/[handle], Faz 6). */
 export type PublicProfile = {
   handle: string; totalOwned: number; totalRead: number; seriesCount: number; marketValue: number;
-  topPublisher: string | null; shelves: ShelfSeries[];
+  topPublisher: string | null; shelves: (ShelfSeries & { hasNote: boolean; rating: number | null })[];
 };
 export async function publicUserShelf(handle: string): Promise<PublicProfile | null> {
   const clean = handle.trim().toLowerCase();
@@ -388,20 +388,22 @@ export async function publicUserShelf(handle: string): Promise<PublicProfile | n
     FROM collection_items c
     LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = c.volume_id AND l.in_stock AND ${ACTIVE}) b ON true
     WHERE c.user_id = ${u.id}`);
-  const shelves = await rows<ShelfSeries>(sql`
+  const shelves = await rows<ShelfSeries & { hasNote: boolean; rating: number | null }>(sql`
     SELECT s.id, s.slug, s.title, s.author, p.name AS publisher, p.slug AS "publisherSlug", coalesce(s.shelf, 'Diğer') AS shelf, s.description, s.status = 'completed' AS completed,
       count(c.volume_id)::int AS volumes,
       (array_agg(v.slug ORDER BY v.number))[1] AS first,
       (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
       (array_agg(v.tone ORDER BY v.number) FILTER (WHERE v.tone IS NOT NULL))[1] AS tone,
-      min(m.price) AS "minPrice", (array_agg(v.search_text))[1] AS "searchText"
+      min(m.price) AS "minPrice", (array_agg(v.search_text))[1] AS "searchText",
+      (bn.id IS NOT NULL) AS "hasNote", bn.rating
     FROM collection_items c
     JOIN volumes v ON v.id = c.volume_id
     JOIN series s ON s.id = v.series_id
     JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+    LEFT JOIN book_notes bn ON bn.user_id = ${u.id} AND bn.series_id = s.id
     LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}) m ON true
     WHERE c.user_id = ${u.id}
-    GROUP BY s.id, p.name, p.slug`);
+    GROUP BY s.id, p.name, p.slug, bn.id, bn.rating`);
   return {
     handle: u.handle, totalOwned: stats?.owned ?? 0, totalRead: stats?.read ?? 0,
     seriesCount: shelves.length, marketValue: stats?.value ?? 0, topPublisher: stats?.topPub ?? null, shelves,
@@ -418,6 +420,122 @@ export const activeSponsored = (placement = "home") => rows<SponsoredSpot>(sql`
   LEFT JOIN listings l ON l.store_id = st.id
   WHERE sp.active AND sp.placement IN (${placement}, 'all') AND now() BETWEEN sp.starts_at AND sp.ends_at
   GROUP BY sp.id, st.id ORDER BY sp.id LIMIT 3`);
+
+/* ---------- İkinci El İlan Sorguları ---------- */
+export type SecondhandCard = {
+  id: number; platform: string; slug: string; url: string; title: string; description: string | null;
+  price: number | null; city: string | null; condition: string | null; imageUrl: string | null;
+  seriesId: number | null; seriesTitle: string | null; seriesSlug: string | null;
+  volumeNumber: number | null; matchSource: string; unlisted: boolean; lastSeenAt: string; total?: number;
+};
+
+export async function listSecondhand(opts: { q?: string; platform?: string; unlisted?: boolean; page?: number; limit?: number } = {}) {
+  const limit = opts.limit ?? 24;
+  const page = Math.max(1, opts.page ?? 1);
+  const conds: SQL[] = [sql`sh.active = true`];
+  if (opts.unlisted !== undefined) conds.push(sql`sh.unlisted = ${opts.unlisted}`);
+  if (opts.platform && ["sahibinden", "letgo", "dolap", "gardrops", "diger"].includes(opts.platform)) {
+    conds.push(sql`sh.platform = ${opts.platform}`);
+  }
+  const tokens = opts.q ? searchTokens(opts.q) : [];
+  for (const t of tokens) conds.push(sql`sh.search_text LIKE ${`%${t}%`}`);
+  const items = await rows<SecondhandCard>(sql`
+    SELECT sh.id, sh.platform, sh.slug, sh.url, sh.title, sh.description, sh.price, sh.city, sh.condition,
+           sh.image_url AS "imageUrl", sh.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
+           sh.volume_number AS "volumeNumber", sh.match_source AS "matchSource", sh.unlisted,
+           sh.last_seen_at::text AS "lastSeenAt", count(*) OVER ()::int AS total
+    FROM secondhand_listings sh
+    LEFT JOIN series se ON se.id = sh.series_id
+    WHERE ${sql.join(conds, sql` AND `)}
+    ORDER BY sh.unlisted ASC, sh.price ASC NULLS LAST, sh.last_seen_at DESC
+    LIMIT ${limit} OFFSET ${(page - 1) * limit}`);
+  return { items, total: items[0]?.total ?? 0 };
+}
+
+export const getSecondhandBySlug = cache(async (slug: string) =>
+  (await rows<SecondhandCard>(sql`
+    SELECT sh.id, sh.platform, sh.slug, sh.url, sh.title, sh.description, sh.price, sh.city, sh.condition,
+           sh.image_url AS "imageUrl", sh.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
+           sh.volume_number AS "volumeNumber", sh.match_source AS "matchSource", sh.unlisted,
+           sh.last_seen_at::text AS "lastSeenAt"
+    FROM secondhand_listings sh LEFT JOIN series se ON se.id = sh.series_id
+    WHERE sh.slug = ${slug} AND sh.active = true LIMIT 1`))[0] ?? null);
+
+export const secondhandForSeries = (seriesId: number, limit = 6) => rows<SecondhandCard>(sql`
+  SELECT sh.id, sh.platform, sh.slug, sh.url, sh.title, sh.description, sh.price, sh.city, sh.condition,
+         sh.image_url AS "imageUrl", sh.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
+         sh.volume_number AS "volumeNumber", sh.match_source AS "matchSource", sh.unlisted,
+         sh.last_seen_at::text AS "lastSeenAt"
+  FROM secondhand_listings sh LEFT JOIN series se ON se.id = sh.series_id
+  WHERE sh.series_id = ${seriesId} AND sh.active = true
+  ORDER BY sh.price ASC NULLS LAST, sh.last_seen_at DESC LIMIT ${limit}`);
+
+export async function secondhandStats() {
+  const [row] = await rows<{ matched: number; unlisted: number }>(sql`
+    SELECT count(*) FILTER (WHERE active AND NOT unlisted)::int AS matched,
+           count(*) FILTER (WHERE active AND unlisted)::int AS unlisted
+    FROM secondhand_listings`);
+  const byPlatform = await rows<{ platform: string; count: number }>(sql`
+    SELECT platform, count(*)::int AS count FROM secondhand_listings WHERE active GROUP BY platform ORDER BY count DESC`);
+  return { matched: row?.matched ?? 0, unlisted: row?.unlisted ?? 0, byPlatform };
+}
+
+/* ---------- Manga Haberleri Sorguları ---------- */
+export type NewsCard = {
+  id: number; slug: string; title: string; summary: string | null; url: string;
+  source: string; language: string; imageUrl: string | null;
+  seriesId: number | null; seriesTitle: string | null; seriesSlug: string | null;
+  publishedAt: string; total?: number;
+};
+
+export async function listNews(opts: { lang?: string; page?: number; limit?: number } = {}) {
+  const limit = opts.limit ?? 18;
+  const page = Math.max(1, opts.page ?? 1);
+  const where = opts.lang === "tr" || opts.lang === "en" ? sql`WHERE n.language = ${opts.lang}` : sql``;
+  const items = await rows<NewsCard>(sql`
+    SELECT n.id, n.slug, n.title, n.summary, n.url, n.source, n.language, n.image_url AS "imageUrl",
+           n.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
+           n.published_at::text AS "publishedAt", count(*) OVER ()::int AS total
+    FROM news_items n LEFT JOIN series se ON se.id = n.series_id
+    ${where}
+    ORDER BY n.published_at DESC, n.id DESC
+    LIMIT ${limit} OFFSET ${(page - 1) * limit}`);
+  return { items, total: items[0]?.total ?? 0 };
+}
+
+export const getNewsBySlug = cache(async (slug: string) =>
+  (await rows<NewsCard>(sql`
+    SELECT n.id, n.slug, n.title, n.summary, n.url, n.source, n.language, n.image_url AS "imageUrl",
+           n.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
+           n.published_at::text AS "publishedAt"
+    FROM news_items n LEFT JOIN series se ON se.id = n.series_id
+    WHERE n.slug = ${slug} LIMIT 1`))[0] ?? null);
+
+export const newsForSeries = (seriesId: number, limit = 4) => rows<NewsCard>(sql`
+  SELECT n.id, n.slug, n.title, n.summary, n.url, n.source, n.language, n.image_url AS "imageUrl",
+         n.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
+         n.published_at::text AS "publishedAt"
+  FROM news_items n LEFT JOIN series se ON se.id = n.series_id
+  WHERE n.series_id = ${seriesId}
+  ORDER BY n.published_at DESC LIMIT ${limit}`);
+
+/** Kullanıcının kendi özel kitaplığı için sırt görünümlü raf verisi. */
+export const userOwnBookcase = (userId: string) => rows<ShelfSeries & { hasNote: boolean; rating: number | null }>(sql`
+  SELECT s.id, s.slug, s.title, s.author, p.name AS publisher, p.slug AS "publisherSlug", coalesce(s.shelf, 'Diğer') AS shelf, s.description, s.status = 'completed' AS completed,
+    count(c.volume_id)::int AS volumes,
+    (array_agg(v.slug ORDER BY v.number))[1] AS first,
+    (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
+    (array_agg(v.tone ORDER BY v.number) FILTER (WHERE v.tone IS NOT NULL))[1] AS tone,
+    min(m.price) AS "minPrice", (array_agg(v.search_text))[1] AS "searchText",
+    (bn.id IS NOT NULL) AS "hasNote", bn.rating
+  FROM collection_items c
+  JOIN volumes v ON v.id = c.volume_id
+  JOIN series s ON s.id = v.series_id
+  JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+  LEFT JOIN book_notes bn ON bn.user_id = ${userId} AND bn.series_id = s.id
+  LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}) m ON true
+  WHERE c.user_id = ${userId}
+  GROUP BY s.id, p.name, p.slug, bn.id, bn.rating`);
 
 export const dropPct = (v: VolumeCard) => (v.price === null ? 0 : discountPct(v.price, v.prevPrice));
 export const labelPct = (v: VolumeCard) => (v.price === null ? 0 : discountPct(v.price, v.listPrice));

@@ -13,6 +13,8 @@ import { applyGenres } from "../src/ingest/genres";
 import { applyShelves, fillTones } from "../src/ingest/shelves";
 import { checkAlerts } from "../src/lib/alerts";
 import { flushMail } from "../src/lib/mail";
+import { ingestNews } from "../src/ingest/news";
+import { crawlSecondhand } from "../src/ingest/secondhand";
 import { ingestStore, matchAll, purgeSample, refreshRanks, removeEmpty } from "../src/ingest/run";
 
 async function rebuild() {
@@ -51,6 +53,14 @@ async function main() {
   await applyShelves();
   await fillTones();
   console.log(`Alarm: ${await checkAlerts()} gerçekleşti, ${await flushMail(200)} e-posta gönderildi.`);
+  try {
+    const n = await ingestNews();
+    console.log(`Haberler: ${n.added} yeni haber (${n.checked} tarandı).`);
+  } catch (e) { console.error("Haber taraması:", e); }
+  try {
+    const sh = await crawlSecondhand();
+    console.log("İkinci el:", sh.results.map((r) => `${r.platform}=${r.status}`).join(" | "));
+  } catch (e) { console.error("İkinci el taraması:", e); }
   if (opt("kapak")) await downloadCovers(Number(opt("kapak")));
   await h.close();
   process.exit(failed ? 1 : 0);

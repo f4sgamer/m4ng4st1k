@@ -41,20 +41,20 @@ export function FilterPanel({ f, opts }: { f: Filters; opts: Opts }) {
     return () => { removeEventListener("filtre-ac", show); removeEventListener("keydown", esc); };
   }, []);
   const n = activeCount(f);
-  const price = "w-full border border-line bg-bg px-3 py-2 text-base md:text-sm";
+  const price = "w-full rounded-xl border border-line bg-bg px-3 py-2 text-base md:text-sm";
   return (
-    <aside className="lg:w-60 lg:shrink-0">
-      <button type="button" onClick={() => setOpen(true)} className="mb-5 cursor-pointer border border-line px-4 py-2 text-sm hover:border-accent lg:hidden">
+    <aside className="lg:w-64 lg:shrink-0">
+      <button type="button" onClick={() => setOpen(true)} className="glass-pill mb-5 cursor-pointer px-4 py-2 text-sm font-semibold lg:hidden">
         Filtrele{n > 0 && ` (${n})`}
       </button>
-      {open && <div className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={() => setOpen(false)} />}
+      {open && <div className="fixed inset-0 z-30 bg-black/55 backdrop-blur-xs lg:hidden" onClick={() => setOpen(false)} />}
       <form action="/ara" aria-label="Filtreler"
-        className={`${open ? "fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col border-t border-line bg-card p-4" : "hidden"} lg:static lg:z-auto lg:block lg:max-h-none lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0`}>
+        className={`${open ? "fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col rounded-t-3xl border-t border-line bg-card p-5 backdrop-blur-xl" : "hidden"} lg:glass lg:static lg:z-auto lg:block lg:max-h-none lg:p-5`}>
         {f.q && <input type="hidden" name="q" value={f.q} />}
         {f.sort !== "populer" && <input type="hidden" name="sirala" value={f.sort} />}
         <div className="flex items-center justify-between pb-2">
           <h2 className="font-display text-xl font-semibold">Filtreler</h2>
-          {n > 0 && <Link href={filterUrl(f, CLEAR)} className="text-sm text-accent underline">Temizle</Link>}
+          {n > 0 && <Link href={filterUrl(f, CLEAR)} className="book-a text-xs">Temizle</Link>}
           <button type="button" onClick={() => setOpen(false)} aria-label="Filtreleri kapat" className="grid size-10 cursor-pointer place-items-center text-2xl lg:hidden">×</button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -77,7 +77,7 @@ export function FilterPanel({ f, opts }: { f: Filters; opts: Opts }) {
           <Group title="Yayınevi" name="yayinevi" options={opts.yayinevi} selected={f.yayinevi} />
           <Group title="Mağaza" name="magaza" options={opts.magaza} selected={f.magaza} />
         </div>
-        <button className="mt-4 w-full shrink-0 cursor-pointer bg-accent py-3 font-semibold text-on-accent hover:opacity-85">Sonuçları göster</button>
+        <button className="btn-primary mt-4 w-full shrink-0 py-2.5 text-sm">Sonuçları göster</button>
       </form>
     </aside>
   );

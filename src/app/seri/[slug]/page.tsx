@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getSeries, seriesOffers, seriesVolumes } from "@/db/queries";
+import { getSeries, newsForSeries, secondhandForSeries, seriesOffers, seriesVolumes } from "@/db/queries";
+import { PlatformBadge } from "@/components/PlatformBadge";
 import { SeriesCompleter } from "@/components/SeriesCompleter";
 import { currentUser } from "@/lib/auth";
+import { SITE_URL } from "@/lib/config";
 import { mineFor } from "@/lib/mine";
-import { volumeShort } from "@/lib/text";
+import { formatPrice, volumeShort } from "@/lib/text";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ basla?: string }> };
 
@@ -14,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!s) return { title: "Bulunamadı" };
   return {
     title: `${s.title} manga serisi en ucuz fiyatlar`,
-    description: `${s.title} serisinin tüm ciltleri, en ucuz fiyatları ve seriyi en ucuza tamamlama hesabı.`,
+    description: `${s.title} serisinin tüm ciltleri, en ucuz fiyatları, ikinci el ilanları ve seriyi en ucuza tamamlama hesabı.`,
     alternates: { canonical: `/seri/${s.slug}` },
   };
 }
@@ -23,35 +25,125 @@ export default async function SeriesPage({ params, searchParams }: Props) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const s = await getSeries(slug);
   if (!s) notFound();
-  const [vols, offers] = await Promise.all([seriesVolumes(s.slug), seriesOffers(s.id)]);
-  const user = await currentUser();
+  const [vols, offers, user, used, relatedNews] = await Promise.all([
+    seriesVolumes(s.slug),
+    seriesOffers(s.id),
+    currentUser(),
+    secondhandForSeries(s.id, 6),
+    newsForSeries(s.id, 3),
+  ]);
   const basla = Number(sp.basla);
   const initialFrom = Number.isInteger(basla) && basla > 1 && basla <= 500 ? basla : null;
   const jpLabel = s.jpVolumes
     ? `Japonya: ${s.jpVolumes} cilt (${s.jpStatus === "completed" ? "tamamlandı" : s.jpStatus === "hiatus" ? "ara verdi" : "sürüyor"})`
     : null;
+
+  const breadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Ana sayfa", item: `${SITE_URL}/` },
+      { "@type": "ListItem", position: 2, name: "Seriler", item: `${SITE_URL}/manga` },
+      { "@type": "ListItem", position: 3, name: s.title, item: `${SITE_URL}/seri/${s.slug}` },
+    ],
+  };
+
   return (
     <>
-      <h1 className="page-title">{s.title}</h1>
-      <p className="mt-2 text-muted">
-        {s.author && `${s.author}, `}
-        <Link href={`/yayinevi/${s.publisherSlug}`} className="underline underline-offset-4 hover:text-accent">{s.publisher}</Link>
-        {" · "}
-        {[
-          `Türkiye: ${vols.length} cilt`,
-          s.status === "completed" && "TR tamamlandı",
-          jpLabel,
-        ].filter(Boolean).join(" · ")}
-      </p>
-      {s.genres.length > 0 && <p className="mt-1 text-sm text-muted">{s.genres.join(", ")}</p>}
-      {s.description && <p className="mt-4 max-w-2xl">{s.description}</p>}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb).replace(/</g, "\\u003c") }} />
+      <div className="glass p-5 sm:p-7">
+        <nav aria-label="Konum" className="mb-2 flex items-center gap-1.5 text-xs text-muted">
+          <Link href="/" className="hover:text-accent2">Ana sayfa</Link>
+          <span>/</span>
+          <Link href="/manga" className="hover:text-accent2">Seriler</Link>
+          <span>/</span>
+          <span className="text-ink">{s.title}</span>
+        </nav>
+        <h1 className="page-title">{s.title}</h1>
+        <p className="mt-2 text-sm text-muted">
+          {s.author && `${s.author} · `}
+          <Link href={`/yayinevi/${s.publisherSlug}`} className="book-a">{s.publisher}</Link>
+          {" · "}
+          {[
+            `Türkiye: ${vols.length} cilt`,
+            s.status === "completed" && "TR tamamlandı",
+            jpLabel,
+          ].filter(Boolean).join(" · ")}
+        </p>
+        {s.genres.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {s.genres.map((g) => (
+              <span key={g} className="glass-pill px-2.5 py-0.5 text-xs text-muted">{g}</span>
+            ))}
+          </div>
+        )}
+        {s.description && <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">{s.description}</p>}
+      </div>
+
       <div className="mt-8">
         <SeriesCompleter
-          seriesId={s.id} slug={s.slug} mine={user && await mineFor(user.id, s.id)}
-          offers={offers} animeNote={s.animeNote} animeResumeVolume={s.animeResumeVolume} initialFrom={initialFrom}
+          seriesId={s.id}
+          slug={s.slug}
+          mine={user && await mineFor(user.id, s.id)}
+          offers={offers}
+          animeNote={s.animeNote}
+          animeResumeVolume={s.animeResumeVolume}
+          initialFrom={initialFrom}
           volumes={vols.map((v) => ({ id: v.id, slug: v.slug, name: volumeShort(v.number, v.label), title: v.seriesTitle, number: v.number, coverUrl: v.coverUrl, borrowed: v.borrowed }))}
         />
       </div>
+
+      {used.length > 0 && (
+        <section className="mt-10">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl font-semibold">{s.title} ikinci el ilanları</h2>
+            <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="text-sm font-medium text-accent2 hover:underline">
+              Tüm ikinci eller →
+            </Link>
+          </div>
+          <p className="mb-3 text-xs text-muted">
+            Uyarı: İkinci el ilanları harici platformlardan derlenir; fiyat ve ürün durumu satıcı sayfasında doğrulanmalıdır.
+          </p>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {used.map((u) => (
+              <li key={u.id}>
+                <Link href={`/ikinci-el/${u.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <PlatformBadge platform={u.platform} />
+                    {u.city && <span className="truncate text-xs text-muted">{u.city}</span>}
+                  </div>
+                  <p className="mt-2 line-clamp-2 text-sm font-semibold">{u.title}</p>
+                  <p className="mt-auto pt-2 font-mono text-base font-bold text-price">
+                    {u.price !== null ? formatPrice(u.price) : "Fiyat belirtilmemiş"}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {relatedNews.length > 0 && (
+        <section className="mt-10">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl font-semibold">{s.title} haberleri</h2>
+            <Link href="/haberler" className="text-sm font-medium text-accent2 hover:underline">
+              Tüm haberler →
+            </Link>
+          </div>
+          <ul className="grid gap-3 md:grid-cols-3">
+            {relatedNews.map((n) => (
+              <li key={n.id}>
+                <Link href={`/haberler/${n.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
+                  <p className="text-xs font-semibold text-accent2">{n.source}</p>
+                  <p className="mt-1 line-clamp-2 text-sm font-semibold">{n.title}</p>
+                  {n.summary && <p className="mt-1.5 line-clamp-2 text-xs text-muted">{n.summary}</p>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

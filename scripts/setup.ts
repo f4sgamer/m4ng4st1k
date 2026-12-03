@@ -66,7 +66,7 @@ async function main() {
       return h.close();
     }
     // Silme yalnızca tüm mağazalar örnekse mümkündür; kullanıcı tablolarına da cilt/seri üzerinden yayılır.
-    await h.db.execute(sql`TRUNCATE stores, publishers, genres, series, volumes, listings RESTART IDENTITY CASCADE`);
+    await h.db.execute(sql`TRUNCATE stores, publishers, genres, series, volumes, listings, secondhand_listings, news_items RESTART IDENTITY CASCADE`);
   }
 
   await h.db.transaction(async (db) => {
@@ -138,8 +138,99 @@ async function main() {
     const last = history.findLast((x) => x.listingId === history[0].listingId)!;
     history.push({ ...last, recordedAt: new Date(now) });
     for (let i = 0; i < history.length; i += 500) await db.insert(s.priceHistory).values(history.slice(i, i + 500));
+
+    // Örnek manga haberleri (sadece yerel demo veritabanı için).
+    const firstSeries = await db.select({ id: s.series.id, slug: s.series.slug }).from(s.series);
+    const idOf = (slug: string) => firstSeries.find((x) => x.slug === slug)?.id ?? null;
+    await db.insert(s.newsItems).values([
+      {
+        slug: "berserk-yeni-baski-duyurusu-demo1",
+        title: "Berserk serisinin yeni Türkçe baskıları yolda",
+        summary: "Kentaro Miura'nın kült karanlık fantezi serisinin eksik ciltleri yeni baskı takvimine alındı.",
+        url: "https://kayiprihtim.com/",
+        source: "Kayıp Rıhtım",
+        language: "tr",
+        seriesId: idOf("berserk"),
+        publishedAt: new Date(now - 5 * 3_600_000),
+      },
+      {
+        slug: "one-piece-yeni-cilt-rekor-demo2",
+        title: "One Piece yeni cildiyle Japonya satış listelerinde zirvede",
+        summary: "Eiichiro Oda'nın uzun soluklu macerası yeni cildiyle ilk haftasında milyon barajını aştı.",
+        url: "https://www.animenewsnetwork.com/",
+        source: "Anime News Network",
+        language: "en",
+        seriesId: idOf("one-piece"),
+        publishedAt: new Date(now - 18 * 3_600_000),
+      },
+      {
+        slug: "chainsaw-man-film-uyarlamasi-demo3",
+        title: "Chainsaw Man sinema filminden yeni fragman paylaşıldı",
+        summary: "Tatsuki Fujimoto'nun popüler serisinin yeni arkını uyarlayan film için çıkış penceresi netleşti.",
+        url: "https://frpnet.net/",
+        source: "FRPNET",
+        language: "tr",
+        seriesId: idOf("chainsaw-man"),
+        publishedAt: new Date(now - 36 * 3_600_000),
+      },
+    ]).onConflictDoNothing();
+
     console.log(`Örnek veri yüklendi: ${SERIES.length} seri, ${history.length} fiyat kaydı.`);
   });
+
+  // Örnek ikinci el ilanları (sınıflandırma + yasaklı ifade elemesi doğrulaması; sadece demo modda).
+  const { saveSecondhandBatch } = await import("../src/ingest/secondhand");
+  await saveSecondhandBatch([
+    {
+      platform: "sahibinden",
+      externalId: "demo-sh-1",
+      url: "https://www.sahibinden.com/ilan/ornek-berserk-1",
+      title: "Berserk 1. ve 2. Cilt Temiz Manga",
+      description: "Bir kez okundu, sırtında kırılma yok.",
+      price: 39000,
+      city: "İstanbul / Kadıköy",
+      condition: "Az kullanılmış",
+    },
+    {
+      platform: "dolap",
+      externalId: "demo-dl-2",
+      url: "https://dolap.com/urun/ornek-manga-karma-2",
+      title: "Manga Ciltleri Temiz Okunmuş",
+      description: "İçinde Chainsaw Man 1. cilt ve 2. cilt bulunuyor, şeffaf poşetli.",
+      price: 21000,
+      city: "Ankara",
+      condition: "Çok iyi",
+    },
+    {
+      platform: "letgo",
+      externalId: "demo-lg-3",
+      url: "https://www.letgo.com/item/ornek-one-piece-3",
+      title: "One Piece 3. Cilt Gerekli Şeyler",
+      price: 11500,
+      city: "İzmir",
+      condition: "İyi",
+    },
+    {
+      platform: "gardrops",
+      externalId: "demo-gd-4",
+      url: "https://www.gardrops.com/kadin/ornek-karisik-manga-4",
+      title: "Karışık Çizgi Roman ve Manga Paketi",
+      description: "Evdeki eski çizgi romanlarımı toplu veriyorum, detay mesajda.",
+      price: 35000,
+      city: "Bursa",
+      condition: "Kullanılmış",
+    },
+    {
+      platform: "dolap",
+      externalId: "demo-excluded-5",
+      url: "https://dolap.com/urun/ornek-ozel-ilan-5",
+      title: "Özel İlan — Bu İlanı Satın Almayın (Berserk)",
+      description: "Ayşe Hanım için ayrıldı.",
+      price: 1000,
+      city: "İstanbul",
+    },
+  ]);
+
   await h.close();
 }
 

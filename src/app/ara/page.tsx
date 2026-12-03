@@ -47,16 +47,16 @@ async function List({ f }: { f: Filters }) {
       <h1 className="page-title">{f.q ? `“${f.q}” için sonuçlar` : f.dip ? "Tarihi dip fiyatlı ciltler" : f.yenistok ? "Stoka geri dönen ciltler" : f.sort === "indirim" ? "İndirimdekiler" : "Tüm ciltler"}</h1>
       <p className="mt-1 mb-5 text-muted">{`${total} cilt`}</p>
       {didYouMean && (
-        <p className="mb-5 border-l-4 border-accent bg-card px-4 py-2.5 text-sm">
-          Tam eşleşme bulunamadı; benzer seri sonuçları gösteriliyor: <Link href={filterUrl(f, { q: didYouMean })} className="font-semibold underline underline-offset-4">{didYouMean}</Link>
+        <p className="glass mb-5 px-4 py-3 text-sm">
+          Tam eşleşme bulunamadı; benzer seri sonuçları gösteriliyor: <Link href={filterUrl(f, { q: didYouMean })} className="book-a">{didYouMean}</Link>
         </p>
       )}
-      {pub && <p className="mb-6 border-y border-line py-3">Yayınevi: <Link href={`/yayinevi/${pub.slug}`} className="font-semibold text-accent underline underline-offset-4">{pub.name}</Link> <span className="text-muted">({pub.series} seri)</span></p>}
+      {pub && <p className="glass mb-6 px-4 py-3 text-sm">Yayınevi: <Link href={`/yayinevi/${pub.slug}`} className="book-a">{pub.name}</Link> <span className="text-muted">({pub.series} seri)</span></p>}
       <div className="mb-5 md:hidden"><SearchForm defaultValue={f.q} sort={f.sort} /></div>
       <div className="lg:flex lg:gap-8">
         <FilterPanel key={filterUrl(f)} f={f} opts={opts} />
         <div className="min-w-0 flex-1">
-          <nav aria-label="Sıralama" className="mb-5 flex flex-wrap gap-x-5 gap-y-1 border-b border-line">
+          <nav aria-label="Sıralama" className="mb-5 flex flex-wrap gap-1.5">
             {(Object.keys(SORTS) as SortKey[]).map((k) => (
               <Link key={k} href={filterUrl(f, { sort: k })} prefetch={false} aria-current={k === f.sort ? "true" : undefined}
                 className={`tab ${k === f.sort ? "tab-on" : ""}`}>
@@ -67,25 +67,25 @@ async function List({ f }: { f: Filters }) {
           {chips.length > 0 && (
             <ul aria-label="Seçili filtreler" className="mb-5 flex flex-wrap gap-2">
               {chips.map((c) => (
-                <li key={c.u}><Link href={c.u} aria-label={`${c.t} filtresini kaldır`} className="block bg-card px-3 py-1.5 text-sm hover:text-accent">{c.t} ×</Link></li>
+                <li key={c.u}><Link href={c.u} aria-label={`${c.t} filtresini kaldır`} className="glass-pill block px-3 py-1 text-xs font-medium">{c.t} ×</Link></li>
               ))}
             </ul>
           )}
           {items.length ? (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:gap-x-5 xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-5">
               {items.map((v, i) => <MangaCard key={v.id} v={v} eager={i < 8} note={f.sort === "indirim" ? labelPct(v) : 0} showShip={f.sort === "kargolu"} />)}
             </div>
           ) : (
-            <p className="border border-line bg-card p-8 text-center text-muted">
+            <p className="glass p-8 text-center text-muted">
               {chips.length ? "Bu filtrelere uyan cilt yok." : f.q ? "Bu aramayla eşleşen cilt bulamadık. Yalnızca seri adını yazmayı dene." : "Bu sayfada cilt yok."}{" "}
-              <Link href={chips.length ? filterUrl(f, CLEAR) : "/ara"} className="text-accent underline">{chips.length ? "Filtreleri temizle" : "Tüm mangalara dön"}</Link>
+              <Link href={chips.length ? filterUrl(f, CLEAR) : "/ara"} className="book-a">{chips.length ? "Filtreleri temizle" : "Tüm mangalara dön"}</Link>
             </p>
           )}
           {pages > 1 && (
             <nav aria-label="Sayfalar" className="mt-8 flex items-center justify-center gap-4">
-              {f.page > 1 && <Link href={filterUrl(f, { page: f.page - 1 })} className="border border-line px-4 py-2 hover:border-accent">Önceki</Link>}
+              {f.page > 1 && <Link href={filterUrl(f, { page: f.page - 1 })} className="glass-pill px-4 py-1.5 text-sm font-semibold">‹ Önceki</Link>}
               <span className="text-sm text-muted">{`${f.page} / ${pages}`}</span>
-              {f.page < pages && <Link href={filterUrl(f, { page: f.page + 1 })} className="border border-line px-4 py-2 hover:border-accent">Sonraki</Link>}
+              {f.page < pages && <Link href={filterUrl(f, { page: f.page + 1 })} className="glass-pill px-4 py-1.5 text-sm font-semibold">Sonraki ›</Link>}
             </nav>
           )}
         </div>

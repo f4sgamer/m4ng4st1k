@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { publicUserShelf } from "@/db/queries";
-import { Bookcase } from "@/components/Bookcase";
-import { buildShelves, isPhone } from "@/lib/shelf";
+import { PersonalBookcase } from "@/components/PersonalBookcase";
+import { buildPersonalShelves } from "@/lib/shelf";
 import { formatPrice } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -27,11 +26,12 @@ export default async function PublicShelfPage({ params }: Props) {
   const intro = `${profile.seriesCount} seri · ${profile.totalOwned} cilt · ${profile.totalRead} okundu (%${readPct})${profile.topPublisher ? ` · En çok ${profile.topPublisher}` : ""} · Tahmini değer ${formatPrice(profile.marketValue)}`;
 
   return (
-    <Bookcase
-      mobile={isPhone(await headers())}
-      shelves={buildShelves(profile.shelves)}
-      title={`@${profile.handle} rafı`}
-      intro={intro}
+    <PersonalBookcase
+      shelves={buildPersonalShelves(profile.shelves)}
+      title={`@${profile.handle} kitaplığı`}
+      intro={`${intro} · Kitap sırtlarına tıklayarak sahibinin not defterini görebilirsin`}
+      readOnly
+      publicHandle={profile.handle}
     />
   );
 }

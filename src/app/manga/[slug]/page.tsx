@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getSeries, getVolume, seriesVolumes } from "@/db/queries";
-import { OpenBook } from "@/components/OpenBook";
+import { getSeries, getVolume, newsForSeries, secondhandForSeries, seriesVolumes } from "@/db/queries";
+import { PlatformBadge } from "@/components/PlatformBadge";
+import { VolumeDetailView } from "@/components/VolumeDetailView";
 import { currentUser } from "@/lib/auth";
-import { mineFor } from "@/lib/mine";
+import { SITE_URL } from "@/lib/config";
 import { volumeDetail } from "@/lib/detail";
+import { mineFor } from "@/lib/mine";
 import { autoSummary } from "@/lib/shelf";
 import { formatPrice, volumeName } from "@/lib/text";
 
@@ -29,30 +32,122 @@ export default async function VolumePage({ params }: Props) {
   if (!v) notFound();
   const [s, vols, detail] = await Promise.all([getSeries(v.seriesSlug), seriesVolumes(v.seriesSlug), volumeDetail(v)]);
   if (!s) notFound();
-  const user = await currentUser();
+  const [user, used, relatedNews] = await Promise.all([
+    currentUser(),
+    secondhandForSeries(s.id, 6),
+    newsForSeries(s.id, 3),
+  ]);
   const mine = user && await mineFor(user.id, s.id);
   const inStock = detail.offers.filter((o) => o.inStock);
-  const jsonLd = {
-    "@context": "https://schema.org", "@type": "Product", name: volumeName(v.seriesTitle, v.number, v.label),
-    ...(v.coverUrl && { image: v.coverUrl }), ...(v.isbn && { gtin13: v.isbn }), brand: { "@type": "Brand", name: v.publisher },
-    ...(inStock.length && {
-      offers: {
-        "@type": "AggregateOffer", priceCurrency: "TRY", offerCount: inStock.length,
-        lowPrice: (inStock[0].price / 100).toFixed(2), highPrice: (Math.max(...inStock.map((o) => o.price)) / 100).toFixed(2),
-      },
-    }),
-  };
+  const name = volumeName(v.seriesTitle, v.number, v.label);
+
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name,
+      ...(v.coverUrl && { image: v.coverUrl }),
+      ...(v.isbn && { gtin13: v.isbn }),
+      brand: { "@type": "Brand", name: v.publisher },
+      ...(inStock.length && {
+        offers: {
+          "@type": "AggregateOffer",
+          priceCurrency: "TRY",
+          offerCount: inStock.length,
+          lowPrice: (inStock[0].price / 100).toFixed(2),
+          highPrice: (Math.max(...inStock.map((o) => o.price)) / 100).toFixed(2),
+          itemCondition: "https://schema.org/NewCondition",
+        },
+      }),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Ana sayfa", item: `${SITE_URL}/` },
+        { "@type": "ListItem", position: 2, name: s.title, item: `${SITE_URL}/seri/${s.slug}` },
+        { "@type": "ListItem", position: 3, name, item: `${SITE_URL}/manga/${v.slug}` },
+      ],
+    },
+  ];
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <OpenBook key={s.id} initial={detail} mine={mine}
+      <VolumeDetailView
+        key={s.id}
+        initial={detail}
+        mine={mine}
         series={{
-          slug: s.slug, title: s.title, author: s.author, publisher: s.publisher, publisherSlug: s.publisherSlug,
-          genres: s.genres, completed: s.status === "completed",
-          jpStatus: s.jpStatus, jpVolumes: s.jpVolumes, animeNote: s.animeNote, animeResumeVolume: s.animeResumeVolume,
+          slug: s.slug,
+          title: s.title,
+          author: s.author,
+          publisher: s.publisher,
+          publisherSlug: s.publisherSlug,
+          genres: s.genres,
+          completed: s.status === "completed",
+          jpStatus: s.jpStatus,
+          jpVolumes: s.jpVolumes,
+          animeNote: s.animeNote,
+          animeResumeVolume: s.animeResumeVolume,
           summary: autoSummary({ ...s, shelf: s.shelf ?? "", volumes: vols.length }),
         }}
-        volumes={vols.map(({ id, slug, number, label, price, coverUrl }) => ({ id, slug, number, label, price, coverUrl }))} />
+        volumes={vols.map(({ id, slug, number, label, price, coverUrl }) => ({ id, slug, number, label, price, coverUrl }))}
+      />
+
+      {/* İkinci El İlanları (Eşleşen) */}
+      {used.length > 0 && (
+        <section className="mt-10">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl font-semibold">{s.title} ikinci el ilanları</h2>
+            <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="text-sm font-medium text-accent2 hover:underline">
+              Tüm ikinci eller →
+            </Link>
+          </div>
+          <p className="mb-3 text-xs text-muted">
+            Uyarı: İkinci el ilanları harici platformlardan derlenir; fiyat, baskı durumu ve içerik satıcı sayfasında kontrol edilmelidir.
+          </p>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {used.map((u) => (
+              <li key={u.id}>
+                <Link href={`/ikinci-el/${u.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <PlatformBadge platform={u.platform} />
+                    {u.city && <span className="truncate text-xs text-muted">{u.city}</span>}
+                  </div>
+                  <p className="mt-2 line-clamp-2 text-sm font-semibold">{u.title}</p>
+                  <p className="mt-auto pt-2 font-mono text-base font-bold text-price">
+                    {u.price !== null ? formatPrice(u.price) : "Fiyat belirtilmemiş"}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Seri ile İlgili Manga Haberleri */}
+      {relatedNews.length > 0 && (
+        <section className="mt-10">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl font-semibold">{s.title} haberleri</h2>
+            <Link href="/haberler" className="text-sm font-medium text-accent2 hover:underline">
+              Tüm haberler →
+            </Link>
+          </div>
+          <ul className="grid gap-3 md:grid-cols-3">
+            {relatedNews.map((n) => (
+              <li key={n.id}>
+                <Link href={`/haberler/${n.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
+                  <p className="text-xs font-semibold text-accent2">{n.source}</p>
+                  <p className="mt-1 line-clamp-2 text-sm font-semibold">{n.title}</p>
+                  {n.summary && <p className="mt-1.5 line-clamp-2 text-xs text-muted">{n.summary}</p>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

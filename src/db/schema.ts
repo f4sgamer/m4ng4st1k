@@ -257,3 +257,64 @@ export const sponsoredSlots = pgTable("sponsored_slots", {
   endsAt: ts("ends_at").notNull(),
   active: boolean("active").notNull().default(true),
 });
+
+/* ---------- İkinci El Pazaryeri İlanları ---------- */
+/** Sahibinden, Letgo, Dolap, Gardrops vb. kaynaklardan gelen ikinci el ilanlar. */
+export const secondhandListings = pgTable("secondhand_listings", {
+  id: serial("id").primaryKey(),
+  /** "sahibinden" | "letgo" | "dolap" | "gardrops" | "diger" */
+  platform: text("platform").notNull(),
+  externalId: text("external_id").notNull(),
+  slug: text("slug").notNull().unique(),
+  url: text("url").notNull(),
+  title: text("title").notNull(),
+  description: text("description"),
+  /** Kuruş cinsinden fiyat; null ise fiyat belirtilmemiş/geçersiz */
+  price: integer("price"),
+  city: text("city"),
+  condition: text("condition"),
+  imageUrl: text("image_url"),
+  seriesId: integer("series_id").references(() => series.id, { onDelete: "set null" }),
+  volumeNumber: integer("volume_number"),
+  /** "title": başlıktan eşleşti, "description": açıklamadan eşleşti, "unlisted": eşleşmedi */
+  matchSource: text("match_source").notNull().default("unlisted"),
+  /** Başlık ve açıklamada bilinen seri yoksa true (Listelenmemiş İlanlar) */
+  unlisted: boolean("unlisted").notNull().default(true),
+  searchText: text("search_text").notNull(),
+  active: boolean("active").notNull().default(true),
+  lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("secondhand_platform_ext_uq").on(t.platform, t.externalId),
+  index("secondhand_series_idx").on(t.seriesId),
+  index("secondhand_unlisted_idx").on(t.unlisted, t.active),
+]);
+
+/* ---------- Kişisel Kitaplık Not Defteri ---------- */
+/** Kullanıcının özel kitaplığındaki her seri için serbest tuval notları ve çıkartmaları. */
+export const bookNotes = pgTable("book_notes", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  seriesId: integer("series_id").notNull().references(() => series.id, { onDelete: "cascade" }),
+  paperTone: text("paper_tone").notNull().default("cream"),
+  rating: integer("rating"),
+  /** Serbest konumlu metin/çıkartma/görsel öğeleri */
+  items: jsonb("items").notNull().default(sql`'[]'::jsonb`),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("book_notes_user_series_uq").on(t.userId, t.seriesId)]);
+
+/* ---------- Otomatik Manga Haberleri ---------- */
+export const newsItems = pgTable("news_items", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  summary: text("summary"),
+  url: text("url").notNull().unique(),
+  source: text("source").notNull(),
+  language: text("language").notNull().default("tr"),
+  imageUrl: text("image_url"),
+  seriesId: integer("series_id").references(() => series.id, { onDelete: "set null" }),
+  publishedAt: ts("published_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [index("news_published_idx").on(t.publishedAt), index("news_series_idx").on(t.seriesId)]);

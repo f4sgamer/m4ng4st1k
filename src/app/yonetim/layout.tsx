@@ -3,7 +3,14 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Yönetim", robots: { index: false, follow: false } };
-const TABS = [["/yonetim", "Durum"], ["/yonetim/magazalar", "Mağazalar"], ["/yonetim/eslesmeler", "Eşleşmeler"], ["/yonetim/yayinevleri", "Yayınevleri"], ["/yonetim/seriler", "Seriler"]] as const;
+const TABS = [
+  ["/yonetim", "Durum"],
+  ["/yonetim/magazalar", "Mağazalar"],
+  ["/yonetim/eslesmeler", "Eşleşmeler"],
+  ["/yonetim/yayinevleri", "Yayınevleri"],
+  ["/yonetim/seriler", "Seriler"],
+  ["/yonetim/ikinci-el", "İkinci El"],
+] as const;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();

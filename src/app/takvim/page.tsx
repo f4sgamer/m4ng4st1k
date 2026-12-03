@@ -56,16 +56,16 @@ export default async function CalendarPage({ searchParams }: Props) {
           <h1 className="page-title">Çıkış takvimi</h1>
           <p className="mt-1 text-muted capitalize">{monthLabel(year, month)} · {items.length} cilt</p>
         </div>
-        <nav aria-label="Ay seçimi" className="flex items-center gap-2 text-sm">
-          <Link href={link(shift(year, month, -1), onlyMine)} className="border border-line px-3 py-1.5 hover:border-accent">← Önceki ay</Link>
-          <Link href={`/takvim${onlyMine ? "?benim=1" : ""}`} className="border border-line px-3 py-1.5 hover:border-accent">Bu ay</Link>
-          <Link href={link(shift(year, month, 1), onlyMine)} className="border border-line px-3 py-1.5 hover:border-accent">Sonraki ay →</Link>
+        <nav aria-label="Ay seçimi" className="flex items-center gap-2 text-xs font-semibold">
+          <Link href={link(shift(year, month, -1), onlyMine)} className="glass-pill px-3.5 py-1.5">← Önceki ay</Link>
+          <Link href={`/takvim${onlyMine ? "?benim=1" : ""}`} className="glass-pill px-3.5 py-1.5">Bu ay</Link>
+          <Link href={link(shift(year, month, 1), onlyMine)} className="glass-pill px-3.5 py-1.5">Sonraki ay →</Link>
         </nav>
       </div>
 
       {/* Sekme & Aylık Bütçe Özeti */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-3">
-        <div className="flex gap-5">
+      <div className="glass mb-6 flex flex-wrap items-center justify-between gap-4 p-4">
+        <div className="flex flex-wrap gap-1.5">
           <Link href={link(curParam, false)} className={`tab ${!onlyMine ? "tab-on" : ""}`}>Tüm ciltler</Link>
           {user ? (
             <Link href={link(curParam, true)} className={`tab ${onlyMine ? "tab-on" : ""}`}>Sadece takip ettiğim seriler</Link>
@@ -76,11 +76,11 @@ export default async function CalendarPage({ searchParams }: Props) {
         {items.length > 0 && (
           <p className="text-sm">
             {onlyMine ? (
-              <>Bu ay takip ettiğin serilerden <b>{items.length}</b> cilt · tahmini bütçe <b className="text-price">{formatPrice(totalBudget)}</b></>
+              <>Bu ay takip ettiğin serilerden <b>{items.length}</b> cilt · tahmini bütçe <b className="font-mono text-price">{formatPrice(totalBudget)}</b></>
             ) : (
               <>
-                Aylık toplam ({priced.length} stoklu cilt): <b className="text-price">{formatPrice(totalBudget)}</b>
-                {user && followedItems.length > 0 && <> · Takip ettiklerin: <b>{followedItems.length}</b> cilt (<b className="text-price">{formatPrice(followedBudget)}</b>)</>}
+                Aylık toplam ({priced.length} stoklu cilt): <b className="font-mono text-price">{formatPrice(totalBudget)}</b>
+                {user && followedItems.length > 0 && <> · Takip ettiklerin: <b>{followedItems.length}</b> cilt (<b className="font-mono text-price">{formatPrice(followedBudget)}</b>)</>}
               </>
             )}
           </p>
@@ -88,35 +88,35 @@ export default async function CalendarPage({ searchParams }: Props) {
       </div>
 
       {!items.length ? (
-        <div className="border border-line bg-card p-8 text-center text-muted">
+        <div className="glass p-8 text-center text-muted">
           <p>{onlyMine ? "Bu ay takip ettiğin serilerden yeni cilt kaydı yok." : "Bu ay için kayıtlı yeni manga çıkışı bulunamadı."}</p>
           <p className="mt-3 flex justify-center gap-4 text-sm">
-            <Link href={link(shift(year, month, -1), onlyMine)} className="text-accent underline">Önceki aya bak</Link>
-            {onlyMine && <Link href={link(curParam, false)} className="text-accent underline">Tüm ciltleri gör</Link>}
+            <Link href={link(shift(year, month, -1), onlyMine)} className="book-a">Önceki aya bak</Link>
+            {onlyMine && <Link href={link(curParam, false)} className="book-a">Tüm ciltleri gör</Link>}
           </p>
         </div>
       ) : (
         <div className="space-y-10">
           {[...byDay.entries()].map(([date, list]) => (
             <section key={date}>
-              <h2 className="mb-4 flex items-center gap-3 border-b border-line pb-1.5 font-display text-xl font-semibold">
+              <h2 className="mb-4 flex items-center gap-3 font-display text-xl font-semibold">
                 <time dateTime={date}>{dayLabel(date)}</time>
-                {list[0]?.upcoming && <span className="bg-[#ffdc00] px-2 py-0.5 font-sans text-xs font-bold text-[#111]">Yakında</span>}
+                {list[0]?.upcoming && <span className="rounded-full bg-amber-300/90 px-2.5 py-0.5 font-sans text-xs font-bold text-stone-900">Yakında</span>}
               </h2>
-              <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+              <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                 {list.map((v) => (
                   <li key={v.id}>
-                    <Link href={`/manga/${v.slug}`} prefetch={false} className="group block">
-                      <div className="relative overflow-hidden border border-line">
+                    <Link href={`/manga/${v.slug}`} prefetch={false} className="glass-card group flex h-full flex-col p-2.5">
+                      <div className="relative overflow-hidden rounded-xl">
                         <Cover title={v.seriesTitle} number={v.number} url={v.coverUrl} small sizes="(max-width: 640px) 45vw, 180px" out={v.price === null} borrowed={v.borrowed} />
-                        {v.followed && <span className="absolute top-0 left-0 bg-[#111] px-1.5 py-0.5 text-[10px] font-bold text-[#ffdc00]">Takibinde</span>}
+                        {v.followed && <span className="absolute top-1.5 left-1.5 rounded-full bg-stone-900/90 px-2 py-0.5 text-[10px] font-bold text-amber-300">Takibinde</span>}
                       </div>
-                      <p className="mt-2 line-clamp-2 text-sm leading-tight font-semibold group-hover:underline">{volumeName(v.seriesTitle, v.number, v.label)}</p>
-                      <p className="text-xs text-muted">{v.publisher}</p>
+                      <p className="mt-2 line-clamp-2 px-0.5 text-sm leading-tight font-semibold group-hover:text-accent2">{volumeName(v.seriesTitle, v.number, v.label)}</p>
+                      <p className="px-0.5 text-xs text-muted">{v.publisher}</p>
                       {v.price !== null ? (
-                        <p className="mt-1 font-display text-lg font-bold text-price">{formatPrice(v.price)}</p>
+                        <p className="mt-auto px-0.5 pt-2 font-mono text-base font-bold text-price">{formatPrice(v.price)}</p>
                       ) : (
-                        <p className="mt-1 text-xs text-muted">{v.upcoming ? "Ön sipariş bekleniyor" : "Stokta yok"}</p>
+                        <p className="mt-auto px-0.5 pt-2 text-xs text-muted">{v.upcoming ? "Ön sipariş bekleniyor" : "Stokta yok"}</p>
                       )}
                     </Link>
                   </li>

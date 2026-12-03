@@ -43,6 +43,13 @@
       "when": 1796289679746,
       "tag": "0005_vizyon",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796292571742,
+      "tag": "0006_ikinci_el_not_haber",
+      "breakpoints": true
     }
   ]
 }
