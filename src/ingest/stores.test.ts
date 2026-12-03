@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Matcher } from "./match";
 import { parseTitle } from "./parse";
-import { dropPublisher, gerekliSeyler, idefix, kitapAmbari, kitapsec, ravza } from "./stores";
+import { bkmKitap, dropPublisher, gerekliSeyler, idefix, kitapAmbari, kitapsec, pandora, ravza } from "./stores";
 
 describe("ek mağazalar", () => {
   it("idefix yayınevi önekini atar", () => {
@@ -37,5 +37,15 @@ describe("ek mağazalar", () => {
   });
   it("ek mağaza yeni seri açamaz", () =>
     expect(new Matcher().decide({ storeId: 1, title: "Batman 1", author: null, publisherId: 1, isbn: null, catalogOnly: true })).toMatchObject({ kind: "pending" }));
+  it("BKM Kitap (T-Soft)", () => {
+    const r = bkmKitap.parsePage(`Toplam <span>64</span> ürün<div class="product-item"><a class="product-title" href="/berserk-1">Berserk 1. Cilt</a><a class="brand-title">Athica</a><span class="product-price-not-discounted">320,00 TL</span><span class="product-price">240,00 TL</span><span class="add-to-cart-btn"></span></div>`);
+    expect(r.lastPage).toBe(2);
+    expect(r.items[0]).toMatchObject({ title: "Berserk 1. Cilt", price: 24000, listPrice: 32000, inStock: true, url: "https://www.bkmkitap.com/berserk-1" });
+  });
+  it("Pandora", () => {
+    const r = pandora.parsePage(`<div class="kitap-item" data-id="91" data-isbn="9786055686390"><div class="kitap-adi"><a href="/kitap/uzumaki/91">Uzumaki 1. Cilt</a></div><div class="yazar">Junji Ito</div><div class="yayinevi">Komikşeyler</div><span class="liste-fiyati">280,00 TL</span><span class="indirimli-fiyat">210,00 TL</span><button class="sepete-ekle">Sepete Ekle</button></div><a href="?sayfa=5">`);
+    expect(r.lastPage).toBe(5);
+    expect(r.items[0]).toMatchObject({ externalId: "91", isbn: "9786055686390", price: 21000, listPrice: 28000, inStock: true });
+  });
   it("iki cilt bir arada & ile", () => expect(parseTitle("Dragon Ball 3&4.Cilt")).toMatchObject({ series: "Dragon Ball", number: 3, label: "3-4" }));
 });

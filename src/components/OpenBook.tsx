@@ -12,7 +12,11 @@ import { Cover } from "./Cover";
 import { PriceChart } from "./PriceChart";
 
 export type BookVolume = { id: number; slug: string; number: number; label: string | null; price: number | null; coverUrl: string | null };
-export type BookSeries = { slug: string; title: string; author: string | null; publisher: string; publisherSlug: string; genres: string[]; summary: string; completed: boolean };
+export type BookSeries = {
+  slug: string; title: string; author: string | null; publisher: string; publisherSlug: string;
+  genres: string[]; summary: string; completed: boolean;
+  jpStatus?: string | null; jpVolumes?: number | null; animeNote?: string | null; animeResumeVolume?: number | null;
+};
 type Flip = { to: Detail; dir: 1 | -1; n: number; dur: number; step: number; path: BookVolume[] };
 
 const PER_PAGE = 30;
@@ -134,10 +138,24 @@ function LeftPage({ d, owned, series, volumes, go, warm, loading, target }: {
             <div><dt>Yayınevi</dt><dd><Link href={`/yayinevi/${series.publisherSlug}`} className="book-a">{series.publisher}</Link></dd></div>
             {series.genres.length > 0 && <div><dt>Tür</dt><dd>{series.genres.join(", ")}</dd></div>}
             {d.v.releaseDate && <div><dt>Baskı</dt><dd>{new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${d.v.releaseDate}T00:00:00Z`))}</dd></div>}
+            {series.jpVolumes && (
+              <div>
+                <dt>Japonya</dt>
+                <dd>{series.jpVolumes} cilt{series.jpStatus === "completed" ? " (tamamlandı)" : series.jpStatus === "hiatus" ? " (ara verdi)" : " (sürüyor)"} · TR: {volumes.length} cilt</dd>
+              </div>
+            )}
           </dl>
         </div>
       </div>
       <p className="book-sum">{series.summary}{series.completed && " Orijinal seri tamamlandı."}</p>
+      {series.animeResumeVolume && (
+        <p className="mb-2 border-l-2 border-(--stamp) bg-(--paper-2) px-2.5 py-1.5 text-xs">
+          {series.animeNote ? `${series.animeNote} ` : `Anime sonrası ${series.animeResumeVolume}. ciltten devam edebilirsin. `}
+          <Link href={`/seri/${series.slug}?basla=${series.animeResumeVolume}`} className="book-a font-semibold">
+            {series.animeResumeVolume}. ciltten en ucuza tamamla →
+          </Link>
+        </p>
+      )}
       <div className="mt-auto">
         <div className="mb-2 flex items-baseline justify-between gap-3">
           <h2 className="book-h">{volumes.length === 1 ? "Tek cilt" : `${volumes.length} cilt`}</h2>
@@ -172,20 +190,33 @@ function RightPage({ d, api, live }: { d: Detail; api: MineApi; live: "checking"
       {best ? (
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <div>
-            <p className="book-small">En ucuz, {best.store}</p>
+            <p className="book-small flex flex-wrap items-center gap-2">
+              <span>En ucuz, {best.store}</span>
+              {d.v.isAllTimeLow && <span className="bg-[#00702f] px-1.5 py-0.5 text-[11px] font-bold text-white">Tüm zamanların en düşüğü</span>}
+              {!d.v.isAllTimeLow && d.v.isLow90d && <span className="bg-[#00702f] px-1.5 py-0.5 text-[11px] font-bold text-white">Son 90 günün en düşüğü</span>}
+              {d.v.restocked && <span className="bg-[#1463c8] px-1.5 py-0.5 text-[11px] font-bold text-white">Stoka geri döndü</span>}
+            </p>
             <p className="book-price">{formatPrice(best.price)}</p>
             <p className="book-small">{best.pct > 0 && <><s>{formatPrice(best.listPrice!)}</s> yerine, <b>%{best.pct} indirimli</b></>}{best.pct > 0 && ship(best.shipping) && ", "}{ship(best.shipping)}</p>
           </div>
           <a href={`/git/${best.id}`} target="_blank" rel="sponsored nofollow noopener" className="book-btn">Ürüne git</a>
         </div>
-      ) : <p className="book-price" style={{ fontSize: "1.5rem" }}>Şu anda hiçbir mağazada stokta yok</p>}
+      ) : (
+        <div>
+          <p className="book-price" style={{ fontSize: "1.5rem" }}>Şu anda hiçbir mağazada stokta yok</p>
+          {d.v.oop && <p className="book-small mt-1 font-semibold">Baskısı tükenmiş olabilir (30+ gündür tüm mağazalarda stoksuz). Aşağıdan stok alarmı kurabilirsin.</p>}
+        </div>
+      )}
       <BookActions key={d.v.id} volumeId={d.v.id} slug={d.v.slug} best={best?.price ?? null} api={api} />
       <h2 className="book-h mt-3 mb-1">Mağazalar</h2>
       <ul className="stores">
         {d.offers.map((o) => (
           <li key={o.id} className={o.inStock ? "" : "out"}>
             <a href={`/git/${o.id}`} target="_blank" rel="sponsored nofollow noopener" aria-label={`${o.store}: ${formatPrice(o.price)}${o.inStock ? "" : ", stokta yok"}. Mağazaya git`}>
-              <span className="s-name">{o.store}</span>
+              <span className="s-name">
+                {o.store}
+                {o.sponsored && <span className="ml-1.5 bg-[#ffdc00] px-1 py-0.5 text-[10px] font-bold text-[#111]">Sponsorlu</span>}
+              </span>
               <span className="s-note">{!o.inStock ? "Stokta yok" : ship(o.shipping)}</span>
               {o.inStock && o.pct > 0 ? <span className="s-off">%{o.pct} indirim</span> : <span />}
               <span className="s-list">{o.inStock && o.pct > 0 && <s>{formatPrice(o.listPrice!)}</s>}</span>

@@ -11,9 +11,12 @@ describe("filtreler", () => {
     expect(f).toMatchObject({ tur: ["seinen"], min: 100, max: 300, sort: "populer", page: 1, stok: true });
   });
   it("adres gidiş dönüş", () => {
-    const f = parseFilters({ q: "naruto", yayinevi: ["a", "b"], max: "200", bitti: "1", sirala: "ucuz" });
+    const f = parseFilters({ q: "naruto", yayinevi: ["a", "b"], max: "200", bitti: "1", dip: "1", yenistok: "1", sirala: "kargolu" });
     const u = new URL(filterUrl(f, { page: 2 }), "http://x");
     expect(u.searchParams.getAll("yayinevi")).toEqual(["a", "b"]);
+    expect(u.searchParams.get("dip")).toBe("1");
+    expect(u.searchParams.get("yenistok")).toBe("1");
+    expect(u.searchParams.get("sirala")).toBe("kargolu");
     expect(u.searchParams.get("sayfa")).toBe("2");
     expect(filterUrl(parseFilters({}))).toBe("/ara");
   });
@@ -49,6 +52,18 @@ describe("seri tamamlama", () => {
   it("kargo eşiği sepet toplamına göre", () => {
     expect(completeSeries([1, 2], [o(1, 1, 100, 30, 150), o(2, 1, 100, 30, 150)]).best.total).toBe(200);
     expect(completeSeries([1], [o(1, 1, 100, 30, 150)]).best.total).toBe(130);
+  });
+  it("kargo dahil optimizasyon birden çok kargoyu birleştirerek tasarruf sağlar", () => {
+    // Tekil en ucuz: cilt 1 → M1 (150 + 50 kargo = 200), cilt 2 → M2 (150 + 50 kargo = 200) → toplam 400.
+    // Optimal: ikisi de M1'den (150 + 160 = 310, eşik 300 aşıldığı için kargo bedava) → toplam 310 (90 tasarruf).
+    const res = completeSeries([1, 2], [
+      o(1, 1, 15000, 5000, 30000), o(1, 2, 16500, 5000, 30000),
+      o(2, 1, 16000, 5000, 30000), o(2, 2, 15000, 5000, 30000),
+    ]);
+    expect(res.best.total).toBe(40000);
+    expect(res.optimal.total).toBe(31000);
+    expect(res.shippingSaving).toBe(9000);
+    expect(res.optimal.baskets).toHaveLength(1);
   });
   it("boş seçim", () => expect(completeSeries([], [o(1, 1, 100)]).best.subtotal).toBe(0));
 });

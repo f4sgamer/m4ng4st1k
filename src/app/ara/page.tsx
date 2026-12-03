@@ -25,7 +25,7 @@ export default async function ListPage({ searchParams }: Props) {
 }
 
 async function List({ f }: { f: Filters }) {
-  const [{ items, total }, opts, pubs] = await Promise.all([listVolumes(f), filterOptions(), f.q ? listPublishers() : []]);
+  const [{ items, total, didYouMean }, opts, pubs] = await Promise.all([listVolumes(f), filterOptions(), f.q ? listPublishers() : []]);
   // "athicanın mangaları" gibi aramalarda da yayınevi bulunsun.
   const q = fold(f.q).replace(/ /g, "");
   const pub = q.length > 2 ? pubs.find((p) => { const k = fold(p.name).replace(/ /g, ""); return q.startsWith(k) || k.startsWith(q); }) : undefined;
@@ -38,12 +38,19 @@ async function List({ f }: { f: Filters }) {
     ...(f.min !== null || f.max !== null ? [{ t: f.max === null ? `${f.min} TL ve üzeri` : `${f.min ?? 0}–${f.max} TL`, u: filterUrl(f, { min: null, max: null }) }] : []),
     ...(f.stok ? [{ t: "Stokta", u: filterUrl(f, { stok: false }) }] : []),
     ...(f.kargo ? [{ t: "Kargo bedava", u: filterUrl(f, { kargo: false }) }] : []),
+    ...(f.dip ? [{ t: "Tarihi dip", u: filterUrl(f, { dip: false }) }] : []),
+    ...(f.yenistok ? [{ t: "Stoka geri dönenler", u: filterUrl(f, { yenistok: false }) }] : []),
     ...(f.bitti ? [{ t: "Tamamlanmış seri", u: filterUrl(f, { bitti: false }) }] : []),
   ];
   return (
     <>
-      <h1 className="page-title">{f.q ? `“${f.q}” için sonuçlar` : f.sort === "indirim" ? "İndirimdekiler" : "Tüm ciltler"}</h1>
+      <h1 className="page-title">{f.q ? `“${f.q}” için sonuçlar` : f.dip ? "Tarihi dip fiyatlı ciltler" : f.yenistok ? "Stoka geri dönen ciltler" : f.sort === "indirim" ? "İndirimdekiler" : "Tüm ciltler"}</h1>
       <p className="mt-1 mb-5 text-muted">{`${total} cilt`}</p>
+      {didYouMean && (
+        <p className="mb-5 border-l-4 border-accent bg-card px-4 py-2.5 text-sm">
+          Tam eşleşme bulunamadı; benzer seri sonuçları gösteriliyor: <Link href={filterUrl(f, { q: didYouMean })} className="font-semibold underline underline-offset-4">{didYouMean}</Link>
+        </p>
+      )}
       {pub && <p className="mb-6 border-y border-line py-3">Yayınevi: <Link href={`/yayinevi/${pub.slug}`} className="font-semibold text-accent underline underline-offset-4">{pub.name}</Link> <span className="text-muted">({pub.series} seri)</span></p>}
       <div className="mb-5 md:hidden"><SearchForm defaultValue={f.q} sort={f.sort} /></div>
       <div className="lg:flex lg:gap-8">
@@ -66,7 +73,7 @@ async function List({ f }: { f: Filters }) {
           )}
           {items.length ? (
             <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:gap-x-5 xl:grid-cols-5">
-              {items.map((v, i) => <MangaCard key={v.id} v={v} eager={i < 8} note={f.sort === "indirim" ? labelPct(v) : 0} />)}
+              {items.map((v, i) => <MangaCard key={v.id} v={v} eager={i < 8} note={f.sort === "indirim" ? labelPct(v) : 0} showShip={f.sort === "kargolu"} />)}
             </div>
           ) : (
             <p className="border border-line bg-card p-8 text-center text-muted">

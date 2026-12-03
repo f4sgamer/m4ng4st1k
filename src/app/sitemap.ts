@@ -15,6 +15,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE_URL}/`, changeFrequency: "daily" },
     { url: `${SITE_URL}/manga`, changeFrequency: "daily" },
+    { url: `${SITE_URL}/kesfet`, changeFrequency: "daily" },
+    { url: `${SITE_URL}/takvim`, changeFrequency: "daily" },
+    { url: `${SITE_URL}/tara`, changeFrequency: "weekly" },
     { url: `${SITE_URL}/ara`, changeFrequency: "daily" },
     { url: `${SITE_URL}/yayinevi`, changeFrequency: "daily" },
     ...p.map((x) => ({ url: `${SITE_URL}/yayinevi/${x.slug}`, changeFrequency: "daily" as const })),

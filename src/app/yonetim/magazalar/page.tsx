@@ -1,14 +1,17 @@
-import { adminStores } from "@/db/admin";
+import { adminSponsoredSlots, adminStores } from "@/db/admin";
 import { AdminForm } from "@/components/AdminForm";
-import { saveStore } from "../islemler";
+import { addSponsored, deleteSponsored, saveStore } from "../islemler";
 import { requireAdmin } from "@/lib/auth";
 
 export default async function Page() {
   await requireAdmin();
+  const [stores, slots] = await Promise.all([adminStores(), adminSponsoredSlots()]);
+  const today = new Date().toISOString().slice(0, 10);
+  const nextMonth = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
   return (
     <>
       <p className="mb-6 max-w-2xl text-sm text-muted">Kapatılan mağaza taranmaz ve fiyatları sitede görünmez. Ortaklık şablonunda {"{url}"} yerine ürün adresi konur. Yeni mağaza, kod tarafında bir bağdaştırıcı yazılınca burada kendiliğinden belirir.</p>
-      <ul>{(await adminStores()).map((s) => (
+      <ul>{stores.map((s) => (
         <li key={s.id} className="border-b border-line py-5">
           <h2 className="mb-3 font-semibold">{s.name} <a href={s.homepage} target="_blank" rel="noopener noreferrer" className="text-sm font-normal text-muted underline">{new URL(s.homepage).host}</a></h2>
           <AdminForm action={saveStore} submit="Kaydet" values={{ id: s.id }} className="flex flex-wrap items-end gap-4">
@@ -20,6 +23,27 @@ export default async function Page() {
           </AdminForm>
         </li>
       ))}</ul>
+
+      <section className="mt-10 border-t border-line pt-6">
+        <h2 className="mb-2 text-lg font-semibold">Sponsorlu mağaza alanları</h2>
+        <p className="mb-4 text-sm text-muted">Aktif sponsorlu mağazalar ana sayfada ve cilt teklif listesinde açıkça “Sponsorlu” etiketiyle gösterilir.</p>
+        <AdminForm action={addSponsored} submit="Sponsorlu ekle" className="mb-6 flex flex-wrap items-end gap-4">
+          <label><span className="adm-lab">Mağaza</span><select name="magaza" className="adm-in">{stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          <label><span className="adm-lab">Yerleşim</span><select name="alan" defaultValue="all" className="adm-in"><option value="all">Ana sayfa + Cilt</option><option value="home">Yalnızca Ana sayfa</option><option value="volume">Yalnızca Cilt</option></select></label>
+          <label><span className="adm-lab">Başlangıç</span><input name="basla" type="date" defaultValue={today} className="adm-in" /></label>
+          <label><span className="adm-lab">Bitiş</span><input name="bitis" type="date" defaultValue={nextMonth} className="adm-in" /></label>
+        </AdminForm>
+        {slots.length > 0 ? (
+          <ul className="divide-y divide-line border-t border-line">
+            {slots.map((sp) => (
+              <li key={sp.id} className="flex flex-wrap items-center justify-between gap-4 py-3 text-sm">
+                <span><b>{sp.store}</b> · {sp.placement} · {sp.starts} – {sp.ends}</span>
+                <AdminForm action={deleteSponsored} submit="Kaldır" values={{ id: sp.id }} />
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-muted">Tanımlı sponsorlu alan yok.</p>}
+      </section>
     </>
   );
 }

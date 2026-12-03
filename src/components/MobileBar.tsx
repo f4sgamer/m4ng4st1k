@@ -6,9 +6,9 @@ import { Suspense } from "react";
 const ITEMS = [
   { href: "/", label: "Ana sayfa", d: "M3 11 12 4l9 7v9h-6v-6H9v6H3z" },
   { href: "/manga", label: "Kitaplık", d: "M5 4h3v16H5zM10 4h3v16h-3zM15.5 5l3-.8 3.5 15-3 .8z" },
-  { href: "/yayinevi", label: "Yayınevleri", d: "M4 20V9l8-5 8 5v11M8 20v-7m4 7v-7m4 7v-7M3 20h18" },
+  { href: "/tara", label: "Tara", d: "M4 7V5h3M17 5h3v2M4 17v2h3M17 19h3v-2M7 8v8M10 8v8M13 8v8M17 8v8" },
+  { href: "/takvim", label: "Takvim", d: "M4 6h16v14H4zM8 3v4M16 3v4M4 10h16" },
   { href: "/ara", label: "Ara", d: "M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zm5 11.5L21 21" },
-  { href: "/ara?sirala=indirim", label: "İndirimler", d: "M6 18 18 6M8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm8 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" },
 ];
 
 /** Dokunur dokunmaz renk değişir; sayfa gelene kadar bekleme belli olur. */

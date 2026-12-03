@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${name} en ucuz fiyat`,
     alternates: { canonical: `/manga/${v.slug}` },
-    openGraph: { title: `${name} en ucuz fiyat`, ...(v.coverUrl ? { images: [v.coverUrl] } : {}) },
+    openGraph: { title: `${name} en ucuz fiyat` },
     description: v.price === null
       ? `${name} şu anda takip edilen mağazalarda stokta yok.`
       : `${name} en ucuz ${formatPrice(v.price)} ile ${v.store} mağazasında. ${v.storeCount} mağazanın fiyatını karşılaştır.`,
@@ -46,7 +46,12 @@ export default async function VolumePage({ params }: Props) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <OpenBook key={s.id} initial={detail} mine={mine}
-        series={{ slug: s.slug, title: s.title, author: s.author, publisher: s.publisher, publisherSlug: s.publisherSlug, genres: s.genres, completed: s.status === "completed", summary: autoSummary({ ...s, shelf: s.shelf ?? "", volumes: vols.length }) }}
+        series={{
+          slug: s.slug, title: s.title, author: s.author, publisher: s.publisher, publisherSlug: s.publisherSlug,
+          genres: s.genres, completed: s.status === "completed",
+          jpStatus: s.jpStatus, jpVolumes: s.jpVolumes, animeNote: s.animeNote, animeResumeVolume: s.animeResumeVolume,
+          summary: autoSummary({ ...s, shelf: s.shelf ?? "", volumes: vols.length }),
+        }}
         volumes={vols.map(({ id, slug, number, label, price, coverUrl }) => ({ id, slug, number, label, price, coverUrl }))} />
     </>
   );

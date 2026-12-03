@@ -155,4 +155,36 @@ export const kitapAmbari: StoreAdapter = {
   },
 };
 
-export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, ravza, kitapsec, istanbulKitapcisi, kitapAmbari];
+export const bkmKitap = tsoft("bkm-kitap", "BKM Kitap", "https://www.bkmkitap.com", "/manga-kitaplari", "cdn.bkmkitap.com");
+
+const PD = "https://www.pandora.com.tr";
+export const pandora: StoreAdapter = {
+  key: "pandora", catalogOnly: true,
+  store: { name: "Pandora", slug: "pandora", homepage: `${PD}/` },
+  origin: PD,
+  pageUrl: (p) => `${PD}/kitaplar/cizgi-roman-manga${p > 1 ? `?sayfa=${p}` : ""}`,
+  parsePage(html) {
+    const $ = cheerio.load(html);
+    const cards = $(".edebiyat-urun, .product-card, .kitap-item");
+    const items = found(cards.map((_, el) => {
+      const c = $(el);
+      const a = c.find("a.urun-adi, a.product-name, .kitap-adi a").first();
+      const href = a.attr("href");
+      return item(PD, {
+        externalId: c.attr("data-id") ?? href,
+        href,
+        title: clean(a.text()),
+        author: clean(c.find(".yazar, .product-author").first().text()),
+        publisher: clean(c.find(".yayinevi, .product-publisher").first().text()),
+        price: parsePrice(c.find(".indirimli-fiyat, .sale-price, .fiyat").first().text()),
+        listPrice: parsePrice(c.find(".liste-fiyati, .old-price").first().text()),
+        isbn: clean(c.attr("data-isbn") ?? c.find('[itemprop="isbn"]').attr("content")),
+        inStock: c.find(".sepete-ekle, .add-to-cart").length > 0 && !/tükendi|stokta yok/i.test(c.text()),
+      });
+    }).get());
+    const pages = [...html.matchAll(/[?&]sayfa=(\d+)/g)].map((m) => Number(m[1]));
+    return { items, cards: cards.length, lastPage: Math.max(1, ...pages) };
+  },
+};
+
+export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, ravza, kitapsec, istanbulKitapcisi, kitapAmbari, bkmKitap, pandora];

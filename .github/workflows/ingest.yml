@@ -1,0 +1,46 @@
+name: Fiyat Güncelleme (6 Saatlik Tarama)
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: "Belirli mağaza anahtarları (boşsa tümü)"
+        required: false
+        default: ""
+
+concurrency:
+  group: mangastik-ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Node.js 22 kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Bağımlılıkları yükle
+        run: npm ci
+
+      - name: Mağazaları tara ve alarmları kontrol et
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SMTP_URL: ${{ secrets.SMTP_URL }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          NEXT_PUBLIC_SITE_URL: ${{ secrets.SITE_URL }}
+          NEXT_PUBLIC_DEMO: "0"
+        run: |
+          if [ -n "${{ inputs.stores }}" ]; then
+            npx tsx scripts/ingest.ts ${{ inputs.stores }} --isbn=100 --kapak=300
+          else
+            npm run ingest
+          fi

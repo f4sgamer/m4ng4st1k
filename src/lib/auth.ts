@@ -6,7 +6,7 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
 import * as s from "@/db/schema";
 
-export type User = { id: string; email: string; role: "user" | "admin"; verified: boolean };
+export type User = { id: string; email: string; role: "user" | "admin"; verified: boolean; handle: string | null; shelfPublic: boolean; wishlistDigest: boolean };
 
 const DAYS = 60;
 const COOKIE = process.env.NODE_ENV === "production" ? "__Host-oturum" : "oturum";
@@ -90,7 +90,8 @@ export const currentUser = cache(async (): Promise<User | null> => {
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t || t.length > 100) return null;
   const [u] = await rows<User>(sql`
-    SELECT u.id, u.email, u.role, u.email_verified_at IS NOT NULL AS verified
+    SELECT u.id, u.email, u.role, u.email_verified_at IS NOT NULL AS verified,
+           u.handle, u.shelf_public AS "shelfPublic", u.wishlist_digest AS "wishlistDigest"
     FROM sessions x JOIN users u ON u.id = x.user_id WHERE x.token_hash = ${sha(t)} AND x.expires_at > now()`);
   return u ?? null;
 });

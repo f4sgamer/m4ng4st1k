@@ -62,6 +62,8 @@ export function FilterPanel({ f, opts }: { f: Filters; opts: Opts }) {
             <legend className="sr-only">Hızlı filtreler</legend>
             <Check name="stok" on={f.stok}>Stokta olanlar</Check>
             {(opts.kargo || f.kargo) && <Check name="kargo" on={f.kargo}>Kargo bedava</Check>}
+            <Check name="dip" on={f.dip}>Tarihi dipte olanlar</Check>
+            <Check name="yenistok" on={f.yenistok}>Stoka geri dönenler</Check>
             <Check name="bitti" on={f.bitti}>Tamamlanmış seri</Check>
           </fieldset>
           <fieldset className="border-b border-line py-3">

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { fold, searchTokens, slugify } from "./text";
+import { cleanIsbn13, fold, fuzzyScore, searchTokens, slugify } from "./text";
 import { affiliateUrl, compareOffers, discountPct, shippingFor } from "./pricing";
+import { parseOp } from "./mine";
 
 describe("metin", () => {
   it("Türkçe karakterleri sadeleştirir", () => {
@@ -10,6 +11,16 @@ describe("metin", () => {
   });
   it("arama dolgu kelimelerini atar", () => {
     expect(searchTokens("Berserk 1. Cilt")).toEqual(["berserk", "1"]);
+  });
+  it("yazım hatası benzerliğini ölçer", () => {
+    expect(fuzzyScore("bersek", "Berserk")).toBeGreaterThan(0.6);
+    expect(fuzzyScore("jujitsu kaysen", "Jujutsu Kaisen")).toBeGreaterThan(0.55);
+    expect(fuzzyScore("naruto", "Berserk")).toBeLessThan(0.3);
+  });
+  it("ISBN-13 doğrular", () => {
+    expect(cleanIsbn13("978-605-5686-39-0")).toBe("9786055686390");
+    expect(cleanIsbn13("9786055686391")).toBeNull();
+    expect(cleanIsbn13("12345")).toBeNull();
   });
 });
 
@@ -37,5 +48,15 @@ describe("fiyat", () => {
   it("affiliate linki", () => {
     expect(affiliateUrl("https://a.com/x?y=1", "https://t.co/?u={url}")).toBe("https://t.co/?u=https%3A%2F%2Fa.com%2Fx%3Fy%3D1");
     expect(affiliateUrl("javascript:alert(1)", null)).toBeNull();
+  });
+});
+
+describe("kullanıcı işlemleri", () => {
+  it("okudum, istek listesi ve stok alarmını ayrıştırır", () => {
+    expect(parseOp({ op: "read", volumeId: 5, on: true })).toEqual({ op: "read", volumeId: 5, on: true });
+    expect(parseOp({ op: "wish", volumeId: 5, on: false })).toEqual({ op: "wish", volumeId: 5, on: false });
+    expect(parseOp({ op: "alert", volumeId: 5, kind: "stock" })).toEqual({ op: "alert", volumeId: 5, target: 0, kind: "stock" });
+    expect(parseOp({ op: "alert", volumeId: 5, target: 15000 })).toEqual({ op: "alert", volumeId: 5, target: 15000 });
+    expect(parseOp({ op: "alert", volumeId: 5, target: null })).toEqual({ op: "alert", volumeId: 5, target: null });
   });
 });

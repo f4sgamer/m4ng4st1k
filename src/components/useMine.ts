@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useState } from "react";
-import type { Mine, MineOp } from "@/lib/mine";
+import type { AlertSpec, Mine, MineOp } from "@/lib/mine";
 
 async function post(op: MineOp): Promise<string | null> {
   try {
@@ -20,16 +20,37 @@ export function useMine(initial: Mine | null) {
     if (e) { setError(e); setMine((m) => m && undo(m)); }
     return e === null;
   }, []);
-  const owned = (id: number, on: boolean) => (m: Mine): Mine => ({ ...m, owned: on ? [...new Set([...m.owned, id])] : m.owned.filter((x) => x !== id) });
-  const alerts = (id: number, t: number | null) => (m: Mine): Mine => {
+  const owned = (id: number, on: boolean) => (m: Mine): Mine => ({
+    ...m,
+    owned: on ? [...new Set([...m.owned, id])] : m.owned.filter((x) => x !== id),
+    read: on ? m.read : m.read.filter((x) => x !== id),
+    wishlist: on ? m.wishlist.filter((x) => x !== id) : m.wishlist,
+  });
+  const read = (id: number, on: boolean) => (m: Mine): Mine => ({
+    ...m,
+    owned: on ? [...new Set([...m.owned, id])] : m.owned,
+    read: on ? [...new Set([...m.read, id])] : m.read.filter((x) => x !== id),
+    wishlist: on ? m.wishlist.filter((x) => x !== id) : m.wishlist,
+  });
+  const wish = (id: number, on: boolean) => (m: Mine): Mine => ({
+    ...m,
+    wishlist: on ? [...new Set([...m.wishlist, id])] : m.wishlist.filter((x) => x !== id),
+  });
+  const alerts = (id: number, spec: AlertSpec | null) => (m: Mine): Mine => {
     const { [id]: _, ...rest } = m.alerts;
-    return { ...m, alerts: t === null ? rest : { ...rest, [id]: t } };
+    return { ...m, alerts: spec === null ? rest : { ...rest, [id]: spec } };
   };
   return {
     mine, error, clearError: () => setError(null),
-    setOwned: (id: number, on: boolean) => run({ op: "own", volumeId: id, on }, owned(id, on), owned(id, !on)),
+    setOwned: (id: number, on: boolean) => { const prev = mine; return run({ op: "own", volumeId: id, on }, owned(id, on), () => prev ?? mine!); },
+    setRead: (id: number, on: boolean) => { const prev = mine; return run({ op: "read", volumeId: id, on }, read(id, on), () => prev ?? mine!); },
+    setWish: (id: number, on: boolean) => run({ op: "wish", volumeId: id, on }, wish(id, on), wish(id, !on)),
     setFavorite: (seriesId: number, on: boolean) => run({ op: "favorite", seriesId, on }, (m) => ({ ...m, favorite: on }), (m) => ({ ...m, favorite: !on })),
-    setAlert: (id: number, t: number | null) => { const old = mine?.alerts[id] ?? null; return run({ op: "alert", volumeId: id, target: t }, alerts(id, t), alerts(id, old)); },
+    setAlert: (id: number, t: number | null, kind: "price" | "stock" = "price") => {
+      const old = mine?.alerts[id] ?? null;
+      const next: AlertSpec | null = t === null && kind !== "stock" ? null : { kind, target: t ?? 0 };
+      return run({ op: "alert", volumeId: id, target: next ? next.target : null, kind }, alerts(id, next), alerts(id, old));
+    },
   };
 }
 export type MineApi = ReturnType<typeof useMine>;

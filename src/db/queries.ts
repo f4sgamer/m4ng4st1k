@@ -3,12 +3,14 @@ import { sql, type SQL } from "drizzle-orm";
 import { rows } from "./client";
 import { compareOffers, discountPct, shippingFor } from "@/lib/pricing";
 import type { Filters, SortKey } from "@/lib/filters";
-import { searchTokens } from "@/lib/text";
+import { fold, fuzzyScore, searchTokens } from "@/lib/text";
 
 export type VolumeCard = {
   id: number; slug: string; number: number; label: string | null; seriesTitle: string; seriesSlug: string;
   publisher: string; author: string | null; isbn: string | null; coverUrl: string | null; releaseDate: string | null;
   price: number | null; listPrice: number | null; store: string | null; storeCount: number; prevPrice: number | null;
+  allTimeLow: number | null; low90d: number | null; isAllTimeLow: boolean; isLow90d: boolean;
+  shipTotal: number | null; oop: boolean; restocked: boolean;
   total?: number; borrowed?: boolean;
 };
 
@@ -19,13 +21,22 @@ export const COVER = sql`coalesce('/kapak/' || v.cover_file, CASE WHEN v.cover_u
 /** Kendi kapağı olmayan ciltte, aynı serinin numaraca en yakın kapağı gösterilir. */
 const SIBLING = sql`(SELECT coalesce('/kapak/' || n.cover_file, n.cover_url) FROM volumes n WHERE n.series_id = v.series_id AND n.id <> v.id
   AND (n.cover_file IS NOT NULL OR n.cover_url LIKE 'https://img.kitapyurdu.com/%' OR n.cover_url LIKE 'https://i.dr.com.tr/%') ORDER BY abs(n.number - v.number), n.id LIMIT 1)`;
-const FREE_SHIPPING = sql`coalesce(l.shipping_fee, CASE WHEN l.price >= st.free_shipping_threshold THEN 0 ELSE st.shipping_fee END) = 0`;
+const SHIP_FEE = sql`coalesce(l.shipping_fee, CASE WHEN l.price >= st.free_shipping_threshold THEN 0 ELSE st.shipping_fee END)`;
+const FREE_SHIPPING = sql`${SHIP_FEE} = 0`;
+
+/** Tarihi dip / 90 gün dip / OOP / yeniden stok SQL koşulları */
+const IS_ALL_TIME_LOW = sql`(b.price IS NOT NULL AND hl."allTimeLow" IS NOT NULL AND hl."maxPrice" > b.price AND b.price <= hl."allTimeLow")`;
+const IS_LOW_90D = sql`(b.price IS NOT NULL AND hl."low90d" IS NOT NULL AND hl."max90d" > b.price AND b.price <= hl."low90d" AND NOT ${IS_ALL_TIME_LOW})`;
+const IS_OOP = sql`(b.price IS NULL AND (hl."lastStockAt" IS NULL OR hl."lastStockAt" < now() - interval '30 days'))`;
+const IS_RESTOCKED = sql`(b.price IS NOT NULL AND coalesce(hl."wasOut", false) AND NOT coalesce(hl."midStock", false) AND hl."lastStockAt" >= now() - interval '7 days')`;
 
 /** offer: en ucuz teklifi seçerken ilanlara uygulanacak ek koşul (mağaza, kargo). prevPrice: 24 saat önceki en düşük fiyat. */
 const cards = (offer: SQL = sql`true`) => sql`
   SELECT v.id, v.slug, v.number, v.label, s.title AS "seriesTitle", s.slug AS "seriesSlug", p.name AS publisher, s.author, v.isbn,
          coalesce(${COVER}, ${SIBLING}) AS "coverUrl", ${COVER} IS NULL AS "borrowed", v.release_date::text AS "releaseDate",
          b.price, b.list_price AS "listPrice", b.store, coalesce(c.n, 0)::int AS "storeCount", pr.price AS "prevPrice",
+         hl."allTimeLow", hl."low90d", ${IS_ALL_TIME_LOW} AS "isAllTimeLow", ${IS_LOW_90D} AS "isLow90d",
+         bs.total AS "shipTotal", ${IS_OOP} AS oop, ${IS_RESTOCKED} AS restocked,
          count(*) OVER ()::int AS total
   FROM volumes v
   JOIN series s ON s.id = v.series_id
@@ -34,6 +45,11 @@ const cards = (offer: SQL = sql`true`) => sql`
     SELECT l.price, l.list_price, st.name AS store FROM listings l JOIN stores st ON st.id = l.store_id
     WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE} AND ${offer} ORDER BY l.price, l.id LIMIT 1
   ) b ON true
+  LEFT JOIN LATERAL (
+    SELECT l.price + ${SHIP_FEE} AS total FROM listings l JOIN stores st ON st.id = l.store_id
+    WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE} AND ${offer} AND ${SHIP_FEE} IS NOT NULL
+    ORDER BY (l.price + ${SHIP_FEE}), l.price, l.id LIMIT 1
+  ) bs ON true
   LEFT JOIN LATERAL (
     SELECT count(DISTINCT l.store_id) AS n FROM listings l JOIN stores st ON st.id = l.store_id
     WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}
@@ -46,11 +62,23 @@ const cards = (offer: SQL = sql`true`) => sql`
       ORDER BY ph.recorded_at DESC, ph.id DESC LIMIT 1
     ) h ON h.in_stock
     WHERE l.volume_id = v.id AND ${ACTIVE}
-  ) pr ON true`;
+  ) pr ON true
+  LEFT JOIN LATERAL (
+    SELECT min(ph.price) FILTER (WHERE ph.in_stock) AS "allTimeLow",
+           max(ph.price) FILTER (WHERE ph.in_stock) AS "maxPrice",
+           min(ph.price) FILTER (WHERE ph.in_stock AND ph.recorded_at >= now() - interval '90 days') AS "low90d",
+           max(ph.price) FILTER (WHERE ph.in_stock AND ph.recorded_at >= now() - interval '90 days') AS "max90d",
+           max(ph.recorded_at) FILTER (WHERE ph.in_stock) AS "lastStockAt",
+           bool_or(NOT ph.in_stock AND ph.recorded_at <= now() - interval '14 days') AS "wasOut",
+           bool_or(ph.in_stock AND ph.recorded_at BETWEEN now() - interval '25 days' AND now() - interval '7 days') AS "midStock"
+    FROM listings l JOIN stores st ON st.id = l.store_id JOIN price_history ph ON ph.listing_id = l.id
+    WHERE l.volume_id = v.id AND ${ACTIVE}
+  ) hl ON true`;
 
 const ORDER: Record<SortKey, SQL> = {
   populer: sql`s.popularity DESC, s.id, v.number`,
   ucuz: sql`b.price ASC NULLS LAST, v.id`,
+  kargolu: sql`coalesce(bs.total, b.price) ASC NULLS LAST, v.id`,
   indirim: sql`(1 - b.price::float / nullif(b.list_price, 0)) DESC NULLS LAST, v.id`,
   yeni: sql`v.release_date DESC NULLS LAST, v.id`,
 };
@@ -58,8 +86,8 @@ const ORDER: Record<SortKey, SQL> = {
 export const PAGE_SIZE = 24;
 const inList = (xs: string[]) => sql.join(xs.map((x) => sql`${x}`), sql`, `);
 
-export async function listVolumes(f: Filters) {
-  const conds: SQL[] = searchTokens(f.q).map((t) =>
+function buildFilterConds(f: Filters, tokens: string[]): { conds: SQL[]; offer: SQL[] } {
+  const conds: SQL[] = tokens.map((t) =>
     /^\d+$/.test(t)
       ? sql`(' ' || v.search_text || ' ') LIKE ${`% ${t} %`}`
       : sql`v.search_text LIKE ${`%${t}%`}`);
@@ -71,11 +99,49 @@ export async function listVolumes(f: Filters) {
   if (f.bitti) conds.push(sql`s.status = 'completed'`);
   if (f.min !== null) conds.push(sql`b.price >= ${f.min * 100}`);
   if (f.max !== null) conds.push(sql`b.price <= ${f.max * 100}`);
-  if (f.stok || f.kargo || f.magaza.length) conds.push(sql`b.price IS NOT NULL`);
+  if (f.dip) conds.push(sql`(${IS_ALL_TIME_LOW} OR ${IS_LOW_90D})`);
+  if (f.yenistok) conds.push(IS_RESTOCKED);
+  if (f.stok || f.kargo || f.magaza.length || f.dip || f.yenistok) conds.push(sql`b.price IS NOT NULL`);
+  return { conds, offer };
+}
+
+/** Yazım hatası toleranslı seri eşleştirme (örn. "bersek" → "Berserk", "jujitsu" → "Jujutsu Kaisen"). */
+async function fuzzyMatchSeries(rawQuery: string): Promise<{ ids: number[]; bestTitle: string | null; numToken: number | null }> {
+  const tokens = searchTokens(rawQuery);
+  const numTok = tokens.find((t) => /^\d{1,3}$/.test(t));
+  const textPart = tokens.filter((t) => !/^\d{1,3}$/.test(t)).join(" ");
+  if (textPart.length < 3) return { ids: [], bestTitle: null, numToken: null };
+  const all = await rows<{ id: number; title: string; author: string | null; aliases: string[] }>(sql`
+    SELECT s.id, s.title, s.author, s.aliases FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed`);
+  const scored = all
+    .map((s) => {
+      const candidates = [s.title, ...(s.aliases ?? []), ...(s.author ? [s.author] : [])];
+      const score = Math.max(...candidates.map((c) => fuzzyScore(textPart, c)));
+      return { id: s.id, title: s.title, score };
+    })
+    .filter((x) => x.score >= 0.56)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 6);
+  return { ids: scored.map((x) => x.id), bestTitle: scored[0]?.title ?? null, numToken: numTok ? Number(numTok) : null };
+}
+
+export async function listVolumes(f: Filters): Promise<{ items: VolumeCard[]; total: number; didYouMean?: string }> {
+  const { conds, offer } = buildFilterConds(f, searchTokens(f.q));
   const where = conds.length ? sql`WHERE ${sql.join(conds, sql` AND `)}` : sql``;
   const items = await rows<VolumeCard>(sql`${cards(sql.join(offer, sql` AND `))} ${where}
     ORDER BY ${ORDER[f.sort]} LIMIT ${PAGE_SIZE} OFFSET ${(f.page - 1) * PAGE_SIZE}`);
-  return { items, total: items[0]?.total ?? 0 };
+  if (items.length || !f.q) return { items, total: items[0]?.total ?? 0 };
+
+  // Yazım hatası yedek araması
+  const fuzzy = await fuzzyMatchSeries(f.q);
+  if (!fuzzy.ids.length) return { items: [], total: 0 };
+  const fb = buildFilterConds(f, []);
+  fb.conds.push(sql`s.id IN (${sql.join(fuzzy.ids.map((x) => sql`${x}`), sql`, `)})`);
+  if (fuzzy.numToken !== null) fb.conds.push(sql`v.number = ${fuzzy.numToken}`);
+  const fbWhere = sql`WHERE ${sql.join(fb.conds, sql` AND `)}`;
+  const fbItems = await rows<VolumeCard>(sql`${cards(sql.join(fb.offer, sql` AND `))} ${fbWhere}
+    ORDER BY ${ORDER[f.sort]} LIMIT ${PAGE_SIZE} OFFSET ${(f.page - 1) * PAGE_SIZE}`);
+  return { items: fbItems, total: fbItems[0]?.total ?? 0, didYouMean: fbItems.length ? fuzzy.bestTitle ?? undefined : undefined };
 }
 
 export type Option = { slug: string; name: string; n: number };
@@ -94,6 +160,12 @@ export async function filterOptions() {
 
 export const topDrops = (limit: number) => rows<VolumeCard>(sql`
   ${cards()} WHERE b.price < pr.price ORDER BY b.price::float / pr.price, v.id LIMIT ${limit}`);
+
+export const allTimeLows = (limit: number) => rows<VolumeCard>(sql`
+  ${cards()} WHERE ${IS_ALL_TIME_LOW} ORDER BY (1 - b.price::float / nullif(hl."maxPrice", 0)) DESC, s.popularity DESC, v.id LIMIT ${limit}`);
+
+export const recentlyRestocked = (limit: number) => rows<VolumeCard>(sql`
+  ${cards()} WHERE ${IS_RESTOCKED} ORDER BY hl."lastStockAt" DESC, s.popularity DESC, v.id LIMIT ${limit}`);
 
 export const newest = (limit: number) => rows<VolumeCard>(sql`
   ${cards()} WHERE v.release_date <= current_date
@@ -145,12 +217,20 @@ export const listPublishers = cache(() => rows<PublisherCard>(sql`
 export const getVolume = cache(async (slug: string) =>
   (await rows<VolumeCard>(sql`${cards()} WHERE v.slug = ${slug}`))[0] ?? null);
 
+export const getVolumeByIsbn = async (isbn: string) =>
+  (await rows<VolumeCard>(sql`${cards()} WHERE v.isbn = ${isbn} OR EXISTS (SELECT 1 FROM listings lx WHERE lx.volume_id = v.id AND lx.isbn = ${isbn}) LIMIT 1`))[0] ?? null;
+
 export const seriesVolumes = cache((seriesSlug: string) => rows<VolumeCard>(sql`
   ${cards()} WHERE s.slug = ${seriesSlug} ORDER BY v.number, v.id`));
 
-export type SeriesInfo = { id: number; slug: string; title: string; author: string | null; publisher: string; publisherSlug: string; status: string; shelf: string | null; description: string | null; genres: string[] };
+export type SeriesInfo = {
+  id: number; slug: string; title: string; author: string | null; publisher: string; publisherSlug: string;
+  status: string; shelf: string | null; description: string | null; genres: string[];
+  jpStatus: string | null; jpVolumes: number | null; animeNote: string | null; animeResumeVolume: number | null;
+};
 export const getSeries = cache(async (slug: string) => (await rows<SeriesInfo>(sql`
   SELECT s.id, s.slug, s.title, s.author, p.name AS publisher, p.slug AS "publisherSlug", s.status::text AS status, s.shelf, s.description,
+    s.jp_status::text AS "jpStatus", s.jp_volumes AS "jpVolumes", s.anime_note AS "animeNote", s.anime_resume_volume AS "animeResumeVolume",
     coalesce((SELECT json_agg(g.name ORDER BY g.name) FROM series_genres sg JOIN genres g ON g.id = sg.genre_id WHERE sg.series_id = s.id), '[]'::json) AS genres
   FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
   WHERE s.slug = ${slug} AND EXISTS (SELECT 1 FROM volumes v WHERE v.series_id = s.id AND ${HAS_LISTING})`))[0] ?? null);
@@ -164,14 +244,15 @@ export const seriesOffers = (seriesId: number) => rows<SeriesOffer>(sql`
 
 export type Offer = {
   id: number; storeId: number; store: string; price: number; listPrice: number | null; inStock: boolean;
-  shipping: number | null; total: number | null; freeThreshold: number | null; lastSeen: string;
+  shipping: number | null; total: number | null; freeThreshold: number | null; lastSeen: string; sponsored?: boolean;
 };
 export async function offersFor(volumeId: number): Promise<Offer[]> {
   const raw = await rows<Omit<Offer, "shipping" | "total"> & { listingShipping: number | null; storeShipping: number | null }>(sql`
     SELECT l.id, st.id AS "storeId", st.name AS store, l.price, l.list_price AS "listPrice", l.in_stock AS "inStock",
            l.shipping_fee AS "listingShipping", st.shipping_fee AS "storeShipping",
            st.free_shipping_threshold AS "freeThreshold",
-           extract(epoch FROM l.last_seen_at)::text AS "lastSeen"
+           extract(epoch FROM l.last_seen_at)::text AS "lastSeen",
+           EXISTS (SELECT 1 FROM sponsored_slots sp WHERE sp.store_id = st.id AND sp.active AND sp.placement IN ('volume','all') AND now() BETWEEN sp.starts_at AND sp.ends_at) AS sponsored
     FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = ${volumeId} AND ${ACTIVE}`);
   return raw
     .map((o) => { const shipping = shippingFor(o); return { ...o, shipping, total: shipping === null ? null : o.price + shipping }; })
@@ -188,6 +269,155 @@ export const historyFor = (volumeId: number) => rows<HistoryRow>(sql`
     (SELECT max(o.recorded_at) FROM price_history o WHERE o.listing_id = l.id AND o.recorded_at < now() - interval '90 days'),
     now() - interval '90 days')
   ORDER BY h.recorded_at, h.id`);
+
+/** Çıkış takvimi (Faz 4): belirtilen yıl-aydaki tüm ciltler (veya kullanıcının takip ettiği seriler). */
+export type CalendarItem = VolumeCard & { upcoming: boolean; followed: boolean };
+export async function calendarVolumes(year: number, month: number, userId?: string | null, onlyMine = false): Promise<CalendarItem[]> {
+  const start = `${year}-${String(month).padStart(2, "0")}-01`;
+  const nextMonth = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
+  const mineExpr = userId
+    ? sql`(s.id IN (SELECT f.series_id FROM favorites f WHERE f.user_id = ${userId} UNION SELECT v2.series_id FROM collection_items c2 JOIN volumes v2 ON v2.id = c2.volume_id WHERE c2.user_id = ${userId}))`
+    : sql`false`;
+  return rows<CalendarItem>(sql`
+    SELECT c.*, (c."releaseDate" > current_date::text) AS upcoming, ${mineExpr} AS followed
+    FROM (${cards()} WHERE v.release_date >= ${start}::date AND v.release_date < ${nextMonth}::date) c
+    JOIN series s ON s.slug = c."seriesSlug"
+    ${onlyMine && userId ? sql`WHERE ${mineExpr}` : sql``}
+    ORDER BY c."releaseDate" ASC, c."seriesTitle", c.number`);
+}
+
+/** Kürasyonlu akıllı raflar (Faz 6): 1000 TL altına tamamlanabilen bitmiş seriler, kısa/tek cilt, bütçe dostu uzun seriler. */
+export type CuratedSeries = {
+  id: number; slug: string; title: string; publisher: string; author: string | null; volumes: number;
+  inStockCount: number; totalCost: number; avgPrice: number; coverUrl: string | null; completed: boolean;
+};
+export async function curatedShelves() {
+  const all = await rows<CuratedSeries>(sql`
+    SELECT x.id, x.slug, x.title, x.publisher, x.author, x.volumes, x."inStockCount", x."totalCost",
+           round(x."totalCost"::numeric / nullif(x."inStockCount", 0))::int AS "avgPrice", x."coverUrl", x.completed
+    FROM (
+      SELECT s.id, s.slug, s.title, p.name AS publisher, s.author, s.status = 'completed' AS completed,
+             count(v.id)::int AS volumes,
+             count(b.price)::int AS "inStockCount",
+             coalesce(sum(b.price), 0)::int AS "totalCost",
+             (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl"
+      FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+      JOIN volumes v ON v.series_id = s.id AND ${HAS_LISTING}
+      LEFT JOIN LATERAL (
+        SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id
+        WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}
+      ) b ON true
+      GROUP BY s.id, p.name
+    ) x WHERE x."inStockCount" > 0`);
+
+  const underBudget = all.filter((s) => s.completed && s.inStockCount === s.volumes && s.totalCost > 0 && s.totalCost <= 120_000)
+    .sort((a, b) => a.totalCost - b.totalCost).slice(0, 12);
+  const shortGems = all.filter((s) => s.volumes <= 4 && s.completed)
+    .sort((a, b) => a.volumes - b.volumes || a.totalCost - b.totalCost).slice(0, 12);
+  const budgetLong = all.filter((s) => s.volumes >= 5 && s.avgPrice > 0)
+    .sort((a, b) => a.avgPrice - b.avgPrice).slice(0, 12);
+  const lows = await allTimeLows(12);
+  return { underBudget, shortGems, budgetLong, lows };
+}
+
+/** Anlık arama önerileri (Faz 7): seri + cilt + yayınevi (yazım hatası toleranslı). */
+export type SearchSuggestion = {
+  series: { slug: string; title: string; publisher: string; volumes: number; minPrice: number | null; coverUrl: string | null }[];
+  volumes: { slug: string; title: string; number: number; label: string | null; price: number | null; store: string | null }[];
+  publishers: { slug: string; name: string; series: number }[];
+};
+export async function searchSuggestions(rawQ: string): Promise<SearchSuggestion> {
+  const q = fold(rawQ);
+  if (q.length < 2) return { series: [], volumes: [], publishers: [] };
+  const tokens = searchTokens(rawQ);
+  const [allSeries, pubs] = await Promise.all([shelfSeries(), listPublishers()]);
+  const scoredSeries = allSeries
+    .map((s) => {
+      const hay = fold(`${s.title} ${s.author ?? ""} ${s.publisher}`);
+      const exact = tokens.length > 0 && tokens.every((t) => hay.includes(t)) ? 1 : 0;
+      const fuzzy = Math.max(fuzzyScore(q, s.title), s.author ? fuzzyScore(q, s.author) : 0);
+      return { s, score: Math.max(exact, fuzzy) };
+    })
+    .filter((x) => x.score >= 0.52)
+    .sort((a, b) => b.score - a.score || b.s.volumes - a.s.volumes)
+    .slice(0, 5)
+    .map(({ s }) => ({ slug: s.slug, title: s.title, publisher: s.publisher, volumes: s.volumes, minPrice: s.minPrice, coverUrl: s.coverUrl }));
+
+  const matchedPubs = pubs
+    .filter((p) => fold(p.name).includes(q) || fuzzyScore(q, p.name) >= 0.65)
+    .slice(0, 3)
+    .map(({ slug, name, series }) => ({ slug, name, series }));
+
+  const volConds = tokens.map((t) =>
+    /^\d+$/.test(t)
+      ? sql`(' ' || v.search_text || ' ') LIKE ${`% ${t} %`}`
+      : sql`v.search_text LIKE ${`%${t}%`}`);
+  let vols = volConds.length
+    ? await rows<{ slug: string; title: string; number: number; label: string | null; price: number | null; store: string | null }>(sql`
+        SELECT v.slug, s.title, v.number, v.label, b.price, b.store
+        FROM volumes v JOIN series s ON s.id = v.series_id JOIN publishers p ON p.id = s.publisher_id AND p.allowed AND ${HAS_LISTING}
+        LEFT JOIN LATERAL (SELECT l.price, st.name AS store FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE} ORDER BY l.price, l.id LIMIT 1) b ON true
+        WHERE ${sql.join(volConds, sql` AND `)} ORDER BY s.popularity DESC, v.number LIMIT 5`)
+    : [];
+  if (!vols.length && scoredSeries.length) {
+    vols = await rows<{ slug: string; title: string; number: number; label: string | null; price: number | null; store: string | null }>(sql`
+      SELECT v.slug, s.title, v.number, v.label, b.price, b.store
+      FROM volumes v JOIN series s ON s.id = v.series_id AND s.slug = ${scoredSeries[0].slug}
+      LEFT JOIN LATERAL (SELECT l.price, st.name AS store FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE} ORDER BY l.price, l.id LIMIT 1) b ON true
+      ORDER BY v.number LIMIT 5`);
+  }
+  return { series: scoredSeries, volumes: vols, publishers: matchedPubs };
+}
+
+/** Herkese açık kullanıcı rafı (/raf/[handle], Faz 6). */
+export type PublicProfile = {
+  handle: string; totalOwned: number; totalRead: number; seriesCount: number; marketValue: number;
+  topPublisher: string | null; shelves: ShelfSeries[];
+};
+export async function publicUserShelf(handle: string): Promise<PublicProfile | null> {
+  const clean = handle.trim().toLowerCase();
+  if (!/^[a-z0-9_-]{3,24}$/.test(clean)) return null;
+  const [u] = await rows<{ id: string; handle: string }>(sql`SELECT id, handle FROM users WHERE handle = ${clean} AND shelf_public = true`);
+  if (!u) return null;
+  const [stats] = await rows<{ owned: number; read: number; value: number; topPub: string | null }>(sql`
+    SELECT count(*)::int AS owned,
+           count(*) FILTER (WHERE c.read)::int AS read,
+           coalesce(sum(b.price), 0)::int AS value,
+           (SELECT p.name FROM collection_items c2 JOIN volumes v2 ON v2.id = c2.volume_id JOIN series s2 ON s2.id = v2.series_id JOIN publishers p ON p.id = s2.publisher_id
+            WHERE c2.user_id = ${u.id} GROUP BY p.name ORDER BY count(*) DESC LIMIT 1) AS "topPub"
+    FROM collection_items c
+    LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = c.volume_id AND l.in_stock AND ${ACTIVE}) b ON true
+    WHERE c.user_id = ${u.id}`);
+  const shelves = await rows<ShelfSeries>(sql`
+    SELECT s.id, s.slug, s.title, s.author, p.name AS publisher, p.slug AS "publisherSlug", coalesce(s.shelf, 'Diğer') AS shelf, s.description, s.status = 'completed' AS completed,
+      count(c.volume_id)::int AS volumes,
+      (array_agg(v.slug ORDER BY v.number))[1] AS first,
+      (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
+      (array_agg(v.tone ORDER BY v.number) FILTER (WHERE v.tone IS NOT NULL))[1] AS tone,
+      min(m.price) AS "minPrice", (array_agg(v.search_text))[1] AS "searchText"
+    FROM collection_items c
+    JOIN volumes v ON v.id = c.volume_id
+    JOIN series s ON s.id = v.series_id
+    JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+    LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}) m ON true
+    WHERE c.user_id = ${u.id}
+    GROUP BY s.id, p.name, p.slug`);
+  return {
+    handle: u.handle, totalOwned: stats?.owned ?? 0, totalRead: stats?.read ?? 0,
+    seriesCount: shelves.length, marketValue: stats?.value ?? 0, topPublisher: stats?.topPub ?? null, shelves,
+  };
+}
+
+/** Aktif sponsorlu mağaza slotları (Faz 8). */
+export type SponsoredSpot = { id: number; storeId: number; store: string; homepage: string; placement: string; minPrice: number | null; inStockCount: number };
+export const activeSponsored = (placement = "home") => rows<SponsoredSpot>(sql`
+  SELECT sp.id, st.id AS "storeId", st.name AS store, st.homepage, sp.placement,
+         min(l.price) FILTER (WHERE l.in_stock AND ${ACTIVE}) AS "minPrice",
+         count(DISTINCT l.volume_id) FILTER (WHERE l.in_stock AND ${ACTIVE})::int AS "inStockCount"
+  FROM sponsored_slots sp JOIN stores st ON st.id = sp.store_id AND st.active
+  LEFT JOIN listings l ON l.store_id = st.id
+  WHERE sp.active AND sp.placement IN (${placement}, 'all') AND now() BETWEEN sp.starts_at AND sp.ends_at
+  GROUP BY sp.id, st.id ORDER BY sp.id LIMIT 3`);
 
 export const dropPct = (v: VolumeCard) => (v.price === null ? 0 : discountPct(v.price, v.prevPrice));
 export const labelPct = (v: VolumeCard) => (v.price === null ? 0 : discountPct(v.price, v.listPrice));

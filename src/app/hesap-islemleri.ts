@@ -121,6 +121,31 @@ export async function changePassword(_: FormState, f: FormData): Promise<FormSta
   return { ok: "Parolan değişti. Diğer cihazlardaki oturumlar kapatıldı." };
 }
 
+export async function updateProfile(_: FormState, f: FormData): Promise<FormState> {
+  const u = await currentUser();
+  if (!u) return { error: "Oturumun kapanmış. Yeniden giriş yap." };
+  if (!allow(`profil:${u.id}`, 30, 15)) return { error: SLOW };
+  const rawHandle = text(f, "handle").trim().toLowerCase();
+  const shelfPublic = f.get("acik") === "1";
+  const wishlistDigest = f.get("ozet") === "1";
+  let handle: string | null = null;
+  if (rawHandle) {
+    if (!/^[a-z0-9_-]{3,24}$/.test(rawHandle)) {
+      return { error: "Kullanıcı adı 3–24 karakter, yalnızca küçük harf, rakam, - ve _ olabilir." };
+    }
+    handle = rawHandle;
+  }
+  if (shelfPublic && !handle) return { error: "Rafını herkese açmak için önce bir kullanıcı adı belirle." };
+  const db = await getDb();
+  if (handle) {
+    const taken = await rows<{ id: string }>(sql`SELECT id FROM users WHERE handle = ${handle} AND id <> ${u.id}`);
+    if (taken.length) return { error: "Bu kullanıcı adı zaten alınmış." };
+  }
+  await db.update(s.users).set({ handle, shelfPublic, wishlistDigest }).where(eq(s.users.id, u.id));
+  revalidatePath("/", "layout");
+  return { ok: shelfPublic && handle ? `Kaydedildi. Rafın /raf/${handle} adresinde yayında.` : "Profil ayarların kaydedildi." };
+}
+
 export async function deleteAccount(_: FormState, f: FormData): Promise<FormState> {
   const u = await currentUser();
   if (!u) return { error: "Oturumun kapanmış. Yeniden giriş yap." };

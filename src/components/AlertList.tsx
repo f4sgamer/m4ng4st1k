@@ -14,8 +14,17 @@ export function AlertList({ list }: { list: AlertRow[] }) {
   const row = (a: AlertRow) => (
     <li key={a.volumeId} className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-line py-3">
       <Link href={`/manga/${a.slug}`} className="min-w-0 flex-1 basis-60 font-semibold hover:underline">{volumeName(a.title, a.number, a.label)}</Link>
-      <span className="text-sm text-muted">Hedef {formatPrice(a.target)}</span>
-      {a.active ? <span className="text-sm">Şu an {a.price === null ? "stokta yok" : formatPrice(a.price)}</span> : <span className="text-sm text-drop">{a.hitAt} günü {formatPrice(a.hitPrice ?? a.target)} oldu{a.price !== null && `, şu an ${formatPrice(a.price)}`}</span>}
+      <span className="text-sm text-muted">{a.kind === "stock" ? "Stok alarmı" : `Hedef ${formatPrice(a.target)}`}</span>
+      {a.active ? (
+        <span className="text-sm">Şu an {a.price === null ? "stokta yok" : formatPrice(a.price)}</span>
+      ) : (
+        <span className="text-sm text-drop">
+          {a.kind === "stock"
+            ? `${a.hitAt} günü stoka girdi (${formatPrice(a.hitPrice ?? a.price ?? 0)})`
+            : `${a.hitAt} günü ${formatPrice(a.hitPrice ?? a.target)} oldu`}
+          {a.price !== null && `, şu an ${formatPrice(a.price)}`}
+        </span>
+      )}
       <button type="button" onClick={() => remove(a.volumeId)} className="cursor-pointer text-sm underline underline-offset-4">Sil</button>
     </li>
   );
@@ -23,8 +32,8 @@ export function AlertList({ list }: { list: AlertRow[] }) {
   return (
     <>
       {error && <p role="alert" className="mb-4 text-sm">{error}</p>}
-      {!left.length && <p className="text-muted">Alarmın yok. Bir cildin sayfasında “Fiyat alarmı kur” ile hedef fiyat belirle.</p>}
-      {hit.length > 0 && <section className="mb-10"><h2 className="text-xl font-semibold">Hedefe inenler</h2><ul>{hit.map(row)}</ul></section>}
+      {!left.length && <p className="text-muted">Alarmın yok. Bir cildin sayfasında “Fiyat alarmı kur” ya da stokta olmayan ciltlerde “Stoka girince haber ver” ile takip başlat.</p>}
+      {hit.length > 0 && <section className="mb-10"><h2 className="text-xl font-semibold">Gerçekleşenler</h2><ul>{hit.map(row)}</ul></section>}
       {wait.length > 0 && <section><h2 className="text-xl font-semibold">Beklenenler</h2><ul>{wait.map(row)}</ul></section>}
     </>
   );

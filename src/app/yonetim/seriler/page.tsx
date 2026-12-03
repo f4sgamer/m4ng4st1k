@@ -22,8 +22,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <p className="mb-2"><Link href={`/seri/${s.slug}`} className="font-semibold underline underline-offset-4">{s.title}</Link> <span className="text-sm text-muted">{s.publisher}</span></p>
           <AdminForm action={saveSeries} submit="Kaydet" values={{ id: s.id }} className="flex flex-wrap items-end gap-4">
             <label className="min-w-72 flex-1"><span className="adm-lab">Özet</span><textarea name="ozet" rows={2} maxLength={400} defaultValue={s.description ?? ""} className="adm-in w-full" /></label>
-            <label><span className="adm-lab">Raf</span><input name="raf" list="raflar" maxLength={40} defaultValue={s.shelf ?? ""} className="adm-in w-40" /></label>
-            <label><span className="adm-lab">Durum</span><select name="durum" defaultValue={s.status} className="adm-in"><option value="ongoing">Sürüyor</option><option value="completed">Tamamlandı</option><option value="hiatus">Ara verdi</option></select></label>
+            <label><span className="adm-lab">Raf</span><input name="raf" list="raflar" maxLength={40} defaultValue={s.shelf ?? ""} className="adm-in w-36" /></label>
+            <label><span className="adm-lab">TR Durum</span><select name="durum" defaultValue={s.status} className="adm-in"><option value="ongoing">Sürüyor</option><option value="completed">Tamamlandı</option><option value="hiatus">Ara verdi</option></select></label>
+            <label><span className="adm-lab">JP Durum</span><select name="jp_durum" defaultValue={s.jpStatus ?? ""} className="adm-in"><option value="">—</option><option value="ongoing">Sürüyor</option><option value="completed">Tamamlandı</option><option value="hiatus">Ara verdi</option></select></label>
+            <label><span className="adm-lab">JP Cilt</span><input name="jp_cilt" type="number" min={1} max={500} defaultValue={s.jpVolumes ?? ""} className="adm-in w-20" /></label>
+            <label><span className="adm-lab">Anime devam cildi</span><input name="anime_cilt" type="number" min={1} max={500} defaultValue={s.animeResumeVolume ?? ""} className="adm-in w-24" /></label>
+            <label className="min-w-64 flex-1"><span className="adm-lab">Anime devam notu</span><input name="anime_not" maxLength={240} defaultValue={s.animeNote ?? ""} placeholder="1. Sezon 4. ciltte biter..." className="adm-in w-full" /></label>
           </AdminForm>
         </li>
       ))}</ul>

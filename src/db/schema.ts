@@ -60,6 +60,12 @@ export const series = pgTable("series", {
   description: text("description"),
   /** Kitaplıktaki raf (kategori). */
   shelf: text("shelf"),
+  /** Japonya yayın durumu ve toplam cilt sayısı. */
+  jpStatus: seriesStatus("jp_status"),
+  jpVolumes: integer("jp_volumes"),
+  /** Anime sonrası devam notu ve başlanacak cilt no. */
+  animeNote: text("anime_note"),
+  animeResumeVolume: integer("anime_resume_volume"),
   /** Yönetici elle düzenlediyse dosyadaki raf ve özet üzerine yazmaz. */
   editedByAdmin: boolean("edited_by_admin").notNull().default(false),
   createdAt: createdAt(),
@@ -164,6 +170,10 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"),
   role: userRole("role").notNull().default("user"),
   emailVerifiedAt: ts("email_verified_at"),
+  /** Paylaşılabilir kişisel raf kullanıcı adı (/raf/[handle]). */
+  handle: text("handle").unique(),
+  shelfPublic: boolean("shelf_public").notNull().default(false),
+  wishlistDigest: boolean("wishlist_digest").notNull().default(true),
   createdAt: createdAt(),
 });
 
@@ -205,14 +215,24 @@ export const favorites = pgTable("favorites", {
 export const collectionItems = pgTable("collection_items", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   volumeId: integer("volume_id").notNull().references(() => volumes.id, { onDelete: "cascade" }),
+  read: boolean("read").notNull().default(false),
+  paidPrice: integer("paid_price"),
   createdAt: createdAt(),
 }, (t) => [primaryKey({ columns: [t.userId, t.volumeId] })]);
+
+export const wishlistItems = pgTable("wishlist_items", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  volumeId: integer("volume_id").notNull().references(() => volumes.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.userId, t.volumeId] }), index("wishlist_items_volume_idx").on(t.volumeId)]);
 
 export const priceAlerts = pgTable("price_alerts", {
   id: serial("id").primaryKey(),
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   volumeId: integer("volume_id").notNull().references(() => volumes.id, { onDelete: "cascade" }),
-  targetPrice: integer("target_price").notNull(),
+  /** "price": hedef fiyata inince, "stock": stoka girince */
+  kind: text("kind").notNull().default("price"),
+  targetPrice: integer("target_price").notNull().default(0),
   active: boolean("active").notNull().default(true),
   lastNotifiedAt: ts("last_notified_at"),
   /** Alarm çaldığındaki fiyat */

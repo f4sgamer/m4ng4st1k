@@ -38,10 +38,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div className="wrap flex items-center gap-6 py-3">
             <Link href="/" className="logo">Mangastik</Link>
             <div className="hidden max-w-2xl flex-1 md:block"><SearchForm /></div>
-            <nav className="ml-auto flex items-center gap-6 text-[.95rem]">
+            <nav className="ml-auto flex items-center gap-5 text-[.95rem]">
               <Link href="/manga" className="hidden md:block">Kitaplık</Link>
-              <Link href="/yayinevi" className="hidden md:block">Yayınevleri</Link>
-              <Link href="/ara" className="hidden lg:block">Filtreli arama</Link>
+              <Link href="/kesfet" className="hidden lg:block">Keşfet</Link>
+              <Link href="/takvim" className="hidden lg:block">Takvim</Link>
+              <Link href="/yayinevi" className="hidden xl:block">Yayınevleri</Link>
+              <Link href="/tara" className="hidden md:block">Tara</Link>
               {user?.role === "admin" && <Link href="/yonetim" className="">Yönetim</Link>}
               <Link href={user ? "/kitapligim" : "/giris"} className="">{user ? "Hesabım" : "Giriş yap"}</Link>
               <ThemeToggle />

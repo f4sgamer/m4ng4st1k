@@ -40,11 +40,24 @@ export const adminPublishers = () => rows<{ id: number; name: string; slug: stri
     (SELECT count(*)::int FROM listings l WHERE l.publisher_id = p.id AND l.volume_id IS NULL AND l.match_status = 'pending') AS waiting
   FROM publishers p ORDER BY p.allowed DESC, series DESC, p.name`);
 
-export const adminSeries = (q: string, page: number) => rows<{ id: number; slug: string; title: string; publisher: string; shelf: string | null; status: string; description: string | null; total: number }>(sql`
-  SELECT s.id, s.slug, s.title, p.name AS publisher, s.shelf, s.status::text, s.description, count(*) OVER ()::int AS total
+export const adminSeries = (q: string, page: number) => rows<{
+  id: number; slug: string; title: string; publisher: string; shelf: string | null; status: string; description: string | null;
+  jpStatus: string | null; jpVolumes: number | null; animeNote: string | null; animeResumeVolume: number | null; total: number;
+}>(sql`
+  SELECT s.id, s.slug, s.title, p.name AS publisher, s.shelf, s.status::text, s.description,
+         s.jp_status::text AS "jpStatus", s.jp_volumes AS "jpVolumes", s.anime_note AS "animeNote", s.anime_resume_volume AS "animeResumeVolume",
+         count(*) OVER ()::int AS total
   FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
   WHERE ${q ? sql`s.title ILIKE ${`%${q.replace(/[%_\\]/g, "\\$&")}%`}` : sql`(s.description IS NULL OR s.shelf = 'Diğer')`}
   ORDER BY s.popularity DESC, s.id LIMIT ${PER} OFFSET ${(page - 1) * PER}`);
+
+export const adminSponsoredSlots = () => rows<{
+  id: number; storeId: number; store: string; placement: string; active: boolean; starts: string; ends: string;
+}>(sql`
+  SELECT sp.id, sp.store_id AS "storeId", st.name AS store, sp.placement, sp.active,
+         to_char(sp.starts_at AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM-DD') AS starts,
+         to_char(sp.ends_at AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM-DD') AS ends
+  FROM sponsored_slots sp JOIN stores st ON st.id = sp.store_id ORDER BY sp.id DESC`);
 
 export const adminMails = () => rows<{ id: number; subject: string; status: string; attempts: number; error: string | null; at: string }>(sql`
   SELECT id, subject, status, attempts, error, to_char(created_at AT TIME ZONE 'Europe/Istanbul', 'DD.MM HH24:MI') AS at FROM mail_outbox ORDER BY id DESC LIMIT 20`);

@@ -9,7 +9,7 @@ import { COVER_DIR } from "@/lib/covers";
 import { toneOf } from "./shelves";
 import { BlockedError, PoliteClient } from "./http";
 
-const HOSTS = new Set(["img.kitapyurdu.com", "i.dr.com.tr", "cdn.ravzakitap.com", "www.gerekliseyler.com.tr", "www.istanbulkitapcisi.com"]);
+const HOSTS = new Set(["img.kitapyurdu.com", "i.dr.com.tr", "cdn.ravzakitap.com", "www.gerekliseyler.com.tr", "www.istanbulkitapcisi.com", "cdn.bkmkitap.com"]);
 const MAX_BYTES = 8 * 1024 * 1024;
 
 /** Kapakları robots.txt'ye uyarak, sunucu başına 2 saniyede bir indirir; 480 px webp olarak saklar. */

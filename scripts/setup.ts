@@ -27,20 +27,27 @@ const STORES: [string, string, number, number | null][] = [
   ["BKM Kitap", "https://www.bkmkitap.com/", 50, 400],
   ["Pandora", "https://www.pandora.com.tr/", 60, null],
 ];
-// [başlık, yazar, yayınevi no, türler, durum, popülerlik, cilt, etiket fiyatı TL]
-const SERIES: [string, string, number, string[], "ongoing" | "completed", number, number, number][] = [
-  ["Berserk", "Kentaro Miura", 5, ["Seinen", "Fantastik"], "ongoing", 99, 8, 320],
-  ["One Piece", "Eiichiro Oda", 0, ["Shonen", "Fantastik"], "ongoing", 100, 12, 185],
-  ["Jujutsu Kaisen", "Gege Akutami", 0, ["Shonen", "Korku"], "completed", 95, 8, 190],
-  ["Chainsaw Man", "Tatsuki Fujimoto", 0, ["Shonen", "Korku"], "ongoing", 93, 7, 195],
-  ["Death Note", "Tsugumi Ohba", 2, ["Shonen", "Gizem"], "completed", 90, 6, 210],
-  ["Vinland Saga", "Makoto Yukimura", 3, ["Seinen"], "completed", 88, 6, 260],
-  ["Monster", "Naoki Urasawa", 5, ["Seinen", "Gizem"], "completed", 84, 5, 340],
-  ["Uzumaki", "Junji Ito", 4, ["Korku", "Seinen"], "completed", 86, 3, 280],
-  ["Haikyu!!", "Haruichi Furudate", 1, ["Shonen", "Spor"], "completed", 80, 7, 180],
-  ["Re:Zero", "Tappei Nagatsuki", 6, ["Isekai", "Fantastik"], "ongoing", 76, 5, 200],
-  ["Nana", "Ai Yazawa", 4, ["Shoujo", "Romantik"], "ongoing", 74, 4, 240],
-  ["Fruits Basket", "Natsuki Takaya", 1, ["Shoujo", "Romantik"], "completed", 72, 6, 220],
+function makeIsbn(idx: number): string {
+  const base = `978605${String(100000 + idx).slice(-6)}`;
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(base[i]) * (i % 2 ? 3 : 1);
+  return base + String((10 - (sum % 10)) % 10);
+}
+
+// [başlık, yazar, yayınevi no, türler, durum, popülerlik, cilt, etiket fiyatı TL, jpDurum, jpCilt, animeNotu, animeDevamCilt]
+const SERIES: [string, string, number, string[], "ongoing" | "completed", number, number, number, "ongoing" | "completed", number, string | null, number | null][] = [
+  ["Berserk", "Kentaro Miura", 5, ["Seinen", "Fantastik"], "ongoing", 99, 8, 320, "ongoing", 42, "1997 animesi Altın Çağ arkını işler; 4. ciltten itibaren kesintisiz devam edebilirsin.", 4],
+  ["One Piece", "Eiichiro Oda", 0, ["Shonen", "Fantastik"], "ongoing", 100, 12, 185, "ongoing", 110, "East Blue arkı (1–61. bölüm) 12. ciltte biter; 11. ciltten itibaren Grand Line başlar.", 11],
+  ["Jujutsu Kaisen", "Gege Akutami", 0, ["Shonen", "Korku"], "completed", 95, 8, 190, "completed", 30, "1. Sezon 8. cilt ortasında (63. bölüm) biter; 8. ciltten devam edebilirsin.", 8],
+  ["Chainsaw Man", "Tatsuki Fujimoto", 0, ["Shonen", "Korku"], "ongoing", 93, 7, 195, "ongoing", 19, "1. Sezon 38. bölümde biter; devamı 5. ciltten başlar.", 5],
+  ["Death Note", "Tsugumi Ohba", 2, ["Shonen", "Gizem"], "completed", 90, 6, 210, "completed", 12, "Animesi tüm 12 cildi kapsar; L arkının sonu 6. ciltte.", 6],
+  ["Vinland Saga", "Makoto Yukimura", 3, ["Seinen"], "completed", 88, 6, 260, "ongoing", 28, "1. Sezon 4. ciltte biter; Tarla arkı 5. ciltten başlar.", 5],
+  ["Monster", "Naoki Urasawa", 5, ["Seinen", "Gizem"], "completed", 84, 5, 340, "completed", 18, "Animesi mangaya birebir sadıktır.", null],
+  ["Uzumaki", "Junji Ito", 4, ["Korku", "Seinen"], "completed", 86, 3, 280, "completed", 3, null, null],
+  ["Haikyu!!", "Haruichi Furudate", 1, ["Shonen", "Spor"], "completed", 80, 7, 180, "completed", 45, "1. Sezon 8. cilt civarında biter; 5. ciltten itibaren turnuva hızlanır.", 5],
+  ["Re:Zero", "Tappei Nagatsuki", 6, ["Isekai", "Fantastik"], "ongoing", 76, 5, 200, "ongoing", 25, "1. Sezon 1. ark 2. ciltte biter; 3. ciltten devam edebilirsin.", 3],
+  ["Nana", "Ai Yazawa", 4, ["Shoujo", "Romantik"], "ongoing", 74, 4, 240, "ongoing", 21, null, null],
+  ["Fruits Basket", "Natsuki Takaya", 1, ["Shoujo", "Romantik"], "completed", 72, 6, 220, "completed", 23, null, null],
 ];
 
 async function main() {
@@ -71,41 +78,58 @@ async function main() {
     }))).returning();
 
     const history: (typeof s.priceHistory.$inferInsert)[] = [];
-    for (const [title, author, pub, gs, status, popularity, count, label] of SERIES) {
-      const [se] = await db.insert(s.series).values({ title, author, slug: slugify(title), publisherId: pubs[pub].id, status, popularity }).returning();
+    let isbnSeq = 1;
+    for (const [si, [title, author, pub, gs, status, popularity, count, label, jpStatus, jpVolumes, animeNote, animeResumeVolume]] of SERIES.entries()) {
+      const [se] = await db.insert(s.series).values({
+        title, author, slug: slugify(title), publisherId: pubs[pub].id, status, popularity,
+        jpStatus, jpVolumes, animeNote, animeResumeVolume,
+      }).returning();
       await db.insert(s.seriesGenres).values(gs.map((g) => ({ seriesId: se.id, genreId: gens.find((x) => x.name === g)!.id })));
-      const newest = int(3, 60);
-      const vols = await db.insert(s.volumes).values(Array.from({ length: count }, (_, i) => ({
-        seriesId: se.id, number: i + 1, slug: `${slugify(title)}-cilt-${i + 1}`,
-        releaseDate: new Date(now - (newest + (count - 1 - i) * 75) * DAY).toISOString().slice(0, 10),
-        searchText: fold(`${title} ${i + 1} ${author} ${PUBLISHERS[pub]}`),
-      }))).returning();
+      const newest = int(3, 45);
+      const vols = await db.insert(s.volumes).values(Array.from({ length: count }, (_, i) => {
+        // İlk birkaç devam eden serinin son cildi ön sipariş / yakında çıksın (takvim testi).
+        const upcoming = si < 3 && i === count - 1;
+        const releaseAt = upcoming ? now + (6 + si * 7) * DAY : now - (newest + (count - 1 - i) * 55) * DAY;
+        const isbn = makeIsbn(isbnSeq++);
+        return {
+          seriesId: se.id, number: i + 1, slug: `${slugify(title)}-cilt-${i + 1}`, isbn,
+          releaseDate: new Date(releaseAt).toISOString().slice(0, 10),
+          searchText: fold(`${title} ${i + 1} ${author} ${PUBLISHERS[pub]} ${isbn}`),
+        };
+      })).returning();
 
-      for (const v of vols) {
+      for (const [vi, v] of vols.entries()) {
         const dropToday = rnd() < 0.18;
-        const soldOut = rnd() < 0.04;
+        const oop = (si === 0 && vi === 2) || (si === 4 && vi === 3); // 30+ gündür tüm mağazalarda stoksuz (OOP)
+        const restocked = (si === 1 && vi === 3) || (si === 3 && vi === 2); // Uzun süre stoksuz kalıp yeni stoka dönen cilt
+        const soldOut = oop || (!restocked && rnd() < 0.04);
         const chosen = sts.map((st) => ({ st, k: rnd() })).sort((a, b) => a.k - b.k).slice(0, int(3, 7)).map((x) => x.st);
         for (const [i, st] of chosen.entries()) {
           let price = Math.round(label * (0.68 + rnd() * 0.24)) * 100 - 10;
-          const points: { price: number; at: number }[] = [];
+          const points: { price: number; at: number; inStock?: boolean }[] = [];
           for (let d = 92; d > 2; d -= int(8, 20)) {
-            points.push({ price, at: now - d * DAY });
+            points.push({ price, at: now - d * DAY, inStock: oop && d < 45 ? false : restocked && d < 40 && d > 5 ? false : true });
             price = Math.max(label * 58, Math.min(label * 100, Math.round((price * (0.93 + rnd() * 0.14)) / 100) * 100 - 10));
           }
-          if (dropToday && i === 0) {
+          if (oop) {
+            points.push({ price, at: now - 42 * DAY, inStock: false });
+          } else if (restocked && i === 0) {
+            points.push({ price, at: now - 35 * DAY, inStock: false });
+            points.push({ price, at: now - 6 * 3_600_000, inStock: true });
+          } else if (dropToday && i === 0) {
             const others = Math.min(price, label * 70);
-            points.push({ price: others, at: now - 2 * DAY });
+            points.push({ price: others, at: now - 2 * DAY, inStock: true });
             price = Math.round((others * (0.72 + rnd() * 0.14)) / 100) * 100 - 10;
-            points.push({ price, at: now - int(1, 8) * 3_600_000 });
+            points.push({ price, at: now - int(1, 8) * 3_600_000, inStock: true });
           } else price = points.at(-1)!.price;
-          const inStock = !soldOut && rnd() > 0.1;
+          const inStock = oop ? false : restocked ? i === 0 : !soldOut && rnd() > 0.1;
           const [l] = await db.insert(s.listings).values({
             storeId: st.id, volumeId: v.id, externalId: `ornek-${v.id}`, url: st.homepage,
             rawTitle: `${title} ${v.number}. Cilt`, rawPublisher: PUBLISHERS[pub], rawCategory: "Manga",
-            price, listPrice: label * 100, inStock, matchStatus: "auto", matchScore: 1,
+            isbn: v.isbn, price, listPrice: label * 100, inStock, matchStatus: "auto", matchScore: 1,
           }).returning({ id: s.listings.id });
           points.forEach((p, j) => history.push({
-            listingId: l.id, price: p.price, inStock: j === points.length - 1 ? inStock : true, recordedAt: new Date(p.at),
+            listingId: l.id, price: p.price, inStock: p.inStock ?? (j === points.length - 1 ? inStock : true), recordedAt: new Date(p.at),
           }));
         }
       }

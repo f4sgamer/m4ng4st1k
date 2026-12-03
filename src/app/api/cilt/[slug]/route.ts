@@ -1,3 +1,4 @@
+import { allow, clientIp } from "@/lib/auth";
 import { getVolume } from "@/db/queries";
 import { checkAlerts } from "@/lib/alerts";
 import { refreshVolume } from "@/ingest/live";
@@ -13,6 +14,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 
 /** Bayat fiyatları mağazalardan tazeler, sonra güncel hali döner. */
 export async function POST(_req: Request, { params }: Ctx) {
+  const ip = await clientIp();
+  if (!allow(`live:${ip}`, 30, 5)) return json({ updated: 0, detail: null }, 429);
   const slug = (await params).slug;
   const v = await getVolume(slug);
   if (!v) return json(null, 404);

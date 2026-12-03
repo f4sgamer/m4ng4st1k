@@ -95,8 +95,47 @@ export async function saveSeries(_: Result, f: FormData): Promise<Result> {
   await requireAdmin();
   const id = num(f, "id"), text = str(f, "ozet").slice(0, 400);
   const st = str(f, "durum");
+  const jpSt = str(f, "jp_durum");
+  const jpVolRaw = str(f, "jp_cilt"), animeVolRaw = str(f, "anime_cilt");
+  const jpVolumes = jpVolRaw ? num(f, "jp_cilt") : null;
+  const animeResumeVolume = animeVolRaw ? num(f, "anime_cilt") : null;
+  const animeNote = str(f, "anime_not").slice(0, 240) || null;
   if (!id || !["ongoing", "completed", "hiatus"].includes(st)) return { error: "Geçersiz seçim." };
-  await (await getDb()).update(s.series).set({ description: text || null, shelf: str(f, "raf").slice(0, 40) || "Diğer", status: st as "ongoing", editedByAdmin: true }).where(inArray(s.series.id, [id]));
+  if (jpSt && !["ongoing", "completed", "hiatus"].includes(jpSt)) return { error: "Japonya durumu geçersiz." };
+  if (jpVolRaw && (!jpVolumes || jpVolumes > 500)) return { error: "Japonya cilt sayısı geçersiz." };
+  if (animeVolRaw && (!animeResumeVolume || animeResumeVolume > 500)) return { error: "Anime devam cildi geçersiz." };
+  await (await getDb()).update(s.series).set({
+    description: text || null,
+    shelf: str(f, "raf").slice(0, 40) || "Diğer",
+    status: st as "ongoing",
+    jpStatus: (jpSt || null) as "ongoing" | null,
+    jpVolumes,
+    animeNote,
+    animeResumeVolume,
+    editedByAdmin: true,
+  }).where(inArray(s.series.id, [id]));
   revalidatePath("/", "layout");
   return { ok: "Kaydedildi." };
+}
+
+export async function addSponsored(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const storeId = num(f, "magaza"), placement = str(f, "alan") || "all";
+  const startStr = str(f, "basla"), endStr = str(f, "bitis");
+  if (!storeId || !["home", "volume", "all"].includes(placement)) return { error: "Geçersiz mağaza veya alan." };
+  const startsAt = startStr ? new Date(`${startStr}T00:00:00+03:00`) : new Date();
+  const endsAt = endStr ? new Date(`${endStr}T23:59:59+03:00`) : new Date(Date.now() + 30 * 86_400_000);
+  if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime()) || endsAt <= startsAt) return { error: "Tarih aralığı geçersiz." };
+  await (await getDb()).insert(s.sponsoredSlots).values({ storeId, placement, startsAt, endsAt, active: true });
+  revalidatePath("/", "layout");
+  return { ok: "Sponsorlu alan eklendi." };
+}
+
+export async function deleteSponsored(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "id");
+  if (!id) return { error: "Geçersiz kayıt." };
+  await (await getDb()).delete(s.sponsoredSlots).where(eq(s.sponsoredSlots.id, id));
+  revalidatePath("/", "layout");
+  return { ok: "Kaldırıldı." };
 }

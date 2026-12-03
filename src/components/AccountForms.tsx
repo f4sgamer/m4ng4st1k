@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useActionState } from "react";
-import { askReset, changePassword, deleteAccount, doReset, login, register, resendVerify, verifyEmail, type FormState } from "@/app/hesap-islemleri";
+import { askReset, changePassword, deleteAccount, doReset, login, register, resendVerify, updateProfile, verifyEmail, type FormState } from "@/app/hesap-islemleri";
 
 type Action = (s: FormState, f: FormData) => Promise<FormState>;
 
@@ -56,6 +56,23 @@ export const PasswordForm = () => (
   <Form action={changePassword} submit="Parolayı değiştir">{() => <>
     <Field label="Şu anki parola" name="parola" type="password" autoComplete="current-password" maxLength={200} />
     <Field label="Yeni parola" name="yeni" type="password" autoComplete="new-password" minLength={10} maxLength={200} hint={NEW} />
+  </>}</Form>
+);
+export const ProfileForm = ({ handle, shelfPublic, wishlistDigest }: { handle: string | null; shelfPublic: boolean; wishlistDigest: boolean }) => (
+  <Form action={updateProfile} submit="Profili kaydet">{() => <>
+    <label className="block">
+      <span className="mb-1 block text-sm">Kullanıcı adı (/raf/kullanici-adi)</span>
+      <input name="handle" defaultValue={handle ?? ""} maxLength={24} placeholder="ornek_koleksiyoncu" pattern="[a-z0-9_-]{3,24}" className="w-full border border-line bg-card px-3 py-2.5 text-base" />
+      <span className="mt-1 block text-xs text-muted">3–24 karakter; küçük harf, rakam, tire veya alt çizgi.</span>
+    </label>
+    <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+      <input type="checkbox" name="acik" value="1" defaultChecked={shelfPublic} className="size-4 accent-(--c-accent)" />
+      <span>Kitaplığımı herkese açık paylaşılabilir yap</span>
+    </label>
+    <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+      <input type="checkbox" name="ozet" value="1" defaultChecked={wishlistDigest} className="size-4 accent-(--c-accent)" />
+      <span>İstek listemdeki ciltler tarihi dip gördüğünde e-posta bildirimi al</span>
+    </label>
   </>}</Form>
 );
 export const DeleteForm = () => (
