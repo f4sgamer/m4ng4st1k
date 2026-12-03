@@ -6,17 +6,11 @@ import { SITE_URL } from "@/lib/config";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Manga Haberleri — Yeni Baskılar, Duyurular ve Gündem",
+  title: "Türkçe Manga Haberleri — Yeni Baskılar, Duyurular ve Gündem",
   description:
-    "Türkiye ve dünyadan en güncel manga haberleri, yeni baskı duyuruları, anime uyarlamaları ve seri güncellemeleri otomatik olarak Mangastik'te.",
+    "Türkçe kaynaklardan en güncel manga haberleri, yeni baskı duyuruları, anime uyarlamaları ve seri güncellemeleri otomatik olarak Mangastik'te.",
   alternates: { canonical: "/haberler" },
 };
-
-const LANGS = [
-  ["", "Tüm haberler"],
-  ["tr", "Türkçe kaynaklar"],
-  ["en", "Global (İngilizce)"],
-] as const;
 
 const fmtDate = (iso: string) =>
   new Intl.DateTimeFormat("tr-TR", {
@@ -26,25 +20,16 @@ const fmtDate = (iso: string) =>
     timeZone: "Europe/Istanbul",
   }).format(new Date(iso));
 
-type Props = { searchParams: Promise<{ dil?: string; sayfa?: string }> };
+type Props = { searchParams: Promise<{ sayfa?: string }> };
 
 export default async function NewsPage({ searchParams }: Props) {
   const sp = await searchParams;
-  const lang = sp.dil === "tr" || sp.dil === "en" ? sp.dil : "";
   const page = Math.max(1, Number(sp.sayfa) || 1);
   const limit = 18;
-  const { items, total } = await listNews({ lang: lang || undefined, page, limit });
+  const { items, total } = await listNews({ page, limit });
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
-  const href = (overrides: { dil?: string; sayfa?: string }) => {
-    const p = new URLSearchParams();
-    const d = overrides.dil !== undefined ? overrides.dil : lang;
-    const s = overrides.sayfa ?? "";
-    if (d) p.set("dil", d);
-    if (s) p.set("sayfa", s);
-    const qs = p.toString();
-    return qs ? `/haberler?${qs}` : "/haberler";
-  };
+  const href = (sayfa: number) => (sayfa > 1 ? `/haberler?sayfa=${sayfa}` : "/haberler");
 
   const breadcrumb = {
     "@context": "https://schema.org",
@@ -60,26 +45,15 @@ export default async function NewsPage({ searchParams }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb).replace(/</g, "\\u003c") }} />
 
       <section className="glass-strong p-5 sm:p-7">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="page-title">Manga Haberleri</h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-muted">
-              Yeni Türkçe lisanslar, seri finalleri, anime uyarlamaları ve mangaka duyuruları güvenilir kaynaklardan otomatik toplanır.
-            </p>
-          </div>
-          <nav aria-label="Haber dili" className="flex flex-wrap gap-1.5">
-            {LANGS.map(([k, label]) => (
-              <Link key={k || "all"} href={href({ dil: k, sayfa: "" })} className={`tab ${lang === k ? "tab-on" : ""}`}>
-                {label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+        <h1 className="page-title">Türkçe Manga Haberleri</h1>
+        <p className="mt-1.5 max-w-2xl text-sm text-muted">
+          Yeni Türkçe baskılar, seri finalleri, anime uyarlamaları ve mangaka duyuruları güvenilir Türkçe kaynaklardan özetlenerek anlık derlenir.
+        </p>
       </section>
 
       {!items.length ? (
         <div className="glass p-10 text-center text-sm text-muted">
-          Bu filtrede henüz haber yok. Haber akışı düzenli aralıklarla otomatik güncellenir.
+          Henüz Türkçe haber kaydı yok. Haber akışı düzenli aralıklarla otomatik güncellenir.
         </div>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -110,21 +84,34 @@ export default async function NewsPage({ searchParams }: Props) {
                     </Link>
                   </h2>
 
+                  {n.highlight && (
+                    <p className="mt-2.5 rounded-xl border-l-2 border-accent2 bg-bg/55 px-3 py-2 text-xs leading-relaxed font-medium text-ink">
+                      {n.highlight}
+                    </p>
+                  )}
+
                   {n.summary && (
-                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted">{n.summary}</p>
+                    <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-muted">{n.summary}</p>
                   )}
 
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 text-xs">
                     {n.seriesSlug && n.seriesTitle ? (
-                      <Link href={`/seri/${n.seriesSlug}`} className="glass-pill px-2.5 py-0.5 font-semibold text-accent2">
+                      <Link href={`/seri/${n.seriesSlug}`} className="glass-btn rounded-full px-3 py-1 text-[11px] text-accent2">
                         {n.seriesTitle} fiyatları →
                       </Link>
                     ) : (
-                      <span className="text-muted">{n.language === "tr" ? "Türkçe" : "Global"}</span>
+                      <Link href={`/haberler/${n.slug}`} prefetch={false} className="font-semibold text-accent2 hover:underline">
+                        Özeti oku →
+                      </Link>
                     )}
-                    <Link href={`/haberler/${n.slug}`} prefetch={false} className="font-semibold hover:text-accent2">
-                      Devamı ›
-                    </Link>
+                    <a
+                      href={`/haber-git/${n.id}`}
+                      target="_blank"
+                      rel="sponsored nofollow noopener"
+                      className="glass-btn rounded-full px-3 py-1 text-[11px]"
+                    >
+                      Devamı ({n.source}) ↗
+                    </a>
                   </div>
                 </div>
               </article>
@@ -136,13 +123,13 @@ export default async function NewsPage({ searchParams }: Props) {
       {totalPages > 1 && (
         <nav aria-label="Sayfalar" className="flex items-center justify-center gap-3 pt-2 text-sm">
           {page > 1 && (
-            <Link href={href({ sayfa: String(page - 1) })} className="glass-pill px-4 py-1.5 font-semibold">
+            <Link href={href(page - 1)} className="glass-btn rounded-full px-4 py-1.5 text-xs">
               ‹ Önceki
             </Link>
           )}
           <span className="text-muted">Sayfa {page} / {totalPages}</span>
           {page < totalPages && (
-            <Link href={href({ sayfa: String(page + 1) })} className="glass-pill px-4 py-1.5 font-semibold">
+            <Link href={href(page + 1)} className="glass-btn rounded-full px-4 py-1.5 text-xs">
               Sonraki ›
             </Link>
           )}

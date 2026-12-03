@@ -107,7 +107,8 @@ async function saveListings(storeId: number, items: RawItem[], complete: boolean
     const o = old.get(i.externalId);
     const set = {
       url: i.url, rawTitle: i.title, rawPublisher: i.publisher, rawAuthor: i.author, rawCategory: i.category, rawReleaseDate: i.releaseDate,
-      coverUrl: i.coverUrl, price: i.price, listPrice: i.listPrice && i.listPrice >= i.price ? i.listPrice : null, inStock: i.inStock, lastSeenAt: now,
+      coverUrl: i.coverUrl, price: i.price, listPrice: i.listPrice && i.listPrice >= i.price ? i.listPrice : null,
+      inStock: i.inStock, isPreorder: Boolean(i.isPreorder), lastSeenAt: now,
     };
     await db.transaction(async (tx) => {
       const [l] = o
@@ -128,6 +129,12 @@ async function saveListings(storeId: number, items: RawItem[], complete: boolean
       await db.insert(s.priceHistory).values(gone.map((x) => ({ listingId: x.id, price: x.price, inStock: false, recordedAt: now })));
     }
   }
+  // Ciltlerin ön sipariş bayrağını güncel ilanlara ve gelecekteki çıkış tarihlerine göre eşitle.
+  await db.execute(sql`
+    UPDATE volumes v SET is_preorder = (
+      (v.release_date IS NOT NULL AND v.release_date > current_date)
+      OR EXISTS (SELECT 1 FROM listings l WHERE l.volume_id = v.id AND l.is_preorder)
+    )`);
   return changed;
 }
 

@@ -21,6 +21,7 @@ export async function applyGenres() {
     const hit = lines.find((l) => keys.some((k) => k.startsWith(l.key)));
     if (!hit) continue;
     await db.insert(s.seriesGenres).values(hit.genres.map((g) => ({ seriesId: se.id, genreId: ids.get(g)! }))).onConflictDoNothing();
-    if (hit.done) await db.update(s.series).set({ status: "completed" }).where(and(eq(s.series.id, se.id), eq(s.series.status, "ongoing")));
+    if (hit.done) await db.update(s.series).set({ jpStatus: "completed" }).where(and(eq(s.series.id, se.id), sql`${s.series.jpStatus} IS NULL`));
   }
 }
+

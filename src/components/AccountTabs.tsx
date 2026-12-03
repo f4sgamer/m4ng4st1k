@@ -1,14 +1,16 @@
 import Link from "next/link";
+import { SHOW_SECONDHAND } from "@/lib/config";
 
 const TABS = [
   ["/kitapligim", "Kitaplığım"],
-  ["/ikinci-el/panel", "İkinci El Panelim"],
-  ["/kitapligim/alarmlar", "Fiyat alarmlarım"],
-  ["/hesap", "Hesap"],
+  ["/kitapligim/alarmlar", "Alarmlarım"],
+  ["/kitapligim/takip", "Takip Ettiklerim"],
+  ...(SHOW_SECONDHAND ? ([["/ikinci-el/panel", "İkinci El Panelim"]] as const) : []),
+  ["/hesap", "Profil Ayarları"],
 ] as const;
 
 export const AccountTabs = ({ at }: { at: string }) => (
-  <nav aria-label="Hesap" className="mb-6 flex flex-wrap gap-1.5">
+  <nav aria-label="Hesabım" className="mb-6 flex flex-wrap gap-1.5">
     {TABS.map(([h, t]) => (
       <Link key={h} href={h} aria-current={h === at ? "page" : undefined} className={`tab ${h === at ? "tab-on" : ""}`}>
         {t}
@@ -16,3 +18,4 @@ export const AccountTabs = ({ at }: { at: string }) => (
     ))}
   </nav>
 );
+

@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import { clean, cover, parsePrice, type PageResult, type RawItem, type StoreAdapter } from "./adapters";
+import { clean, cover, detectPreorder, parsePrice, type PageResult, type RawItem, type StoreAdapter } from "./adapters";
 import { publisherKey } from "./parse";
 
 /**
@@ -18,7 +18,8 @@ function item(origin: string, d: Draft): RawItem | null {
   return {
     externalId: d.externalId, url: url.href, title: d.title, price: d.price, author: d.author ?? null, publisher: d.publisher ?? null,
     category: CATEGORY, language: d.language ?? null, listPrice: d.listPrice ?? null, inStock: d.inStock ?? true,
-    coverUrl: d.coverUrl ?? null, releaseDate: null, isbn: d.isbn ?? null,
+    isPreorder: d.isPreorder ?? detectPreorder(d.title, d.releaseDate ?? null),
+    coverUrl: d.coverUrl ?? null, releaseDate: d.releaseDate ?? null, isbn: d.isbn ?? null,
   };
 }
 /** Adın sonuna eklenen yayınevini atar: "Horimiya 12 Akıl Çelen Kitaplar" */
@@ -50,6 +51,7 @@ export const idefix: StoreAdapter = {
       return item(ID, {
         externalId: String(v.id), href: v.handleUrl, title: clean(name.replace(/\[[^\]]*\]/g, " ")), price: Math.round(v.price * 100) || null,
         publisher: clean(brandName), author: clean(v.authorName ?? ""), inStock: v.stock > 0 && v.isSalable !== false,
+        isPreorder: detectPreorder(v.originalName, null),
         language: v.properties?.find((p) => p.text === "Basım Dili")?.valueText ?? null,
       });
     }));
@@ -72,6 +74,7 @@ function tsoft(key: string, name: string, origin: string, path: string, cdn: str
           externalId: a.attr("href"), href: a.attr("href"), title: clean(a.text()), price: parsePrice(c.find(".product-price").first().text()),
           listPrice: parsePrice(c.find(".product-price-not-discounted").first().text()), publisher: clean(c.find(".brand-title").first().text()),
           author: clean(c.find(".model-info, .model-title").first().text()), inStock: c.find(".add-to-cart-btn").length > 0,
+          isPreorder: detectPreorder(c.text(), null),
           coverUrl: cover(c.find("img[data-src]").attr("data-src"), cdn),
         });
       }).get());
@@ -99,6 +102,7 @@ export const gerekliSeyler: StoreAdapter = {
         externalId: a.attr("href"), href: a.attr("href"), title: clean(a.text()), publisher: clean(c.find(".showcase-brand").text()),
         price: parsePrice(c.find(".showcase-price-new").text()), listPrice: parsePrice(c.find(".showcase-price-old").text()),
         inStock: c.find('[data-selector="add-to-cart"]').length > 0,
+        isPreorder: detectPreorder(c.text(), null),
         coverUrl: cover(c.find(".showcase-image img").attr("src")?.replace(/^\/\//, "https://"), "www.gerekliseyler.com.tr"),
       });
     }).get());

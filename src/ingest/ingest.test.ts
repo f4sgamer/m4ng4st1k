@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { dr, kitapyurdu, parsePrice, type RawItem } from "./adapters";
+import { detectPreorder, dr, kitapyurdu, parsePrice, type RawItem } from "./adapters";
 import { parseRobots, robotsAllows } from "./http";
 import { Matcher } from "./match";
-import { isbn13, mangaFilter, parseTitle, publisherKey } from "./parse";
+import { isbn13, mangaFilter, parseTitle, publisherKey, seriesKey } from "./parse";
 
 describe("başlık", () => {
   it.each([
@@ -23,6 +23,9 @@ describe("başlık", () => {
     ["Dragon Ball 25-26", "Dragon Ball", 25],
     ["Old Boy 7.ve 8.Cilt", "Old Boy", 7],
     ["K - On! Cilt 3 - 4", "K - On!", 3],
+    ["Another 1. ve 2. Dönem", "Another", 1],
+    ["Another 3.&4. Dönem", "Another", 3],
+    ["Zombie Makeout Club İkinci Kitap - Ölüm Kafası", "Zombie Makeout Club", 2],
     ["Yamada - Kun İle Aşk Hikayem Seviye 999 Cilt 2", "Yamada - Kun İle Aşk Hikayem Seviye 999", 2],
     ["Zom 100 Cilt 10 / Ölülerin Yapılacaklar Listesi", "Zom 100", 10],
     ["Yeni Geçit Cilt – 1", "Yeni Geçit", 1],
@@ -31,7 +34,22 @@ describe("başlık", () => {
     ["Cyberpunk 2077: Tesadüfe Yer Yok", "Cyberpunk 2077: Tesadüfe Yer Yok", null],
     ["Soichi - Bez Ciltli", "Soichi - Bez Ciltli", null],
   ])("%s", (t, series, number) => expect(parseTitle(t)).toMatchObject({ series, number }));
-  it("ikili cilt etiketi", () => expect(parseTitle("Dragon Ball 3- 4").label).toBe("3-4"));
+  it("ikili cilt ve dönem etiketi", () => {
+    expect(parseTitle("Dragon Ball 3- 4").label).toBe("3-4");
+    expect(parseTitle("Another 1. ve 2. Dönem").label).toBe("1-2");
+    expect(parseTitle("Another 3.&4. Dönem").label).toBe("3-4");
+  });
+  it("yazım hatası normalizasyonu", () => {
+    expect(seriesKey("Seninle İçtiğim Sgara")).toBe(seriesKey("Seninle İçtiğim Sigara"));
+    expect(seriesKey("Büyücü Kız Madoka Magica - Hayeletlerin Ayaklanışı")).toBe(
+      seriesKey("Büyücü Kız Madoka Magica - Hayaletlerin Ayaklanışı"),
+    );
+  });
+  it("ön sipariş tespiti", () => {
+    expect(detectPreorder("Ön Sipariş - Berserk 21", null)).toBe(true);
+    expect(detectPreorder("Normal ürün", "2099-05-01")).toBe(true);
+    expect(detectPreorder("Normal ürün", "2024-01-01")).toBe(false);
+  });
   it("takma adlar", () => expect(parseTitle("Ölüm Defteri / Death Note 1").aliases).toEqual(["Ölüm Defteri", "Death Note"]));
 });
 

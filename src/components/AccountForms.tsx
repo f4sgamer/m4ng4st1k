@@ -71,7 +71,7 @@ export const ProfileForm = ({ handle, shelfPublic, wishlistDigest }: { handle: s
     </label>
     <label className="flex cursor-pointer items-center gap-2.5 text-sm">
       <input type="checkbox" name="ozet" value="1" defaultChecked={wishlistDigest} className="size-4 accent-(--c-accent)" />
-      <span>İstek listemdeki ciltler tarihi dip gördüğünde e-posta bildirimi al</span>
+      <span>İstek listemdeki ciltlerde gerçek indirim olduğunda e-posta bildirimi al</span>
     </label>
   </>}</Form>
 );

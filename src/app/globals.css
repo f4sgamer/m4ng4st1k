@@ -89,16 +89,89 @@
   border-radius: 1.5rem;
 }
 .glass-pill {
-  background: var(--glass-bg);
+  background: rgba(255, 253, 250, 0.58);
   backdrop-filter: blur(16px) saturate(165%);
   -webkit-backdrop-filter: blur(16px) saturate(165%);
-  border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(28, 24, 20, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   border-radius: 9999px;
-  transition: transform .16s ease, border-color .16s ease, background-color .16s ease;
+  transition: transform .16s ease, border-color .16s ease, background-color .16s ease, color .16s ease, box-shadow .16s ease;
 }
-:root[data-theme="dark"] .glass-pill { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
-.glass-pill:hover { border-color: var(--c-accent2); transform: translateY(-1px); }
+:root[data-theme="dark"] .glass-pill {
+  background: rgba(34, 30, 27, 0.56);
+  border-color: rgba(255, 248, 238, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.glass-pill:hover {
+  background: rgba(28, 24, 20, 0.11);
+  border-color: rgba(28, 24, 20, 0.28);
+  transform: translateY(-1px);
+}
+:root[data-theme="dark"] .glass-pill:hover {
+  background: rgba(255, 248, 238, 0.13);
+  border-color: rgba(229, 169, 82, 0.48);
+}
+
+/* Etkileşimli cam butonlar: dış kutulu, hafif saydam, üzerine gelince koyulaşır */
+.glass-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  background: rgba(255, 253, 250, 0.54);
+  color: var(--c-text);
+  backdrop-filter: blur(14px) saturate(165%);
+  -webkit-backdrop-filter: blur(14px) saturate(165%);
+  border: 1px solid rgba(28, 24, 20, 0.17);
+  box-shadow: 0 2px 10px rgba(24, 18, 12, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  border-radius: 0.9rem;
+  padding: .5rem .9rem;
+  font-size: .84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .14s ease, box-shadow .16s ease;
+}
+:root[data-theme="dark"] .glass-btn {
+  background: rgba(34, 30, 27, 0.54);
+  border-color: rgba(255, 248, 238, 0.17);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.glass-btn:hover:not(:disabled) {
+  background: rgba(28, 24, 20, 0.13);
+  border-color: rgba(28, 24, 20, 0.34);
+  box-shadow: 0 4px 14px rgba(24, 18, 12, 0.09);
+}
+:root[data-theme="dark"] .glass-btn:hover:not(:disabled) {
+  background: rgba(14, 12, 10, 0.78);
+  border-color: rgba(229, 169, 82, 0.55);
+}
+.glass-btn:active:not(:disabled) { transform: scale(.985); }
+.glass-btn:disabled { opacity: .45; cursor: not-allowed; }
+.glass-btn-active {
+  background: rgba(21, 128, 61, 0.14);
+  border-color: rgba(21, 128, 61, 0.42);
+  color: #14532d;
+}
+:root[data-theme="dark"] .glass-btn-active {
+  background: rgba(74, 222, 128, 0.15);
+  border-color: rgba(74, 222, 128, 0.44);
+  color: #86efac;
+}
+.glass-btn-active:hover:not(:disabled) {
+  background: rgba(21, 128, 61, 0.24);
+  border-color: rgba(21, 128, 61, 0.62);
+}
+.glass-btn-danger {
+  background: rgba(185, 28, 28, 0.10);
+  border-color: rgba(185, 28, 28, 0.32);
+  color: #991b1b;
+}
+:root[data-theme="dark"] .glass-btn-danger {
+  background: rgba(248, 113, 113, 0.13);
+  border-color: rgba(248, 113, 113, 0.38);
+  color: #fca5a5;
+}
+.glass-btn-danger:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.20);
+  border-color: rgba(185, 28, 28, 0.52);
+}
 
 .glass-card {
   background: var(--glass-bg);
@@ -120,14 +193,62 @@
 
 .btn-primary {
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
-  background: var(--c-accent); color: var(--c-on-accent);
+  background: rgba(28, 25, 23, 0.88); color: var(--c-on-accent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(28, 25, 23, 0.2);
   border-radius: 9999px; font-weight: 600;
   padding: .62rem 1.25rem; cursor: pointer;
-  transition: opacity .15s ease, transform .15s ease;
+  transition: background-color .16s ease, transform .15s ease, box-shadow .16s ease;
 }
-.btn-primary:hover { opacity: .9; }
+:root[data-theme="dark"] .btn-primary {
+  background: rgba(229, 169, 82, 0.9);
+  border-color: rgba(229, 169, 82, 0.35);
+}
+.btn-primary:hover { background: #0c0a09; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16); }
+:root[data-theme="dark"] .btn-primary:hover { background: #d49438; }
 .btn-primary:active { transform: scale(.985); }
+
+/* En ucuz mağaza parıltısı */
+@keyframes bestGlow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(21, 128, 61, 0.36), 0 6px 22px rgba(21, 128, 61, 0.14); }
+  50% { box-shadow: 0 0 0 1.5px rgba(21, 128, 61, 0.62), 0 8px 28px rgba(21, 128, 61, 0.24); }
+}
+.store-best-glow {
+  background: linear-gradient(100deg, rgba(21, 128, 61, 0.11), rgba(245, 158, 11, 0.08), rgba(255, 253, 250, 0.72));
+  border: 1px solid rgba(21, 128, 61, 0.42) !important;
+  border-radius: 0.95rem;
+  animation: bestGlow 3.2s ease-in-out infinite;
+}
+:root[data-theme="dark"] .store-best-glow {
+  background: linear-gradient(100deg, rgba(74, 222, 128, 0.13), rgba(229, 169, 82, 0.10), rgba(30, 27, 24, 0.76));
+  border-color: rgba(74, 222, 128, 0.45) !important;
+}
+
+/* Mobil alt bar ortadaki parlayan özel menü butonu */
+@keyframes fabPulse {
+  0%, 100% { box-shadow: 0 6px 22px rgba(138, 90, 50, 0.38), 0 0 0 0 rgba(229, 169, 82, 0.32); }
+  50% { box-shadow: 0 8px 28px rgba(138, 90, 50, 0.56), 0 0 0 7px rgba(229, 169, 82, 0); }
+}
+.mob-fab-glow {
+  background: linear-gradient(135deg, #29221d 0%, #8a5a32 100%);
+  color: #fffdfa;
+  border: 1.5px solid rgba(255, 244, 224, 0.55);
+  animation: fabPulse 2.8s ease-in-out infinite;
+}
+:root[data-theme="dark"] .mob-fab-glow {
+  background: linear-gradient(135deg, #e5a952 0%, #c07a2c 100%);
+  color: #181410;
+  border-color: rgba(255, 250, 238, 0.65);
+}
+
+/* Otomatik kayan manga şeridi (gizli scrollbar) */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 .cover { container-type: inline-size; }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+

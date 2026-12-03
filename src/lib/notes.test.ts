@@ -80,11 +80,25 @@ describe("Kişisel kitap not defteri doğrulaması", () => {
     if (txt.type === "text") {
       assert.equal(txt.x, 92);
       assert.equal(txt.y, 0);
-      assert.equal(txt.w, 94);
+      assert.equal(txt.w, 96);
       assert.equal(txt.font, "sans");
-      assert.equal(txt.fontSize, 44);
+      assert.equal(txt.fontSize, 64);
       assert.equal(txt.color, "#1C1917");
     }
+  });
+
+  it("360 derece serbest döndürmeyi korur ve sınır dışını kırpar", () => {
+    const clean = sanitizeBookNote({
+      paperTone: "cream",
+      rating: null,
+      items: [
+        { id: "r1", type: "sticker", x: 20, y: 20, w: 16, stickerId: "star", rotation: 270 },
+        { id: "r2", type: "sticker", x: 30, y: 30, w: 16, stickerId: "moon", rotation: 720 },
+      ],
+    });
+    assert.ok(clean);
+    assert.equal(clean.items[0].rotation, 270);
+    assert.equal(clean.items[1].rotation, 360);
   });
 
   it("35 öğe üstü notları reddeder", () => {
@@ -99,3 +113,4 @@ describe("Kişisel kitap not defteri doğrulaması", () => {
     assert.equal(sanitizeBookNote({ paperTone: "cream", rating: null, items: tooMany }), null);
   });
 });
+

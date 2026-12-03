@@ -34,7 +34,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ code: s
     volume: {
       id: v.id, slug: v.slug, seriesTitle: v.seriesTitle, seriesSlug: v.seriesSlug,
       number: v.number, label: v.label, publisher: v.publisher, coverUrl: v.coverUrl,
-      price: v.price, store: v.store, isAllTimeLow: v.isAllTimeLow, oop: v.oop,
+      price: v.price, store: v.store, isAllTimeLow: v.isAllTimeLow, realDropPct: v.realDropPct, oop: v.oop,
     },
     offers: offers.slice(0, 6).map((o) => ({ id: o.id, store: o.store, price: o.price, shipping: o.shipping, inStock: o.inStock })),
     status,

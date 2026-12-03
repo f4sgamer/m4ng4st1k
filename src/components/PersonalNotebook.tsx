@@ -176,16 +176,22 @@ export function PersonalNotebook({
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const itemRefs = useRef(new Map<string, HTMLDivElement>());
   const dragRef = useRef<{
     id: string;
-    mode: "move" | "resize";
+    mode: "move" | "resize" | "rotate";
     startX: number;
     startY: number;
     origX: number;
     origY: number;
     origW: number;
+    origFontSize?: number;
     rectW: number;
     rectH: number;
+    centerX: number;
+    centerY: number;
+    startAngle: number;
+    origRot: number;
   } | null>(null);
 
   useEffect(() => {
@@ -231,6 +237,54 @@ export function PersonalNotebook({
   const removeItem = useCallback((id: string) => {
     setItems((prev) => prev.filter((it) => it.id !== id));
     setSelectedId((cur) => (cur === id ? null : cur));
+    setDirty(true);
+  }, []);
+
+  const bringLayer = useCallback((id: string, dir: "front" | "back") => {
+    setItems((prev) => {
+      const idx = prev.findIndex((x) => x.id === id);
+      if (idx < 0) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(idx, 1);
+      if (dir === "front") copy.push(item);
+      else copy.unshift(item);
+      return copy;
+    });
+    setDirty(true);
+  }, []);
+
+  const duplicateItem = useCallback((id: string) => {
+    setItems((prev) => {
+      if (prev.length >= 35) return prev;
+      const src = prev.find((x) => x.id === id);
+      if (!src) return prev;
+      const nextId = uid();
+      const cloned = {
+        ...src,
+        id: nextId,
+        x: Math.min(88, src.x + 4),
+        y: Math.min(88, src.y + 4),
+      } as NoteItem;
+      setSelectedId(nextId);
+      return [...prev, cloned];
+    });
+    setDirty(true);
+  }, []);
+
+  const scaleItem = useCallback((id: string, deltaPct: number) => {
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== id) return it;
+        const minW = it.type === "text" ? 12 : it.type === "sticker" ? 6 : 8;
+        const maxW = it.type === "text" ? 96 : it.type === "sticker" ? 55 : 80;
+        const w = Math.round(Math.min(maxW, Math.max(minW, it.w + deltaPct)) * 10) / 10;
+        if (it.type === "text") {
+          const fontSize = Math.min(64, Math.max(10, Math.round(it.fontSize + deltaPct * 0.45)));
+          return { ...it, w, fontSize };
+        }
+        return { ...it, w };
+      }),
+    );
     setDirty(true);
   }, []);
 
@@ -312,13 +366,19 @@ export function PersonalNotebook({
     setMsg(null);
   };
 
-  const startDrag = (e: React.PointerEvent, item: NoteItem, mode: "move" | "resize") => {
+  const startDrag = (e: React.PointerEvent, item: NoteItem, mode: "move" | "resize" | "rotate") => {
     if (readOnly) return;
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setSelectedId(item.id);
+
+    const elBox = itemRefs.current.get(item.id)?.getBoundingClientRect();
+    const centerX = elBox ? elBox.left + elBox.width / 2 : rect.left + ((item.x + item.w / 2) / 100) * rect.width;
+    const centerY = elBox ? elBox.top + elBox.height / 2 : rect.top + (item.y / 100) * rect.height + 28;
+    const startAngle = (Math.atan2(e.clientY - centerY, e.clientX - centerX) * 180) / Math.PI;
+
     dragRef.current = {
       id: item.id,
       mode,
@@ -327,8 +387,13 @@ export function PersonalNotebook({
       origX: item.x,
       origY: item.y,
       origW: item.w,
+      origFontSize: item.type === "text" ? item.fontSize : undefined,
       rectW: rect.width,
       rectH: rect.height,
+      centerX,
+      centerY,
+      startAngle,
+      origRot: item.rotation ?? 0,
     };
   };
 
@@ -345,9 +410,20 @@ export function PersonalNotebook({
           const y = Math.round(Math.min(90, Math.max(0, d.origY + dyPct)) * 10) / 10;
           return { ...it, x, y } as NoteItem;
         }
-        const minW = it.type === "text" ? 16 : it.type === "sticker" ? 8 : 10;
-        const maxW = it.type === "text" ? 94 : it.type === "sticker" ? 42 : 65;
+        if (d.mode === "rotate") {
+          const angle = (Math.atan2(e.clientY - d.centerY, e.clientX - d.centerX) * 180) / Math.PI;
+          let rot = Math.round(d.origRot + (angle - d.startAngle));
+          rot = ((rot % 360) + 360) % 360;
+          return { ...it, rotation: rot } as NoteItem;
+        }
+        const minW = it.type === "text" ? 12 : it.type === "sticker" ? 6 : 8;
+        const maxW = it.type === "text" ? 96 : it.type === "sticker" ? 55 : 80;
         const w = Math.round(Math.min(maxW, Math.max(minW, d.origW + dxPct)) * 10) / 10;
+        if (it.type === "text" && d.origFontSize) {
+          const scale = w / Math.max(1, d.origW);
+          const fontSize = Math.min(64, Math.max(10, Math.round(d.origFontSize * scale)));
+          return { ...it, w, fontSize } as NoteItem;
+        }
         return { ...it, w } as NoteItem;
       }),
     );
@@ -530,7 +606,7 @@ export function PersonalNotebook({
 
         {/* Seçili Öğe Biçimlendirme Çubuğu */}
         {!readOnly && selected && (
-          <div className="flex flex-wrap items-center gap-3 border-b border-line bg-bg/65 px-4 py-2 text-xs sm:px-6">
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-line bg-bg/65 px-4 py-2 text-xs sm:px-6">
             {selected.type === "text" && (
               <>
                 <label className="flex items-center gap-1.5">
@@ -548,15 +624,15 @@ export function PersonalNotebook({
                   </select>
                 </label>
 
-                <label className="flex items-center gap-1.5">
+                <label className="flex items-center gap-1">
                   <span className="text-muted">Yazı:</span>
                   <input
                     type="range"
-                    min={11}
-                    max={44}
+                    min={10}
+                    max={64}
                     value={selected.fontSize}
                     onChange={(e) => updateItem(selected.id, { fontSize: Number(e.target.value) })}
-                    className="w-20 accent-amber-700"
+                    className="w-16 accent-amber-700"
                   />
                   <span className="w-8 font-mono">{selected.fontSize}px</span>
                 </label>
@@ -579,38 +655,112 @@ export function PersonalNotebook({
               </>
             )}
 
-            <label className="flex items-center gap-1.5">
+            {/* Büyüt / Küçült Kontrolleri */}
+            <div className="flex items-center gap-1">
               <span className="text-muted">Boyut:</span>
+              <button
+                type="button"
+                onClick={() => scaleItem(selected.id, -5)}
+                className="glass-btn h-6 w-6 rounded-full p-0 text-xs"
+                title="Küçült"
+                aria-label="Küçült"
+              >
+                −
+              </button>
               <input
                 type="range"
-                min={selected.type === "text" ? 16 : selected.type === "sticker" ? 8 : 10}
-                max={selected.type === "text" ? 94 : selected.type === "sticker" ? 42 : 65}
+                min={selected.type === "text" ? 12 : selected.type === "sticker" ? 6 : 8}
+                max={selected.type === "text" ? 96 : selected.type === "sticker" ? 55 : 80}
                 value={Math.round(selected.w)}
                 onChange={(e) => updateItem(selected.id, { w: Number(e.target.value) })}
-                className="w-20 accent-amber-700"
-              />
-              <span className="w-8 font-mono">%{Math.round(selected.w)}</span>
-            </label>
-
-            <label className="flex items-center gap-1.5">
-              <span className="text-muted">Açı:</span>
-              <input
-                type="range"
-                min={-30}
-                max={30}
-                value={Math.round(selected.rotation ?? 0)}
-                onChange={(e) => updateItem(selected.id, { rotation: Number(e.target.value) })}
                 className="w-16 accent-amber-700"
               />
-            </label>
+              <button
+                type="button"
+                onClick={() => scaleItem(selected.id, 5)}
+                className="glass-btn h-6 w-6 rounded-full p-0 text-xs"
+                title="Büyüt"
+                aria-label="Büyüt"
+              >
+                +
+              </button>
+              <span className="w-8 font-mono">%{Math.round(selected.w)}</span>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => removeItem(selected.id)}
-              className="ml-auto cursor-pointer rounded-full bg-red-600/12 px-3 py-1 font-semibold text-red-700 hover:bg-red-600/20 dark:text-red-300"
-            >
-              Sil
-            </button>
+            {/* 360° Çevirme Kontrolleri */}
+            <div className="flex items-center gap-1">
+              <span className="text-muted">Döndür:</span>
+              <button
+                type="button"
+                onClick={() => updateItem(selected.id, { rotation: (((selected.rotation ?? 0) - 45) % 360 + 360) % 360 })}
+                className="glass-btn rounded-full px-2 py-0.5 text-[11px]"
+                title="45° sola döndür"
+              >
+                ↺ -45°
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={360}
+                value={((Math.round(selected.rotation ?? 0) % 360) + 360) % 360}
+                onChange={(e) => updateItem(selected.id, { rotation: Number(e.target.value) })}
+                className="w-20 accent-amber-700"
+              />
+              <span className="w-9 font-mono">{((Math.round(selected.rotation ?? 0) % 360) + 360) % 360}°</span>
+              <button
+                type="button"
+                onClick={() => updateItem(selected.id, { rotation: ((selected.rotation ?? 0) + 45) % 360 })}
+                className="glass-btn rounded-full px-2 py-0.5 text-[11px]"
+                title="45° sağa döndür"
+              >
+                ↻ +45°
+              </button>
+              {(selected.rotation ?? 0) !== 0 && (
+                <button
+                  type="button"
+                  onClick={() => updateItem(selected.id, { rotation: 0 })}
+                  className="glass-btn rounded-full px-2 py-0.5 text-[11px]"
+                  title="Açıyı sıfırla"
+                >
+                  0°
+                </button>
+              )}
+            </div>
+
+            {/* Katman, Çoğalt ve Sil */}
+            <div className="ml-auto flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => bringLayer(selected.id, "front")}
+                className="glass-btn rounded-full px-2.5 py-0.5 text-[11px]"
+                title="En öne al"
+              >
+                Öne Al
+              </button>
+              <button
+                type="button"
+                onClick={() => bringLayer(selected.id, "back")}
+                className="glass-btn rounded-full px-2.5 py-0.5 text-[11px]"
+                title="En arkaya gönder"
+              >
+                Arkaya
+              </button>
+              <button
+                type="button"
+                onClick={() => duplicateItem(selected.id)}
+                className="glass-btn rounded-full px-2.5 py-0.5 text-[11px]"
+                title="Öğeyi çoğalt"
+              >
+                Çoğalt
+              </button>
+              <button
+                type="button"
+                onClick={() => removeItem(selected.id)}
+                className="glass-btn glass-btn-danger rounded-full px-3 py-0.5 text-[11px]"
+              >
+                Sil
+              </button>
+            </div>
           </div>
         )}
 
@@ -649,7 +799,7 @@ export function PersonalNotebook({
                   </p>
                   {!readOnly && (
                     <p className="mt-2 text-xs leading-relaxed opacity-65">
-                      Yukarıdan <b>+ Yazı ekle</b>, <b>+ Çıkartma</b> veya <b>+ Görsel çıkartma</b> diyerek sayfanın dilediğin yerine notlarını yerleştir, fontunu ve boyutunu değiştir.
+                      Yukarıdan <b>+ Yazı ekle</b>, <b>+ Çıkartma</b> veya <b>+ Görsel çıkartma</b> diyerek sayfanın dilediğin yerine notlarını yerleştir, büyütüp küçült ve 360° çevir.
                     </p>
                   )}
                 </div>
@@ -669,6 +819,10 @@ export function PersonalNotebook({
                 return (
                   <div
                     key={it.id}
+                    ref={(el) => {
+                      if (el) itemRefs.current.set(it.id, el);
+                      else itemRefs.current.delete(it.id);
+                    }}
                     style={style}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -680,6 +834,22 @@ export function PersonalNotebook({
                         : "z-10"
                     }`}
                   >
+                    {/* Üst 360° Serbest Döndürme Tutamacı */}
+                    {isSel && (
+                      <div className="absolute -top-9 left-1/2 flex -translate-x-1/2 flex-col items-center">
+                        <button
+                          type="button"
+                          aria-label="360 derece döndür"
+                          title="Tut ve 360° çevir"
+                          onPointerDown={(e) => startDrag(e, it, "rotate")}
+                          className="flex h-6 w-6 cursor-grab items-center justify-center rounded-full border-2 border-white bg-stone-900 text-[11px] font-bold text-amber-300 shadow active:cursor-grabbing"
+                        >
+                          ↻
+                        </button>
+                        <span className="h-3 w-0.5 bg-amber-600/80" aria-hidden />
+                      </div>
+                    )}
+
                     {/* Sürükleme tutamacı (yazıda üst kulakçık, çıkartma/görselde öğenin kendisi) */}
                     {it.type === "text" ? (
                       <div className="relative">
@@ -744,9 +914,12 @@ export function PersonalNotebook({
                       <button
                         type="button"
                         aria-label="Boyutu değiştir"
+                        title="Tut ve büyüt / küçült"
                         onPointerDown={(e) => startDrag(e, it, "resize")}
-                        className="absolute -right-2.5 -bottom-2.5 h-5 w-5 cursor-nwse-resize rounded-full border-2 border-white bg-amber-700 shadow"
-                      />
+                        className="absolute -right-2.5 -bottom-2.5 flex h-6 w-6 cursor-nwse-resize items-center justify-center rounded-full border-2 border-white bg-amber-700 text-[10px] font-bold text-white shadow"
+                      >
+                        ⤢
+                      </button>
                     )}
                   </div>
                 );
@@ -755,7 +928,7 @@ export function PersonalNotebook({
 
           {!readOnly && (
             <p className="mt-3 text-center text-xs text-muted">
-              İpucu: Bir notu ya da çıkartmayı seçip sürükleyerek yerini, sağ alt tutamaçtan çekerek boyutunu değiştirebilirsin.
+              İpucu: Seçili öğeyi sürükleyip taşıyabilir, üstteki <b>↻</b> tutamacından 360° çevirebilir ve sağ alttaki <b>⤢</b> tutamacından büyütüp küçültebilirsin.
             </p>
           )}
         </div>

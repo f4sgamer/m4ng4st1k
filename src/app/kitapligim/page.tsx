@@ -6,6 +6,7 @@ import { Cover } from "@/components/Cover";
 import { OfflineFairSync, type FairEntry } from "@/components/OfflineFairSync";
 import { PersonalBookcase } from "@/components/PersonalBookcase";
 import { requireUser } from "@/lib/auth";
+import { SHOW_SECONDHAND } from "@/lib/config";
 import { myShelf, myShelfStats, myWishlist } from "@/lib/mine";
 import { buildPersonalShelves } from "@/lib/shelf";
 import { formatPrice, volumeName, volumeShort } from "@/lib/text";
@@ -24,8 +25,6 @@ export default async function Page() {
   const prices = list.flatMap((s) => s.missing.flatMap((m) => (m.price === null ? [] : [m.price])));
   const missing = prices.length;
   const cost = prices.reduce((a, b) => a + b, 0);
-  const unread = Math.max(0, stats.owned - stats.read);
-  const readPct = stats.owned > 0 ? Math.round((stats.read / stats.owned) * 100) : 0;
   const fairItems: FairEntry[] = list.flatMap((s) =>
     s.missing.map((m) => ({
       series: s.title,
@@ -46,15 +45,12 @@ export default async function Page() {
         <section className="glass p-5 sm:p-6">
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
-              <dt className="text-xs text-muted">Sahip olunan cilt</dt>
+              <dt className="text-xs text-muted">Kitaplığındaki cilt</dt>
               <dd className="font-display text-3xl font-bold">{stats.owned}</dd>
             </div>
             <div>
-              <dt className="text-xs text-muted">Okuma durumu</dt>
-              <dd className="font-display text-3xl font-bold">
-                {stats.read} <span className="font-sans text-sm font-normal text-muted">(%{readPct})</span>
-              </dd>
-              {unread > 0 && <p className="text-xs text-muted">{unread} cilt sırada</p>}
+              <dt className="text-xs text-muted">Seri sayısı</dt>
+              <dd className="font-display text-3xl font-bold">{bookcaseRows.length}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted">Tahmini raf değeri</dt>
@@ -78,12 +74,15 @@ export default async function Page() {
             </div>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-line pt-4 text-sm">
-            <Link href="/ikinci-el/sat" className="btn-primary px-4 py-1.5 text-xs">Rafından manga sat</Link>
-            <Link href="/tara" className="glass-pill px-3.5 py-1.5 text-xs font-medium">Barkod (ISBN) tara</Link>
-            <Link href="/takvim?benim=1" className="glass-pill px-3.5 py-1.5 text-xs font-medium">Kişisel çıkış takvimi</Link>
-            <a href="/api/ben/disa-aktar?format=csv" className="glass-pill px-3.5 py-1.5 text-xs font-medium">CSV indir</a>
-            <a href="/api/ben/disa-aktar?format=json" className="glass-pill px-3.5 py-1.5 text-xs font-medium">JSON indir</a>
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-sm">
+            {SHOW_SECONDHAND && (
+              <Link href="/ikinci-el/sat" className="btn-primary px-4 py-1.5 text-xs">Rafından manga sat</Link>
+            )}
+            <Link href="/tara" className="glass-btn rounded-full px-3.5 py-1.5 text-xs">Barkod (ISBN) tara</Link>
+            <Link href="/takvim?benim=1" className="glass-btn rounded-full px-3.5 py-1.5 text-xs">Kişisel çıkış takvimi</Link>
+            <Link href="/kitapligim/takip" className="glass-btn rounded-full px-3.5 py-1.5 text-xs">Takip ettiklerim</Link>
+            <a href="/api/ben/disa-aktar?format=csv" className="glass-btn rounded-full px-3.5 py-1.5 text-xs">CSV indir</a>
+            <a href="/api/ben/disa-aktar?format=json" className="glass-btn rounded-full px-3.5 py-1.5 text-xs">JSON indir</a>
             {user.handle && user.shelfPublic ? (
               <Link href={`/raf/${user.handle}`} className="book-a ml-auto text-xs">
                 Paylaşılabilir rafım (/raf/{user.handle}) →
@@ -106,7 +105,7 @@ export default async function Page() {
           intro={
             bookcaseRows.length
               ? `${bookcaseRows.length} seri · Bir kitabın sırtına tıkla, kendi not defterini ve çıkartmalarını düzenle`
-              : "Seriler sayfasından sahip olduğun ciltleri işaretlediğinde kitapların burada yan sırtlarıyla dizilir."
+              : "Ürün sayfalarından 'Kitaplığıma ekle' dediğinde kitapların burada yan sırtlarıyla dizilir."
           }
         />
       </section>
@@ -123,7 +122,7 @@ export default async function Page() {
                     <Cover title={w.title} number={w.number} url={w.cover} small sizes="128px" out={w.price === null} />
                     {w.isAllTimeLow && (
                       <span className="absolute top-1.5 left-1.5 rounded-full bg-[#15803d] px-2 py-0.5 text-[10px] font-bold text-white">
-                        Tarihi dip
+                        İndirimde
                       </span>
                     )}
                   </div>
@@ -160,7 +159,7 @@ export default async function Page() {
                         <Link href={`/seri/${s.slug}`} className="hover:text-accent2">{s.title}</Link>
                       </h3>
                       <span className="text-xs text-muted">
-                        {s.owned} / {s.total} cilt{s.owned > 0 && ` · ${s.readCount} okundu`}{s.favorite && " · favori"}
+                        {s.owned} / {s.total} cilt{s.favorite && " · favori"}
                       </span>
                     </div>
                     {buy.length > 0 && (

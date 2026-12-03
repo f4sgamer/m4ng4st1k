@@ -9,7 +9,7 @@ type ScanResult = {
   volume?: {
     id: number; slug: string; seriesTitle: string; seriesSlug: string;
     number: number; label: string | null; publisher: string; coverUrl: string | null;
-    price: number | null; store: string | null; isAllTimeLow: boolean; oop: boolean;
+    price: number | null; store: string | null; isAllTimeLow: boolean; realDropPct?: number; oop: boolean;
   };
   offers?: { id: number; store: string; price: number; shipping: number | null; inStock: boolean }[];
   status?: { loggedIn: boolean; owned: boolean; read: boolean; wish: boolean };
@@ -203,7 +203,11 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
                   <span className="text-sm text-muted">İnternette en ucuz: </span>
                   <b className="font-display text-3xl text-price">{formatPrice(result.volume.price)}</b>
                   <span className="ml-2 text-sm text-muted">({result.volume.store})</span>
-                  {result.volume.isAllTimeLow && <span className="ml-2 bg-[#00702f] px-1.5 py-0.5 text-xs font-bold text-white">Tarihi dip</span>}
+                  {(result.volume.realDropPct ?? 0) >= 5 && (
+                    <span className="ml-2 rounded-full bg-[#15803d] px-2 py-0.5 text-xs font-bold text-white">
+                      Gerçek İndirim -%{result.volume.realDropPct}
+                    </span>
+                  )}
                 </p>
               ) : (
                 <p className="mt-2 font-semibold text-muted">{result.volume.oop ? "Baskısı tükenmiş olabilir — stokta yok" : "İnternette şu an stokta yok"}</p>
@@ -212,27 +216,31 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
             <div className="flex flex-wrap gap-2 text-sm">
               {result.status?.loggedIn ? (
                 <>
-                  <button type="button" disabled={saving} onClick={() => void mutate("own", result.volume!.id, !result.status!.owned)}
-                    className="cursor-pointer bg-accent px-4 py-2 font-semibold text-on-accent hover:opacity-85">
-                    {result.status.owned ? "Kitaplığımdan çıkar" : "Kitaplığıma ekle"}
-                  </button>
-                  <button type="button" disabled={saving} onClick={() => void mutate("read", result.volume!.id, !result.status!.read)}
-                    className="cursor-pointer border border-line px-4 py-2 hover:border-accent">
-                    {result.status.read ? "Okundu ✓" : "Okudum"}
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void mutate("own", result.volume!.id, !result.status!.owned)}
+                    className={`glass-btn ${result.status.owned ? "glass-btn-danger" : ""}`}
+                  >
+                    {result.status.owned ? "Kitaplığımdan çıkar" : "+ Kitaplığıma ekle"}
                   </button>
                   {!result.status.owned && (
-                    <button type="button" disabled={saving} onClick={() => void mutate("wish", result.volume!.id, !result.status!.wish)}
-                      className="cursor-pointer border border-line px-4 py-2 hover:border-accent">
-                      {result.status.wish ? "İstek listemde ✓" : "İstiyorum"}
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void mutate("wish", result.volume!.id, !result.status!.wish)}
+                      className={`glass-btn ${result.status.wish ? "glass-btn-active" : ""}`}
+                    >
+                      {result.status.wish ? "İstek listemde ✓" : "İstek listeme ekle"}
                     </button>
                   )}
                 </>
               ) : (
-                <Link href={`/giris?don=${encodeURIComponent("/tara")}`} className="bg-accent px-4 py-2 font-semibold text-on-accent">
+                <Link href={`/giris?don=${encodeURIComponent("/tara")}`} className="btn-primary text-xs">
                   Kitaplığına eklemek için giriş yap
                 </Link>
               )}
-              <Link href={`/manga/${result.volume.slug}`} className="border border-line px-4 py-2 hover:border-accent">Cilt sayfası →</Link>
+              <Link href={`/manga/${result.volume.slug}`} className="glass-btn">Cilt sayfası →</Link>
             </div>
           </div>
           {result.offers && result.offers.length > 0 && (

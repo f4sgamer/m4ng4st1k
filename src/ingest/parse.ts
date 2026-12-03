@@ -13,14 +13,14 @@ const PATTERNS = [
   /[\s-](\d{1,3})\s*$/u,
   /\s(\d{1,3})\s*(?=[-–/:(])/u,
 ];
-/** İki cildi bir arada basan ürünler: "Dragon Ball 25-26", "Cilt 1 - 2", "7.ve 8.Cilt" */
-const RANGE = /(?:(?<![a-zçğıöşü])cilt\s*[-–:]?\s*|(?<=\s))(\d{1,3})\s*\.?\s*(?:-|–|&|ve)\s*(\d{1,3})(?:\s*\.?\s*cilt)?\s*$/iu;
+/** İki cildi bir arada basan ürünler: "Dragon Ball 25-26", "Cilt 1 - 2", "7.ve 8.Cilt", "Another 1. ve 2. Dönem", "Another 3.&4. Dönem" */
+const RANGE = /(?:(?<![a-zçğıöşü])(?:cilt|dönem|kitap|bölüm)\s*[-–:]?\s*|(?<=\s))(\d{1,3})\s*\.?\s*(?:-|–|&|ve)\s*(\d{1,3})(?:\s*\.?\s*(?:cilt|dönem|kitap|bölüm))?\s*$/iu;
 
 const trimSep = (s: string) => s.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").replace(/^[\s\-–:/,.]+|[\s\-–:/,(]+$/g, "").trim();
 
 /** "Ölüm Defteri / Death Note 1" → seri, takma adlar, cilt no */
 const ORDINALS = ["birinci", "ikinci", "üçüncü", "dördüncü", "beşinci", "altıncı", "yedinci", "sekizinci", "dokuzuncu", "onuncu"];
-const ORDINAL = new RegExp(`(${ORDINALS.join("|")}) cilt`, "u");
+const ORDINAL = new RegExp(`(${ORDINALS.join("|")})\\s+(?:cilt|kitap|bölüm|dönem)`, "u");
 
 export function parseTitle(title: string): ParsedTitle {
   const low = title.toLocaleLowerCase("tr-TR");
@@ -77,8 +77,11 @@ export function publisherKey(name: string): string {
   return (w.filter((x) => !STOP.has(x)).join("") || w.join(""));
 }
 
-/** Seri karşılaştırma anahtarı */
-export const seriesKey = (s: string) => fold(s.replace(/s\*gara/gi, "sigara")).replace(/^the /, "").replace(/ /g, "") || fold(s);
+/** Seri karşılaştırma anahtarı (yaygın mağaza yazım hatalarını normalize eder) */
+export const seriesKey = (s: string) =>
+  fold(s.replace(/s\*?gara/gi, "sigara").replace(/hayelet/gi, "hayalet"))
+    .replace(/^the /, "")
+    .replace(/ /g, "") || fold(s);
 
 /** 0..1 benzerlik (Dice, harf ikilileri) */
 export function similarity(a: string, b: string): number {

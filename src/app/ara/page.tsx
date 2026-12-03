@@ -38,13 +38,13 @@ async function List({ f }: { f: Filters }) {
     ...(f.min !== null || f.max !== null ? [{ t: f.max === null ? `${f.min} TL ve üzeri` : `${f.min ?? 0}–${f.max} TL`, u: filterUrl(f, { min: null, max: null }) }] : []),
     ...(f.stok ? [{ t: "Stokta", u: filterUrl(f, { stok: false }) }] : []),
     ...(f.kargo ? [{ t: "Kargo bedava", u: filterUrl(f, { kargo: false }) }] : []),
-    ...(f.dip ? [{ t: "Tarihi dip", u: filterUrl(f, { dip: false }) }] : []),
+    ...(f.dip ? [{ t: "Gerçek indirim", u: filterUrl(f, { dip: false }) }] : []),
     ...(f.yenistok ? [{ t: "Stoka geri dönenler", u: filterUrl(f, { yenistok: false }) }] : []),
     ...(f.bitti ? [{ t: "Tamamlanmış seri", u: filterUrl(f, { bitti: false }) }] : []),
   ];
   return (
     <>
-      <h1 className="page-title">{f.q ? `“${f.q}” için sonuçlar` : f.dip ? "Tarihi dip fiyatlı ciltler" : f.yenistok ? "Stoka geri dönen ciltler" : f.sort === "indirim" ? "İndirimdekiler" : "Tüm ciltler"}</h1>
+      <h1 className="page-title">{f.q ? `“${f.q}” için sonuçlar` : f.dip ? "Gerçek indirimdeki ciltler" : f.yenistok ? "Stoka geri dönen ciltler" : f.sort === "indirim" ? "Gerçek indirimdekiler" : "Tüm ciltler"}</h1>
       <p className="mt-1 mb-5 text-muted">{`${total} cilt`}</p>
       {didYouMean && (
         <p className="glass mb-5 px-4 py-3 text-sm">

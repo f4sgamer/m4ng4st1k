@@ -90,6 +90,8 @@ export const volumes = pgTable("volumes", {
   /** Kapaktan çıkarılan sırt rengi (#rrggbb). */
   tone: text("tone"),
   releaseDate: date("release_date"),
+  /** Yayınevi veya mağazalarda ön siparişe açılmış cilt. */
+  isPreorder: boolean("is_preorder").notNull().default(false),
   /** Türkçe karakterleri sadeleştirilmiş arama metni (lib/text.ts içindeki fold). */
   searchText: text("search_text").notNull(),
   createdAt: createdAt(),
@@ -117,6 +119,7 @@ export const listings = pgTable("listings", {
   /** Boşsa mağazanın genel kargo kuralı geçerlidir. */
   shippingFee: integer("shipping_fee"),
   inStock: boolean("in_stock").notNull().default(true),
+  isPreorder: boolean("is_preorder").notNull().default(false),
   matchStatus: matchStatus("match_status").notNull().default("pending"),
   matchScore: real("match_score"),
   lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
@@ -375,6 +378,8 @@ export const newsItems = pgTable("news_items", {
   slug: text("slug").notNull().unique(),
   title: text("title").notNull(),
   summary: text("summary"),
+  /** Haberin en can alıcı öne çıkan bölümü */
+  highlight: text("highlight"),
   url: text("url").notNull().unique(),
   source: text("source").notNull(),
   language: text("language").notNull().default("tr"),
@@ -383,3 +388,21 @@ export const newsItems = pgTable("news_items", {
   publishedAt: ts("published_at").notNull().defaultNow(),
   createdAt: createdAt(),
 }, (t) => [index("news_published_idx").on(t.publishedAt), index("news_series_idx").on(t.seriesId)]);
+
+/** Haber yönlendirme tıklama takibi (kişisel veri tutulmaz). */
+export const newsClickEvents = pgTable("news_click_events", {
+  id: serial("id").primaryKey(),
+  newsId: integer("news_id").notNull().references(() => newsItems.id, { onDelete: "cascade" }),
+  clickedAt: ts("clicked_at").notNull().defaultNow(),
+}, (t) => [index("news_click_events_news_idx").on(t.newsId, t.clickedAt)]);
+
+/** Başkalarının kitaplıklarını takip etme ilişkisi. */
+export const shelfFollows = pgTable("shelf_follows", {
+  followerId: uuid("follower_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  followedUserId: uuid("followed_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, (t) => [
+  primaryKey({ columns: [t.followerId, t.followedUserId] }),
+  index("shelf_follows_followed_idx").on(t.followedUserId),
+]);
+

@@ -1,10 +1,22 @@
 import * as cheerio from "cheerio";
+import { fold } from "@/lib/text";
 
 export type RawItem = {
   externalId: string; url: string; title: string; author: string | null; publisher: string | null;
   category: string; language: string | null; price: number; listPrice: number | null; inStock: boolean;
+  isPreorder?: boolean;
   coverUrl: string | null; releaseDate: string | null; isbn: string | null;
 };
+
+/** Metin veya gelecekteki yayın tarihinden ön sipariş durumunu tespit eder. */
+export function detectPreorder(text: string, releaseDate?: string | null): boolean {
+  if (/\b(on siparis|yakinda cikacak|yakinda stokta|cikacak kitap)\b/.test(fold(text))) return true;
+  if (releaseDate && /^\d{4}-\d{2}-\d{2}$/.test(releaseDate)) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (releaseDate > today) return true;
+  }
+  return false;
+}
 /** cards: sayfadaki tüm ürün kartları (fiyatsız/tükenmişler dahil) */
 export type PageResult = { items: RawItem[]; cards: number; lastPage: number };
 
@@ -60,6 +72,8 @@ export const kitapyurdu: StoreAdapter = {
       const attrs = c.find(".ky-product-details__attribute").map((_, a) => clean($(a).text()) ?? "").get();
       const pick = (label: string) => attrs.find((a) => a.startsWith(label))?.split(":").slice(1).join(":").trim();
       const d = pick("Yayın Tarihi")?.match(/(\d{2})\.(\d{2})\.(\d{4})/);
+      const releaseDate = d ? `${d[3]}-${d[2]}-${d[1]}` : null;
+      const isPreorder = detectPreorder(c.text(), releaseDate);
       items.push({
         externalId: id, url: url.href, title, price,
         author: clean(c.find(".ky-product-author").first().text()),
@@ -68,8 +82,9 @@ export const kitapyurdu: StoreAdapter = {
         language: attrs.find((a) => /^(TÜRKÇE|İNGİLİZCE|ALMANCA|FRANSIZCA|JAPONCA|İSPANYOLCA|RUSÇA|İTALYANCA|ARAPÇA)/.test(a)) ?? null,
         listPrice: parsePrice(pick("Liste Fiyatı") ?? ""),
         inStock: c.find('[data-action="add-to-cart"]').length > 0,
+        isPreorder,
         coverUrl: cover(c.find(".ky-product-cover img").attr("src")?.replace("/wi:200/", "/wi:800/"), "img.kitapyurdu.com"),
-        releaseDate: d ? `${d[3]}-${d[2]}-${d[1]}` : null,
+        releaseDate,
         isbn: null,
       });
     });
@@ -109,6 +124,7 @@ export const dr: StoreAdapter = {
         language: clean(c.attr("data-prd-lang")),
         listPrice: old ?? (campaign ? label : null),
         inStock: g.item_stock === "Yes",
+        isPreorder: detectPreorder(c.text(), null),
         coverUrl: cover(img?.replace("/cache/180x245-0/", "/cache/600x600-0/"), "i.dr.com.tr"),
         releaseDate: null, isbn: null,
       });

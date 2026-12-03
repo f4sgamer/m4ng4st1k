@@ -11,12 +11,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!item) return { title: "Haber bulunamadı" };
   return {
     title: `${item.title} — Manga Haberleri`,
-    description: item.summary ?? `${item.source} kaynaklı manga haberi: ${item.title}`,
+    description: (item.highlight ?? item.summary ?? `${item.source} kaynaklı manga haberi: ${item.title}`).slice(0, 160),
     alternates: { canonical: `/haberler/${item.slug}` },
     openGraph: {
       type: "article",
       title: item.title,
-      description: item.summary ?? undefined,
+      description: (item.highlight ?? item.summary ?? undefined)?.slice(0, 200),
       publishedTime: item.publishedAt,
       ...(item.imageUrl && { images: [item.imageUrl] }),
     },
@@ -38,7 +38,7 @@ export default async function NewsDetailPage({ params }: Props) {
       "@context": "https://schema.org",
       "@type": "NewsArticle",
       headline: item.title,
-      ...(item.summary && { description: item.summary }),
+      ...(item.summary && { description: item.summary.slice(0, 300) }),
       ...(item.imageUrl && { image: [item.imageUrl] }),
       datePublished: item.publishedAt,
       publisher: { "@type": "Organization", name: item.source },
@@ -54,6 +54,17 @@ export default async function NewsDetailPage({ params }: Props) {
       ],
     },
   ];
+
+  // Uzun Türkçe özeti okunaklı paragraflara böl
+  const paragraphs = (item.summary ?? "")
+    .split(/(?<=[.!?])\s+/)
+    .reduce<string[]>((acc, sentence) => {
+      const last = acc[acc.length - 1];
+      if (!last || last.length > 340) acc.push(sentence);
+      else acc[acc.length - 1] = `${last} ${sentence}`;
+      return acc;
+    }, [])
+    .filter(Boolean);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -78,31 +89,49 @@ export default async function NewsDetailPage({ params }: Props) {
           </div>
         )}
 
-        <div className="p-6 sm:p-8">
+        <div className="p-5 sm:p-8">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
             <span className="glass-pill px-3 py-0.5 font-semibold text-accent2">{item.source}</span>
             <time dateTime={item.publishedAt}>{published}</time>
-            <span>· {item.language === "tr" ? "Türkçe" : "Global"}</span>
           </div>
 
           <h1 className="mt-3 font-display text-2xl leading-tight font-bold sm:text-3xl">{item.title}</h1>
 
-          {item.summary && (
-            <p className="mt-4 text-base leading-relaxed text-muted">{item.summary}</p>
+          {/* Haberin en can alıcı öne çıkan bölümü */}
+          {item.highlight && (
+            <blockquote className="mt-5 rounded-2xl border border-amber-600/25 border-l-4 border-l-accent2 bg-amber-500/8 p-4 text-sm leading-relaxed font-semibold text-ink sm:text-base">
+              <span className="mb-1 block text-[11px] font-bold tracking-wide text-accent2 uppercase">
+                Öne çıkan detay
+              </span>
+              {item.highlight}
+            </blockquote>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-primary px-6 py-2.5 text-sm"
-            >
-              Haberin tamamını {item.source} üzerinde oku ↗
-            </a>
-            <Link href="/haberler" className="glass-pill px-4 py-2 text-xs font-semibold">
-              ‹ Tüm haberler
-            </Link>
+          {paragraphs.length > 0 && (
+            <div className="mt-5 space-y-3.5 text-sm leading-relaxed text-muted sm:text-base">
+              {paragraphs.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-6 rounded-2xl border border-line bg-bg/55 p-4">
+            <p className="text-xs text-muted">
+              Haberin tam metni, görselleri ve tüm detayları için kaynak sayfaya geçebilirsin:
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <a
+                href={`/haber-git/${item.id}`}
+                target="_blank"
+                rel="sponsored nofollow noopener"
+                className="btn-primary px-6 py-2.5 text-sm"
+              >
+                Haberin devamını {item.source} üzerinde oku ↗
+              </a>
+              <Link href="/haberler" className="glass-btn rounded-full px-4 py-2 text-xs">
+                ‹ Tüm haberler
+              </Link>
+            </div>
           </div>
         </div>
       </article>

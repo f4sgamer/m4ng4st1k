@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getSeries, getVolume, newsForSeries, seriesVolumes } from "@/db/queries";
 import { VolumeDetailView } from "@/components/VolumeDetailView";
 import { currentUser } from "@/lib/auth";
-import { SITE_URL } from "@/lib/config";
+import { SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { volumeDetail } from "@/lib/detail";
 import { marketListingsForSeries } from "@/lib/market";
 import { CONDITIONS } from "@/lib/market-shared";
@@ -35,7 +35,7 @@ export default async function VolumePage({ params }: Props) {
   if (!s) notFound();
   const [user, used, relatedNews] = await Promise.all([
     currentUser(),
-    marketListingsForSeries(s.id, 6),
+    SHOW_SECONDHAND ? marketListingsForSeries(s.id, 6) : Promise.resolve([]),
     newsForSeries(s.id, 3),
   ]);
   const mine = user && await mineFor(user.id, s.id);
@@ -96,49 +96,50 @@ export default async function VolumePage({ params }: Props) {
         volumes={vols.map(({ id, slug, number, label, price, coverUrl }) => ({ id, slug, number, label, price, coverUrl }))}
       />
 
-      {/* Mangastik İkinci El Pazarı — Bu Seri İçin İlanlar */}
-      <section className="glass mt-10 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl font-semibold">{s.title} ikinci el ilanları</h2>
-            <p className="mt-0.5 text-xs text-muted">
-              Üyelerimizden şeffaf ve güvenceli ikinci el {s.title} ciltleri
-            </p>
+      {SHOW_SECONDHAND && (
+        <section className="glass mt-10 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-semibold">{s.title} ikinci el ilanları</h2>
+              <p className="mt-0.5 text-xs text-muted">
+                Üyelerimizden şeffaf ve güvenceli ikinci el {s.title} ciltleri
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/ikinci-el/sat?seri=${s.slug}`} className="btn-primary px-4 py-1.5 text-xs">
+                Elinde varsa hemen sat →
+              </Link>
+              <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="glass-pill px-3.5 py-1.5 text-xs font-semibold">
+                Tüm ikinci eller
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/ikinci-el/sat?seri=${s.slug}`} className="btn-primary px-4 py-1.5 text-xs">
-              Elinde varsa hemen sat →
-            </Link>
-            <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="glass-pill px-3.5 py-1.5 text-xs font-semibold">
-              Tüm ikinci eller
-            </Link>
-          </div>
-        </div>
 
-        {used.length > 0 ? (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {used.map((u) => (
-              <li key={u.id}>
-                <Link href={`/ikinci-el/${u.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="rounded-full bg-bg px-2.5 py-0.5 font-semibold">{CONDITIONS[u.condition]?.short ?? u.condition}</span>
-                    <span className="truncate text-muted">{u.city}</span>
-                  </div>
-                  <p className="mt-2 line-clamp-2 text-sm font-semibold">{u.title}</p>
-                  <div className="mt-auto flex items-baseline justify-between pt-2">
-                    <p className="font-mono text-base font-bold text-price">{formatPrice(u.price)}</p>
-                    <span className="text-[11px] text-muted">{u.sellerName}</span>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 text-xs text-muted">
-            Bu seri için henüz ikinci el ilan açılmamış. Okuyup bitirdiğin cildini 30 saniyede ilk sen listele!
-          </p>
-        )}
-      </section>
+          {used.length > 0 ? (
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {used.map((u) => (
+                <li key={u.id}>
+                  <Link href={`/ikinci-el/${u.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="rounded-full bg-bg px-2.5 py-0.5 font-semibold">{CONDITIONS[u.condition]?.short ?? u.condition}</span>
+                      <span className="truncate text-muted">{u.city}</span>
+                    </div>
+                    <p className="mt-2 line-clamp-2 text-sm font-semibold">{u.title}</p>
+                    <div className="mt-auto flex items-baseline justify-between pt-2">
+                      <p className="font-mono text-base font-bold text-price">{formatPrice(u.price)}</p>
+                      <span className="text-[11px] text-muted">{u.sellerName}</span>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-xs text-muted">
+              Bu seri için henüz ikinci el ilan açılmamış.
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Seri ile İlgili Manga Haberleri */}
       {relatedNews.length > 0 && (

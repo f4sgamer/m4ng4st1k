@@ -97,22 +97,23 @@ export function sanitizeBookNote(input: unknown): { paperTone: PaperTone; rating
     const id = typeof it.id === "string" && /^[a-zA-Z0-9_-]{1,36}$/.test(it.id) ? it.id : `n-${items.length + 1}`;
     const x = clamp(it.x, 0, 92, 8);
     const y = clamp(it.y, 0, 92, 8);
-    const rotation = clamp(it.rotation, -45, 45, 0);
+    const rotation = clamp(it.rotation, -360, 360, 0);
 
     if (it.type === "text") {
       const content = typeof it.content === "string" ? it.content.slice(0, 1500) : "";
       const font: NoteFont = typeof it.font === "string" && Object.hasOwn(NOTE_FONTS, it.font) ? (it.font as NoteFont) : "sans";
-      const fontSize = clamp(it.fontSize, 11, 44, 16);
+      const fontSize = clamp(it.fontSize, 10, 64, 16);
       const color = typeof it.color === "string" && ALLOWED_COLORS.has(it.color) ? it.color : "#1C1917";
-      items.push({ id, type: "text", x, y, w: clamp(it.w, 16, 94, 46), content, font, fontSize, color, rotation });
+      items.push({ id, type: "text", x, y, w: clamp(it.w, 12, 96, 46), content, font, fontSize, color, rotation });
     } else if (it.type === "sticker" && typeof it.stickerId === "string" && ALLOWED_STICKERS.has(it.stickerId)) {
-      items.push({ id, type: "sticker", x, y, w: clamp(it.w, 8, 42, 16), stickerId: it.stickerId as StickerId, rotation });
+      items.push({ id, type: "sticker", x, y, w: clamp(it.w, 6, 55, 16), stickerId: it.stickerId as StickerId, rotation });
     } else if (it.type === "image" && typeof it.dataUrl === "string" && imageCount < 6) {
       if (/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(it.dataUrl) && it.dataUrl.length <= 140_000) {
         imageCount++;
-        items.push({ id, type: "image", x, y, w: clamp(it.w, 10, 65, 28), dataUrl: it.dataUrl, rotation });
+        items.push({ id, type: "image", x, y, w: clamp(it.w, 8, 80, 28), dataUrl: it.dataUrl, rotation });
       }
     }
   }
   return { paperTone, rating, items };
 }
+

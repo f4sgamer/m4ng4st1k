@@ -4,11 +4,11 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Mangastik — Manga Fiyat & Koleksiyon Kitaplığı",
     short_name: "Mangastik",
-    description: "Türkiye'deki mağazalarda manga fiyat karşılaştırma, tarihi dip radarı, barkod tarama ve kişisel koleksiyon kitaplığı.",
+    description: "Türkiye'deki mağazalarda manga fiyat karşılaştırma, gerçek indirim radarı, barkod tarama ve kişisel koleksiyon kitaplığı.",
     start_url: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#FFDC00",
+    background_color: "#F6F3EE",
+    theme_color: "#F6F3EE",
     lang: "tr",
     icons: [
       {

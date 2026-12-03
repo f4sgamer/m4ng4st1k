@@ -1,0 +1,56 @@
+import { and, eq, sql } from "drizzle-orm";
+import { NextResponse } from "next/server";
+import { getDb, rows } from "@/db/client";
+import { shelfFollows } from "@/db/schema";
+import { currentUser } from "@/lib/auth";
+import { followedShelves } from "@/db/queries";
+
+export async function GET() {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Giriş gerekli" }, { status: 401 });
+  const list = await followedShelves(user.id);
+  return NextResponse.json({ items: list });
+}
+
+export async function POST(req: Request) {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: "Takip etmek için giriş yapmalısın." }, { status: 401 });
+
+  let body: { handle?: unknown; follow?: unknown };
+  try {
+    body = (await req.json()) as { handle?: unknown; follow?: unknown };
+  } catch {
+    return NextResponse.json({ error: "Geçersiz istek" }, { status: 400 });
+  }
+
+  const handle = typeof body.handle === "string" ? body.handle.trim().toLowerCase() : "";
+  if (!/^[a-z0-9_-]{3,24}$/.test(handle)) {
+    return NextResponse.json({ error: "Geçersiz kitaplık kullanıcı adı" }, { status: 400 });
+  }
+
+  const [target] = await rows<{ id: string }>(
+    sql`SELECT id FROM users WHERE handle = ${handle} AND shelf_public = true LIMIT 1`,
+  );
+  if (!target) return NextResponse.json({ error: "Herkese açık kitaplık bulunamadı." }, { status: 404 });
+  if (target.id === user.id) {
+    return NextResponse.json({ error: "Kendi kitaplığını takip edemezsin." }, { status: 400 });
+  }
+
+  const follow = Boolean(body.follow);
+  const db = await getDb();
+  if (follow) {
+    await db
+      .insert(shelfFollows)
+      .values({ followerId: user.id, followedUserId: target.id })
+      .onConflictDoNothing();
+  } else {
+    await db
+      .delete(shelfFollows)
+      .where(and(eq(shelfFollows.followerId, user.id), eq(shelfFollows.followedUserId, target.id)));
+  }
+
+  const [cnt] = await rows<{ n: number }>(
+    sql`SELECT count(*)::int AS n FROM shelf_follows WHERE followed_user_id = ${target.id}`,
+  );
+  return NextResponse.json({ ok: true, following: follow, followerCount: cnt?.n ?? 0 });
+}

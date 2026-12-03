@@ -1,17 +1,27 @@
-export type CompleteOffer = { listingId: number; volumeId: number; storeId: number; store: string; price: number; fee: number | null; freeThreshold: number | null };
-export type Basket = { storeId: number; store: string; count: number; subtotal: number; shipping: number | null };
+export type CompleteOffer = {
+  listingId: number; volumeId: number; storeId: number; store: string; storeSlug?: string;
+  price: number; fee: number | null; freeThreshold: number | null;
+};
+export type BasketItem = { listingId: number; volumeId: number; price: number };
+export type Basket = {
+  storeId: number; store: string; storeSlug?: string; count: number; subtotal: number;
+  shipping: number | null; freeThreshold: number | null; items: BasketItem[];
+};
 export type Plan = { picks: Map<number, CompleteOffer>; baskets: Basket[]; subtotal: number; missing: number[]; total: number | null };
 
 function basketsOf(picks: Iterable<CompleteOffer>): Basket[] {
-  const by = new Map<number, { o: CompleteOffer; count: number; subtotal: number }>();
+  const by = new Map<number, { o: CompleteOffer; count: number; subtotal: number; items: BasketItem[] }>();
   for (const o of picks) {
-    const b = by.get(o.storeId) ?? { o, count: 0, subtotal: 0 };
+    const b = by.get(o.storeId) ?? { o, count: 0, subtotal: 0, items: [] };
     b.count++; b.subtotal += o.price;
+    b.items.push({ listingId: o.listingId, volumeId: o.volumeId, price: o.price });
     by.set(o.storeId, b);
   }
-  return [...by.values()].map(({ o, count, subtotal }) => ({
-    storeId: o.storeId, store: o.store, count, subtotal,
+  return [...by.values()].map(({ o, count, subtotal, items }) => ({
+    storeId: o.storeId, store: o.store, storeSlug: o.storeSlug, count, subtotal,
+    freeThreshold: o.freeThreshold,
     shipping: o.freeThreshold !== null && subtotal >= o.freeThreshold ? 0 : o.fee,
+    items,
   })).sort((a, b) => b.subtotal - a.subtotal);
 }
 
