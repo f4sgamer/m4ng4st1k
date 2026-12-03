@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listNews, listNewsSources } from "@/db/queries";
+import { AdBanner } from "@/components/AdBanner";
 import { Cover } from "@/components/Cover";
+import { getAdSettings } from "@/lib/ads";
 import { SITE_URL } from "@/lib/config";
 import { formatPrice } from "@/lib/text";
 
@@ -31,9 +33,10 @@ export default async function NewsPage({ searchParams }: Props) {
   const onlyWithManga = sp.mangali === "1";
   const limit = 18;
 
-  const [{ items, total }, sources] = await Promise.all([
+  const [{ items, total }, sources, ads] = await Promise.all([
     listNews({ page, limit, source, onlyWithManga }),
     listNewsSources(),
+    getAdSettings(),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const totalAll = sources.reduce((sum, x) => sum + x.n, 0);
@@ -192,6 +195,10 @@ export default async function NewsPage({ searchParams }: Props) {
             </li>
           ))}
         </ul>
+      )}
+
+      {ads.enabled && ads.adsenseClient && ads.slotNews && (
+        <AdBanner client={ads.adsenseClient} slot={ads.slotNews} />
       )}
 
       {totalPages > 1 && (

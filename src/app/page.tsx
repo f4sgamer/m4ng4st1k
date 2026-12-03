@@ -12,8 +12,10 @@ import {
   siteStats,
   type VolumeCard,
 } from "@/db/queries";
+import { AdBanner } from "@/components/AdBanner";
 import { Cover } from "@/components/Cover";
 import { SearchForm } from "@/components/SearchForm";
+import { getAdSettings } from "@/lib/ads";
 import { SHOW_SECONDHAND } from "@/lib/config";
 import { formatPrice, volumeName } from "@/lib/text";
 
@@ -66,7 +68,7 @@ export default async function Home() {
   const monthRaw = new Intl.DateTimeFormat("tr-TR", { month: "long", timeZone: "Europe/Istanbul" }).format(now);
   const monthHeading = `${monthRaw[0].toLocaleUpperCase("tr-TR")}${monthRaw.slice(1)} takvimi`;
 
-  const [stats, heroRaw, discounts, fresh, monthCal, preorders, news, catalog, sponsored] = await Promise.all([
+  const [stats, heroRaw, discounts, fresh, monthCal, preorders, news, catalog, sponsored, ads] = await Promise.all([
     siteStats(),
     heroFeatured(5),
     bestDiscounts(7),
@@ -76,6 +78,7 @@ export default async function Home() {
     listNews({ limit: 4 }),
     discoverCatalog(),
     activeSponsored("home"),
+    getAdSettings(),
   ]);
 
   // 5 kapak panelini doldur (gerekirse yeni çıkanlarla tamamla)
@@ -331,6 +334,14 @@ export default async function Home() {
             </div>
           </div>
         </section>
+      )}
+
+      {ads.enabled && ads.adsenseClient && ads.slotHome && (
+        <div className="mag-wh px-4 pt-6">
+          <div className="mag-in">
+            <AdBanner client={ads.adsenseClient} slot={ads.slotHome} />
+          </div>
+        </div>
       )}
 
       {/* BÖLÜM 4 — BEYAZ KÂĞIT: Başla ve bitir — tamamlanan seriler */}

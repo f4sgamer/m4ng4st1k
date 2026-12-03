@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getNewsBySlug, relatedMangaForNews } from "@/db/queries";
+import { AdBanner } from "@/components/AdBanner";
 import { Cover } from "@/components/Cover";
 import { MangaCard } from "@/components/MangaCard";
+import { getAdSettings } from "@/lib/ads";
 import { SITE_URL } from "@/lib/config";
 import { formatPrice } from "@/lib/text";
 
@@ -30,7 +32,7 @@ export default async function NewsDetailPage({ params }: Props) {
   const item = await getNewsBySlug((await params).slug);
   if (!item) notFound();
 
-  const related = await relatedMangaForNews(item);
+  const [related, ads] = await Promise.all([relatedMangaForNews(item), getAdSettings()]);
 
   const published = new Intl.DateTimeFormat("tr-TR", {
     dateStyle: "long",
@@ -140,6 +142,10 @@ export default async function NewsDetailPage({ params }: Props) {
           </div>
         </div>
       </article>
+
+      {ads.enabled && ads.adsenseClient && ads.slotNews && (
+        <AdBanner client={ads.adsenseClient} slot={ads.slotNews} />
+      )}
 
       {/* Haberle İlgili Mangalar & Güncel En Ucuz Ciltleri */}
       {related.series.length > 0 && (

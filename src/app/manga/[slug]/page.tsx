@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSeries, getVolume, newsForSeries, seriesVolumes } from "@/db/queries";
+import { AdBanner } from "@/components/AdBanner";
 import { VolumeDetailView } from "@/components/VolumeDetailView";
+import { getAdSettings } from "@/lib/ads";
 import { currentUser } from "@/lib/auth";
 import { SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { volumeDetail } from "@/lib/detail";
@@ -33,10 +35,11 @@ export default async function VolumePage({ params }: Props) {
   if (!v) notFound();
   const [s, vols, detail] = await Promise.all([getSeries(v.seriesSlug), seriesVolumes(v.seriesSlug), volumeDetail(v)]);
   if (!s) notFound();
-  const [user, used, relatedNews] = await Promise.all([
+  const [user, used, relatedNews, ads] = await Promise.all([
     currentUser(),
     SHOW_SECONDHAND ? marketListingsForSeries(s.id, 6) : Promise.resolve([]),
     newsForSeries(s.id, 3),
+    getAdSettings(),
   ]);
   const mine = user && await mineFor(user.id, s.id);
   const inStock = detail.offers.filter((o) => o.inStock);
@@ -162,6 +165,11 @@ export default async function VolumePage({ params }: Props) {
             ))}
           </ul>
         </section>
+      )}
+      {ads.enabled && ads.adsenseClient && ads.slotCatalog && (
+        <div className="mt-10">
+          <AdBanner client={ads.adsenseClient} slot={ads.slotCatalog} />
+        </div>
       )}
     </>
   );

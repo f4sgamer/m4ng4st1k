@@ -439,4 +439,16 @@ export const partnerClickEvents = pgTable("partner_click_events", {
   clickedAt: ts("clicked_at").notNull().defaultNow(),
 }, (t) => [index("partner_click_events_partner_idx").on(t.partnerId, t.clickedAt)]);
 
+/* ---------- Rahatsız Etmeyen Reklam Ayarları (Google AdSense) ---------- */
+export const adSettings = pgTable("ad_settings", {
+  id: integer("id").primaryKey().default(1),
+  enabled: boolean("enabled").notNull().default(false),
+  adsenseClient: text("adsense_client"),
+  slotHome: text("slot_home"),
+  slotNews: text("slot_news"),
+  slotCatalog: text("slot_catalog"),
+  adsTxtExtra: text("ads_txt_extra"),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
 

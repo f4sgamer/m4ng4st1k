@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { curatedShelves } from "@/db/queries";
+import { AdBanner } from "@/components/AdBanner";
 import { DiscoverExplorer } from "@/components/DiscoverExplorer";
 import { MangaCard } from "@/components/MangaCard";
+import { getAdSettings } from "@/lib/ads";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DiscoverPage() {
-  const { all, drops, lastSync } = await curatedShelves();
+  const [{ all, drops, lastSync }, ads] = await Promise.all([curatedShelves(), getAdSettings()]);
 
   return (
     <div className="space-y-12">
@@ -36,6 +38,10 @@ export default async function DiscoverPage() {
             {drops.map((v, i) => <MangaCard key={v.id} v={v} eager={i < 6} />)}
           </div>
         </section>
+      )}
+
+      {ads.enabled && ads.adsenseClient && ads.slotCatalog && (
+        <AdBanner client={ads.adsenseClient} slot={ads.slotCatalog} />
       )}
     </div>
   );

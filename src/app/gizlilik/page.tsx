@@ -14,8 +14,8 @@ export default function Privacy() {
       <p>Hesabını çalıştırmak, seçtiğin ciltleri göstermek ve istediğin fiyat alarmlarını iletmek için; hukuki dayanak, üyelik ilişkisinin kurulması ve yürütülmesidir. Reklam e-postası gönderilmez, veriler satılmaz.</p>
       <H>Kimlerle paylaşılır</H>
       <p>Site trafiği Cloudflare üzerinden geçer. E-posta gönderimi açıldığında adresin, iletiyi taşıyan e-posta hizmetiyle paylaşılır.</p>
-      <H>Çerezler</H>
-      <p>Yalnızca giriş yaptığında oturumunu açık tutan zorunlu bir çerez kullanılır. Tema seçimin tarayıcında saklanır. İzleme çerezi yoktur.</p>
+      <H>Çerezler ve reklamlar</H>
+      <p>Giriş yaptığında oturumunu açık tutan zorunlu bir çerez kullanılır; tema seçimin tarayıcında saklanır. Sitede Google AdSense reklamları etkin olduğunda Google ve iş ortakları, ilgi alanına göre veya genel reklamlar gösterebilmek için çerez kullanabilir; dilediğinde Google Reklam Ayarları üzerinden kişiselleştirilmiş reklamları kapatabilirsin.</p>
       <H>Mağaza ve pazaryeri bağlantıları (Satış Ortaklığı)</H>
       <p>Mangastik, Amazon Gelir Ortaklığı Programı ve diğer mağaza/pazaryeri satış ortaklığı programlarına katılabilir; bu bağlantılar üzerinden yapılan nitelikli satın alımlardan komisyon kazanabilir. Bu durum ödediğin fiyatı değiştirmez. Mağazaya veya pazaryerine geçtiğinde ilgili sitenin kendi gizlilik ve çerez kuralları geçerlidir.</p>
       <H>Hakların</H>

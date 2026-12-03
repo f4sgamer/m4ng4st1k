@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Caveat, Dela_Gothic_One, JetBrains_Mono, M_PLUS_1p, Newsreader } from "next/font/google";
 import { MobileBar } from "@/components/MobileBar";
 import { SiteChrome } from "@/components/SiteChrome";
+import { getAdSettings } from "@/lib/ads";
 import { currentUser } from "@/lib/auth";
 import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import "./globals.css";
@@ -41,7 +43,7 @@ function formatTodayTr(date: Date): string {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const user = await currentUser();
+  const [user, ads] = await Promise.all([currentUser(), getAdSettings()]);
   const userBrief = user ? { email: user.email, handle: user.handle, role: user.role } : null;
   const dateLabel = formatTodayTr(new Date());
 
@@ -64,6 +66,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       suppressHydrationWarning
     >
       <head>
+        {ads.adsenseClient && <meta name="google-adsense-account" content={ads.adsenseClient} />}
         <script
           dangerouslySetInnerHTML={{
             __html: `try{if(localStorage.getItem("tema")==="dark"){document.documentElement.dataset.theme="dark";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#a80022");}}catch(e){}`,
@@ -72,6 +75,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }} />
       </head>
       <body className="min-h-dvh">
+        {ads.enabled && ads.adsenseClient && (
+          <Script
+            id="adsense-js"
+            strategy="afterInteractive"
+            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ads.adsenseClient)}`}
+            crossOrigin="anonymous"
+          />
+        )}
         {DEMO && (
           <p className="bg-[#15152b] px-4 py-1.5 text-center text-xs font-bold text-[#ffd400]">
             Örnek veri: fiyatlar, stoklar ve yayınevi eşleşmeleri gerçek değildir.

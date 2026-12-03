@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
+import { normalizeAdSlot, normalizeAdsenseClient } from "@/lib/ads";
 import { validateAffiliateTemplate } from "@/lib/affiliate";
 import { matchAll } from "@/ingest/run";
 import { slugify } from "@/lib/text";
@@ -197,4 +198,61 @@ export async function saveAffiliatePartner(_: Result, f: FormData): Promise<Resu
   revalidatePath("/", "layout");
   revalidatePath("/yonetim", "layout");
   return { ok: "Ortaklık ayarları kaydedildi ve canlıya yansıdı." };
+}
+
+export async function saveAdSettings(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const enabled = f.get("etkin") === "1";
+  const rawClient = str(f, "istemci");
+  const adsenseClient = rawClient ? normalizeAdsenseClient(rawClient) : null;
+  if (rawClient && !adsenseClient) {
+    return { error: "Yayıncı kimliği ca-pub-1234567890123456 biçiminde olmalı." };
+  }
+
+  const slotChecks = [
+    ["Ana sayfa slotu", str(f, "slot_home")],
+    ["Haberler slotu", str(f, "slot_news")],
+    ["Katalog slotu", str(f, "slot_catalog")],
+  ] as const;
+  for (const [label, val] of slotChecks) {
+    if (val && !normalizeAdSlot(val)) {
+      return { error: `${label} yalnızca rakamlardan oluşmalı (6–20 hane).` };
+    }
+  }
+
+  const slotHome = normalizeAdSlot(str(f, "slot_home"));
+  const slotNews = normalizeAdSlot(str(f, "slot_news"));
+  const slotCatalog = normalizeAdSlot(str(f, "slot_catalog"));
+  const adsTxtExtra = str(f, "ads_txt").slice(0, 1000) || null;
+
+  const db = await getDb();
+  await db
+    .insert(s.adSettings)
+    .values({
+      id: 1,
+      enabled,
+      adsenseClient,
+      slotHome,
+      slotNews,
+      slotCatalog,
+      adsTxtExtra,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: s.adSettings.id,
+      set: {
+        enabled,
+        adsenseClient,
+        slotHome,
+        slotNews,
+        slotCatalog,
+        adsTxtExtra,
+        updatedAt: new Date(),
+      },
+    });
+
+  revalidatePath("/", "layout");
+  revalidatePath("/ads.txt");
+  revalidatePath("/yonetim/ortaklik");
+  return { ok: "Reklam ayarları ve ads.txt güncellendi." };
 }

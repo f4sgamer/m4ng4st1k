@@ -2,9 +2,10 @@ import Link from "next/link";
 import { AdminForm } from "@/components/AdminForm";
 import { StoreLogo } from "@/components/StoreLogo";
 import { adminAffiliatePartners, adminStores } from "@/db/admin";
+import { buildAdsTxt, getAdSettings } from "@/lib/ads";
 import { buildPartnerTargetUrl, hasConfiguredAffiliate } from "@/lib/affiliate";
 import { requireAdmin } from "@/lib/auth";
-import { saveAffiliatePartner } from "../islemler";
+import { saveAdSettings, saveAffiliatePartner } from "../islemler";
 
 const PARTNER_GUIDES: Record<
   string,
@@ -32,7 +33,12 @@ const PARTNER_GUIDES: Record<
 
 export default async function AffiliateAdminPage() {
   await requireAdmin();
-  const [partners, stores] = await Promise.all([adminAffiliatePartners(), adminStores()]);
+  const [partners, stores, ads] = await Promise.all([
+    adminAffiliatePartners(),
+    adminStores(),
+    getAdSettings(),
+  ]);
+  const adsTxtPreview = buildAdsTxt(ads);
 
   const partnerClicks7 = partners.reduce((a, p) => a + p.clicks7, 0);
   const partnerClicks30 = partners.reduce((a, p) => a + p.clicks30, 0);
@@ -227,6 +233,111 @@ export default async function AffiliateAdminPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      {/* Google AdSense & Rahatsız Etmeyen Reklam Alanları */}
+      <section className="glass space-y-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-display text-lg font-bold">Google AdSense &amp; Rahatsız Etmeyen Reklamlar</h3>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  ads.enabled && ads.adsenseClient
+                    ? "bg-emerald-600/15 text-emerald-800 dark:text-emerald-300"
+                    : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                }`}
+              >
+                {ads.enabled && ads.adsenseClient ? "Reklamlar Aktif" : ads.adsenseClient ? "Doğrulama Hazır (Reklam Kapalı)" : "Kurulum Bekleniyor"}
+              </span>
+            </div>
+            <p className="mt-1 max-w-3xl text-xs text-muted">
+              Pop-up, tam ekran geçiş veya yapışkan alt bar kullanılmaz. Yalnızca içerik aralarına oturan yatay banner alanları açılır;
+              yayıncı kimliğini girdiğin anda <code className="font-mono">/ads.txt</code> ve site doğrulama etiketi otomatik yayınlanır.
+            </p>
+          </div>
+          <a
+            href="https://adsense.google.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="glass-btn rounded-full px-3 py-1 text-xs"
+          >
+            Google AdSense ↗
+          </a>
+        </div>
+
+        <AdminForm action={saveAdSettings} submit="Reklam ayarlarını kaydet" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
+            <input type="checkbox" name="etkin" value="1" defaultChecked={ads.enabled} className="size-4" />
+            <span>Reklam birimlerini ve AdSense scriptini sitede etkinleştir</span>
+          </label>
+
+          <label>
+            <span className="adm-lab">Yayıncı Kimliği (ca-pub-...)</span>
+            <input
+              name="istemci"
+              className="adm-in w-full font-mono text-xs"
+              maxLength={40}
+              defaultValue={ads.adsenseClient ?? ""}
+              placeholder="ca-pub-1234567890123456"
+            />
+          </label>
+
+          <label>
+            <span className="adm-lab">Ana Sayfa Slot ID (Bölümler arası)</span>
+            <input
+              name="slot_home"
+              className="adm-in w-full font-mono text-xs"
+              maxLength={30}
+              defaultValue={ads.slotHome ?? ""}
+              placeholder="İsteğe bağlı (ör. 1234567890)"
+            />
+          </label>
+
+          <label>
+            <span className="adm-lab">Haberler Slot ID (/haberler &amp; detay)</span>
+            <input
+              name="slot_news"
+              className="adm-in w-full font-mono text-xs"
+              maxLength={30}
+              defaultValue={ads.slotNews ?? ""}
+              placeholder="İsteğe bağlı (ör. 2345678901)"
+            />
+          </label>
+
+          <label>
+            <span className="adm-lab">Katalog Slot ID (/kesfet &amp; /manga alt)</span>
+            <input
+              name="slot_catalog"
+              className="adm-in w-full font-mono text-xs"
+              maxLength={30}
+              defaultValue={ads.slotCatalog ?? ""}
+              placeholder="İsteğe bağlı (ör. 3456789012)"
+            />
+          </label>
+
+          <label className="sm:col-span-2">
+            <span className="adm-lab">Ek ads.txt satırları (isteğe bağlı)</span>
+            <input
+              name="ads_txt"
+              className="adm-in w-full font-mono text-xs"
+              maxLength={1000}
+              defaultValue={ads.adsTxtExtra ?? ""}
+              placeholder="AdSense satırı otomatik üretilir; ekstra ağ varsa buraya ekle"
+            />
+          </label>
+        </AdminForm>
+
+        {adsTxtPreview && (
+          <div className="rounded-lg border border-line bg-bg/50 px-3 py-2 text-xs">
+            <span className="font-semibold text-muted">Otomatik </span>
+            <a href="/ads.txt" target="_blank" rel="noopener noreferrer" className="font-mono text-accent2 underline">
+              /ads.txt
+            </a>
+            <span className="font-semibold text-muted"> çıktısı: </span>
+            <code className="font-mono">{adsTxtPreview.trim()}</code>
+          </div>
+        )}
       </section>
     </div>
   );
