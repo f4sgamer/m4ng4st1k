@@ -491,18 +491,18 @@ export const followedShelves = (userId: string) => rows<PublicShelfSummary>(sql`
 export const discoverPublicShelves = (viewerId?: string | null, limit = 12) => rows<PublicShelfSummary>(sql`
   SELECT u.id AS "userId", u.handle,
     count(c.volume_id)::int AS "ownedCount",
-    count(DISTINCT v.series_id)::int AS "seriesCount",
+    count(DISTINCT vo.series_id)::int AS "seriesCount",
     (SELECT count(*)::int FROM shelf_follows sf2 WHERE sf2.followed_user_id = u.id) AS "followerCount",
     ${viewerId ? sql`EXISTS (SELECT 1 FROM shelf_follows sf WHERE sf.follower_id = ${viewerId} AND sf.followed_user_id = u.id)` : sql`false`} AS "isFollowing",
     coalesce((SELECT array_agg(cov) FROM (
-      SELECT DISTINCT ON (v2.series_id) ${COVER} AS cov
-      FROM collection_items c2 JOIN volumes v2 ON v2.id = c2.volume_id
+      SELECT DISTINCT ON (v.series_id) ${COVER} AS cov
+      FROM collection_items c2 JOIN volumes v ON v.id = c2.volume_id
       WHERE c2.user_id = u.id AND ${COVER} IS NOT NULL
-      ORDER BY v2.series_id, v2.number LIMIT 4
+      ORDER BY v.series_id, v.number LIMIT 4
     ) t), '{}') AS covers
   FROM users u
   LEFT JOIN collection_items c ON c.user_id = u.id
-  LEFT JOIN volumes v ON v.id = c.volume_id
+  LEFT JOIN volumes vo ON vo.id = c.volume_id
   WHERE u.shelf_public = true AND u.handle IS NOT NULL
     ${viewerId ? sql`AND u.id <> ${viewerId}` : sql``}
   GROUP BY u.id
