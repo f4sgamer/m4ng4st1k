@@ -49,13 +49,13 @@ export function FilterPanel({ f, opts }: { f: Filters; opts: Opts }) {
       </button>
       {open && <div className="fixed inset-0 z-30 bg-black/55 backdrop-blur-xs lg:hidden" onClick={() => setOpen(false)} />}
       <form action="/ara" aria-label="Filtreler"
-        className={`${open ? "fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col rounded-t-3xl border-t border-line bg-card p-5 backdrop-blur-xl" : "hidden"} lg:glass lg:static lg:z-auto lg:block lg:max-h-none lg:p-5`}>
+        className={`${open ? "fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col rounded-t-3xl border-t border-line bg-(--c-card-solid) p-5 shadow-2xl" : "hidden"} lg:glass lg:static lg:z-auto lg:block lg:max-h-none lg:p-5`}>
         {f.q && <input type="hidden" name="q" value={f.q} />}
         {f.sort !== "populer" && <input type="hidden" name="sirala" value={f.sort} />}
         <div className="flex items-center justify-between pb-2">
           <h2 className="font-display text-xl font-semibold">Filtreler</h2>
           {n > 0 && <Link href={filterUrl(f, CLEAR)} className="book-a text-xs">Temizle</Link>}
-          <button type="button" onClick={() => setOpen(false)} aria-label="Filtreleri kapat" className="grid size-10 cursor-pointer place-items-center text-2xl lg:hidden">×</button>
+          <button type="button" onClick={() => setOpen(false)} aria-label="Filtreleri kapat" className="grid size-10 cursor-pointer place-items-center rounded-full text-2xl text-ink hover:bg-black/8 lg:hidden dark:hover:bg-white/12">×</button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <fieldset className="border-b border-line pb-3">

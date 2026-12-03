@@ -156,7 +156,7 @@ export function HeaderSearch() {
             type="button"
             onClick={() => setExpanded(false)}
             aria-label="Aramayı kapat"
-            className="ml-0.5 grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-black/8 hover:text-ink"
+            className="ml-0.5 grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-black/8 hover:text-ink dark:hover:bg-white/12"
           >
             ✕
           </button>
@@ -174,7 +174,7 @@ export function HeaderSearch() {
                 href={r.href}
                 onClick={() => setExpanded(false)}
                 className={`flex items-baseline justify-between gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
-                  i === active ? "bg-card font-semibold" : "hover:bg-card"
+                  i === active ? "bg-black/8 font-semibold dark:bg-white/12" : "hover:bg-black/6 dark:hover:bg-white/10"
                 }`}
               >
                 <span className="min-w-0 truncate">

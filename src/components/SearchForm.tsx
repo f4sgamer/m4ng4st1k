@@ -92,7 +92,7 @@ export function SearchForm({ defaultValue, sort, big }: { defaultValue?: string;
               <Link
                 href={r.href}
                 onClick={() => setOpen(false)}
-                className={`flex items-baseline justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${i === active ? "bg-card font-semibold" : "hover:bg-card"}`}
+                className={`flex items-baseline justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${i === active ? "bg-black/8 font-semibold dark:bg-white/12" : "hover:bg-black/6 dark:hover:bg-white/10"}`}
               >
                 <span className="min-w-0 truncate">
                   <span className="block truncate font-semibold">{r.label}</span>
