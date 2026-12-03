@@ -41,7 +41,8 @@ jobs:
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" 'bash -s' <<'REMOTE'
           set -euo pipefail
           cd /var/www/mangastik
-          chown -R mangastik:mangastik src drizzle scripts package.json package-lock.json AGENTS.md .github next.config.ts tsconfig.json postcss.config.mjs vitest.config.mts
+          chown mangastik:mangastik /var/www/mangastik
+          find /var/www/mangastik -mindepth 1 -maxdepth 1 ! -name node_modules -exec chown -R mangastik:mangastik {} +
 
           LOCK_HASH=$(sha256sum package-lock.json | awk "{print \$1}")
           PREV_HASH=$(cat /var/www/mangastik/.data/.lock_hash 2>/dev/null || true)
