@@ -1,0 +1,73 @@
+name: Deploy to mangastik.com
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-mangastik
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH deploy key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Sync files to VPS
+        run: |
+          rsync -az --delete \
+            --exclude '.git' \
+            --exclude 'node_modules' \
+            --exclude '.next' \
+            --exclude '.data' \
+            --exclude '.env' \
+            --exclude 'tsconfig.tsbuildinfo' \
+            ./ "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/mangastik/"
+
+      - name: Migrate, build, restart and verify live site
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd /var/www/mangastik
+          chown -R mangastik:mangastik src drizzle scripts package.json package-lock.json AGENTS.md .github next.config.ts tsconfig.json postcss.config.mjs vitest.config.mts
+
+          LOCK_HASH=$(sha256sum package-lock.json | awk "{print \$1}")
+          PREV_HASH=$(cat /var/www/mangastik/.data/.lock_hash 2>/dev/null || true)
+
+          set -a
+          . /etc/mangastik.env
+          set +a
+
+          if [ ! -d node_modules ] || [ "$LOCK_HASH" != "$PREV_HASH" ]; then
+            su -s /bin/bash mangastik -c "cd /var/www/mangastik && npm ci"
+            mkdir -p /var/www/mangastik/.data
+            printf '%s' "$LOCK_HASH" > /var/www/mangastik/.data/.lock_hash
+            chown -R mangastik:mangastik /var/www/mangastik/.data/.lock_hash
+          fi
+
+          su -s /bin/bash mangastik -c "cd /var/www/mangastik && npm run db:setup && npm run build"
+          systemctl restart mangastik.service
+          sleep 2
+          systemctl is-active --quiet mangastik.service
+
+          for p in "/" "/manga" "/haberler" "/kesfet" "/takvim"; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" "https://mangastik.com$p")
+            echo "HTTP $code $p"
+            if [ "$code" != "200" ]; then
+              echo "Deploy verification failed on $p (HTTP $code)"
+              exit 1
+            fi
+          done
+          REMOTE

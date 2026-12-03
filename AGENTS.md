@@ -18,10 +18,11 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Canlıya Alma (Deployment) Kuralı
 
-- Kullanıcı aksini açıkça söylemedikçe, projede yapılan **her kod veya yapılandırma değişikliğinden sonra** değişiklikleri mutlaka:
+- Kullanıcı aksini açıkça söylemedikçe, projede yapılan **her kod veya yapılandırma değişikliğinden sonra** değişiklikleri mutlaka canlıya al:
   1. `npm run typecheck` ve ilgili testlerle (`npm test`) doğrula,
   2. `git add` / `git commit` / `git push origin main` ile GitHub'a gönder,
-  3. Canlı sunucuya (`mangastik.com` — `/var/www/mangastik`) aktar, veritabanı geçişi varsa `npm run db:setup` çalıştır, `npm run build` ile derle, `systemctl restart mangastik.service` ile servisi yenile ve canlı URL'lerde HTTP 200 döndüğünü doğrula.
+  3. **`git push origin main` otomatik olarak `.github/workflows/deploy.yml` (GitHub Actions) üzerinden canlı sunucuya (`mangastik.com`, IP: `[sunucu-ip]`, kullanıcı: `root`, dizin: `/var/www/mangastik`, servis: `mangastik.service`) aktarır, `npm run db:setup`, `npm run build` ve `systemctl restart mangastik.service` çalıştırır.**
+  4. Push sonrası mutlaka `gh run list --workflow=deploy.yml -L 1` ve `gh run watch` ile deploy işinin başarılı (`completed / success`) olduğunu ve `https://mangastik.com` adresinin HTTP 200 döndüğünü doğrula.
 - "Sadece yerel yap", "canlıya alma" veya "şimdilik pushlama" gibi açık bir talimat yoksa hiçbir değişikliği yalnızca yerelde bırakma.
-- Güvenlik gereği sunucu parolalarını, `.env` / `/etc/mangastik.env` içeriğini veya gizli anahtarları kesinlikle git reposuna veya sohbet çıktısına yazma.
+- Güvenlik gereği SSH anahtarları ve parolalar şifreli GitHub Secrets (`VPS_SSH_KEY`, `VPS_HOST`, `VPS_USER`) içinde saklanır; parolaları, `.env` / `/etc/mangastik.env` içeriğini veya gizli anahtarları kesinlikle git reposuna veya sohbet çıktısına yazma.
 
