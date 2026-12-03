@@ -258,37 +258,102 @@ export const sponsoredSlots = pgTable("sponsored_slots", {
   active: boolean("active").notNull().default(true),
 });
 
-/* ---------- İkinci El Pazaryeri İlanları ---------- */
-/** Sahibinden, Letgo, Dolap, Gardrops vb. kaynaklardan gelen ikinci el ilanlar. */
-export const secondhandListings = pgTable("secondhand_listings", {
+/* ---------- Mangastik İkinci El Manga Pazaryeri (C2C) ---------- */
+/** Üyelerin doğrudan %0 satıcı komisyonuyla ikinci el manga sattığı ilan tablosu. */
+export const marketListings = pgTable("market_listings", {
   id: serial("id").primaryKey(),
-  /** "sahibinden" | "letgo" | "dolap" | "gardrops" | "diger" */
-  platform: text("platform").notNull(),
-  externalId: text("external_id").notNull(),
   slug: text("slug").notNull().unique(),
-  url: text("url").notNull(),
-  title: text("title").notNull(),
-  description: text("description"),
-  /** Kuruş cinsinden fiyat; null ise fiyat belirtilmemiş/geçersiz */
-  price: integer("price"),
-  city: text("city"),
-  condition: text("condition"),
-  imageUrl: text("image_url"),
+  sellerId: uuid("seller_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   seriesId: integer("series_id").references(() => series.id, { onDelete: "set null" }),
-  volumeNumber: integer("volume_number"),
-  /** "title": başlıktan eşleşti, "description": açıklamadan eşleşti, "unlisted": eşleşmedi */
-  matchSource: text("match_source").notNull().default("unlisted"),
-  /** Başlık ve açıklamada bilinen seri yoksa true (Listelenmemiş İlanlar) */
-  unlisted: boolean("unlisted").notNull().default(true),
+  volumeId: integer("volume_id").references(() => volumes.id, { onDelete: "set null" }),
+  isSet: boolean("is_set").notNull().default(false),
+  /** Ör: "1. Cilt" veya "1-5. Cilt Set" */
+  volumeSpec: text("volume_spec"),
+  volumeCount: integer("volume_count").notNull().default(1),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  /** "sifir_gibi" | "cok_iyi" | "iyi" | "okunmus" */
+  condition: text("condition").notNull().default("cok_iyi"),
+  conditionTags: text("condition_tags").array().notNull().default(sql`'{}'::text[]`),
+  /** Kuruş cinsinden satış fiyatı (satıcıya %100 net kalır) */
+  price: integer("price").notNull(),
+  city: text("city").notNull(),
+  district: text("district"),
+  /** "kargo" | "elden" | "ikisi" */
+  deliveryMode: text("delivery_mode").notNull().default("ikisi"),
+  /** "alici" | "satici" */
+  shippingPayer: text("shipping_payer").notNull().default("alici"),
+  /** Sunucuda saklanan WebP fotoğraf yolları (/api/pazar/foto/...) */
+  photos: text("photos").array().notNull().default(sql`'{}'::text[]`),
+  /** "active" | "reserved" | "sold" | "removed" */
+  status: text("status").notNull().default("active"),
+  views: integer("views").notNull().default(0),
   searchText: text("search_text").notNull(),
-  active: boolean("active").notNull().default(true),
-  lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
   createdAt: createdAt(),
 }, (t) => [
-  uniqueIndex("secondhand_platform_ext_uq").on(t.platform, t.externalId),
-  index("secondhand_series_idx").on(t.seriesId),
-  index("secondhand_unlisted_idx").on(t.unlisted, t.active),
+  index("market_listings_status_created_idx").on(t.status, t.createdAt),
+  index("market_listings_series_idx").on(t.seriesId, t.status),
+  index("market_listings_seller_idx").on(t.sellerId, t.status),
+  index("market_listings_price_idx").on(t.status, t.price),
 ]);
+
+/** Sistem içi teklif / pazarlık (özel ilan açma derdini bitirir). */
+export const marketOffers = pgTable("market_offers", {
+  id: serial("id").primaryKey(),
+  listingId: integer("listing_id").notNull().references(() => marketListings.id, { onDelete: "cascade" }),
+  buyerId: uuid("buyer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  offerPrice: integer("offer_price").notNull(),
+  message: text("message"),
+  /** "pending" | "accepted" | "rejected" | "cancelled" */
+  status: text("status").notNull().default("pending"),
+  sellerReply: text("seller_reply"),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [
+  index("market_offers_listing_idx").on(t.listingId, t.status),
+  index("market_offers_buyer_idx").on(t.buyerId, t.createdAt),
+]);
+
+/** Güvenli alışveriş & emanet siparişleri (iade halinde alıcı güvencesi %100 iade garantili). */
+export const marketOrders = pgTable("market_orders", {
+  id: serial("id").primaryKey(),
+  orderCode: text("order_code").notNull().unique(),
+  listingId: integer("listing_id").notNull().references(() => marketListings.id, { onDelete: "restrict" }),
+  buyerId: uuid("buyer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  sellerId: uuid("seller_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  itemPrice: integer("item_price").notNull(),
+  /** %4,9 (min 9,90 TL, tavan 49 TL); elden teslimde 0 */
+  buyerProtectionFee: integer("buyer_protection_fee").notNull().default(0),
+  /** Bireysel satıcı komisyonu: %0 */
+  sellerCommission: integer("seller_commission").notNull().default(0),
+  shippingFee: integer("shipping_fee").notNull().default(0),
+  totalPaid: integer("total_paid").notNull(),
+  /** "kargo" | "elden" */
+  deliveryMethod: text("delivery_method").notNull().default("kargo"),
+  /** "awaiting_shipment" | "shipped" | "completed" | "disputed" | "refunded" | "cancelled" */
+  status: text("status").notNull().default("awaiting_shipment"),
+  shippingCarrier: text("shipping_carrier"),
+  trackingCode: text("tracking_code"),
+  shippingAddress: text("shipping_address"),
+  buyerNote: text("buyer_note"),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [
+  index("market_orders_buyer_idx").on(t.buyerId, t.createdAt),
+  index("market_orders_seller_idx").on(t.sellerId, t.createdAt),
+]);
+
+/** Tamamlanan sipariş sonrası satıcı değerlendirmesi. */
+export const marketReviews = pgTable("market_reviews", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().unique().references(() => marketOrders.id, { onDelete: "cascade" }),
+  reviewerId: uuid("reviewer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  sellerId: uuid("seller_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  rating: integer("rating").notNull(),
+  comment: text("comment"),
+  createdAt: createdAt(),
+}, (t) => [index("market_reviews_seller_idx").on(t.sellerId)]);
 
 /* ---------- Kişisel Kitaplık Not Defteri ---------- */
 /** Kullanıcının özel kitaplığındaki her seri için serbest tuval notları ve çıkartmaları. */

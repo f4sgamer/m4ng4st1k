@@ -5,7 +5,6 @@ import { getDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { matchAll } from "@/ingest/run";
-import { saveSecondhandBatch, SECONDHAND_PLATFORMS, type RawSecondhand, type SecondhandPlatform } from "@/ingest/secondhand";
 import { slugify } from "@/lib/text";
 
 export type Result = { error?: string; ok?: string };
@@ -141,83 +140,27 @@ export async function deleteSponsored(_: Result, f: FormData): Promise<Result> {
   return { ok: "Kaldırıldı." };
 }
 
-export async function importSecondhandJson(_: Result, f: FormData): Promise<Result> {
-  await requireAdmin();
-  const raw = str(f, "json");
-  if (!raw) return { error: "JSON verisi yapıştır." };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { error: "Geçersiz JSON biçimi." };
-  }
-  const arr = Array.isArray(parsed) ? parsed : [parsed];
-  const valid: RawSecondhand[] = [];
-  for (const row of arr.slice(0, 500)) {
-    if (!row || typeof row !== "object") continue;
-    const o = row as Record<string, unknown>;
-    const platformRaw = String(o.platform ?? "diger").toLowerCase();
-    const platform: SecondhandPlatform = Object.hasOwn(SECONDHAND_PLATFORMS, platformRaw)
-      ? (platformRaw as SecondhandPlatform)
-      : "diger";
-    const url = String(o.url ?? "").trim();
-    const title = String(o.title ?? "").trim();
-    const externalId = String(o.externalId ?? url).trim();
-    if (!url || !title || !/^https?:\/\//i.test(url)) continue;
-    const priceRaw = typeof o.price === "number" ? (o.price < 10_000 ? Math.round(o.price * 100) : Math.round(o.price)) : null;
-    valid.push({
-      platform,
-      externalId,
-      url,
-      title,
-      description: typeof o.description === "string" ? o.description : null,
-      price: priceRaw,
-      city: typeof o.city === "string" ? o.city : null,
-      condition: typeof o.condition === "string" ? o.condition : null,
-      imageUrl: typeof o.imageUrl === "string" ? o.imageUrl : null,
-    });
-  }
-  if (!valid.length) return { error: "Geçerli ilan kaydı bulunamadı (url ve title zorunlu)." };
-  const r = await saveSecondhandBatch(valid);
-  revalidatePath("/ikinci-el");
-  revalidatePath("/yonetim/ikinci-el");
-  revalidatePath("/");
-  return {
-    ok: `${r.saved} ilan eklendi (${r.saved - r.unlisted} seriye eşleşti, ${r.unlisted} listelenmemiş, ${r.excluded} elendi).`,
-  };
-}
-
-export async function addSecondhandManual(_: Result, f: FormData): Promise<Result> {
-  await requireAdmin();
-  const platformRaw = str(f, "platform").toLowerCase();
-  const platform: SecondhandPlatform = Object.hasOwn(SECONDHAND_PLATFORMS, platformRaw)
-    ? (platformRaw as SecondhandPlatform)
-    : "diger";
-  const title = str(f, "baslik");
-  const url = str(f, "url");
-  const description = str(f, "aciklama") || null;
-  const price = kurus(str(f, "fiyat"));
-  const city = str(f, "sehir") || null;
-  const condition = str(f, "durum") || null;
-  if (!title || !/^https?:\/\//i.test(url)) return { error: "Başlık ve geçerli https URL zorunlu." };
-  if (price === undefined) return { error: "Fiyat geçersiz." };
-  const r = await saveSecondhandBatch([
-    { platform, externalId: url, url, title, description, price, city, condition },
-  ]);
-  revalidatePath("/ikinci-el");
-  revalidatePath("/yonetim/ikinci-el");
-  revalidatePath("/");
-  if (!r.saved) return { error: "İlan reddedildi (yasaklı ifade veya manga ilgisi yok)." };
-  return { ok: r.unlisted ? "Listelenmemiş İlanlar kategorisine eklendi." : "Seri ile eşleştirilerek eklendi." };
-}
-
-export async function deleteSecondhand(_: Result, f: FormData): Promise<Result> {
+export async function removeMarketListing(_: Result, f: FormData): Promise<Result> {
   await requireAdmin();
   const id = num(f, "id");
-  if (!id) return { error: "Geçersiz kayıt." };
-  await (await getDb()).delete(s.secondhandListings).where(eq(s.secondhandListings.id, id));
+  if (!id) return { error: "Geçersiz ilan." };
+  await (await getDb()).update(s.marketListings).set({ status: "removed", updatedAt: new Date() }).where(eq(s.marketListings.id, id));
   revalidatePath("/ikinci-el");
   revalidatePath("/yonetim/ikinci-el");
   revalidatePath("/");
-  return { ok: "İlan silindi." };
+  return { ok: "İlan yayından kaldırıldı." };
+}
+
+export async function refundDisputedOrder(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "id");
+  if (!id) return { error: "Geçersiz sipariş." };
+  const db = await getDb();
+  const [ord] = await db.select({ id: s.marketOrders.id, listingId: s.marketOrders.listingId }).from(s.marketOrders).where(eq(s.marketOrders.id, id));
+  if (!ord) return { error: "Sipariş bulunamadı." };
+  await db.update(s.marketOrders).set({ status: "refunded", updatedAt: new Date() }).where(eq(s.marketOrders.id, id));
+  await db.update(s.marketListings).set({ status: "active", updatedAt: new Date() }).where(eq(s.marketListings.id, ord.listingId));
+  revalidatePath("/yonetim/ikinci-el");
+  revalidatePath("/ikinci-el");
+  return { ok: "Sipariş alıcı güvencesi dahil %100 iade edildi olarak işlendi." };
 }

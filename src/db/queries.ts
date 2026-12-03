@@ -421,65 +421,6 @@ export const activeSponsored = (placement = "home") => rows<SponsoredSpot>(sql`
   WHERE sp.active AND sp.placement IN (${placement}, 'all') AND now() BETWEEN sp.starts_at AND sp.ends_at
   GROUP BY sp.id, st.id ORDER BY sp.id LIMIT 3`);
 
-/* ---------- İkinci El İlan Sorguları ---------- */
-export type SecondhandCard = {
-  id: number; platform: string; slug: string; url: string; title: string; description: string | null;
-  price: number | null; city: string | null; condition: string | null; imageUrl: string | null;
-  seriesId: number | null; seriesTitle: string | null; seriesSlug: string | null;
-  volumeNumber: number | null; matchSource: string; unlisted: boolean; lastSeenAt: string; total?: number;
-};
-
-export async function listSecondhand(opts: { q?: string; platform?: string; unlisted?: boolean; page?: number; limit?: number } = {}) {
-  const limit = opts.limit ?? 24;
-  const page = Math.max(1, opts.page ?? 1);
-  const conds: SQL[] = [sql`sh.active = true`];
-  if (opts.unlisted !== undefined) conds.push(sql`sh.unlisted = ${opts.unlisted}`);
-  if (opts.platform && ["sahibinden", "letgo", "dolap", "gardrops", "diger"].includes(opts.platform)) {
-    conds.push(sql`sh.platform = ${opts.platform}`);
-  }
-  const tokens = opts.q ? searchTokens(opts.q) : [];
-  for (const t of tokens) conds.push(sql`sh.search_text LIKE ${`%${t}%`}`);
-  const items = await rows<SecondhandCard>(sql`
-    SELECT sh.id, sh.platform, sh.slug, sh.url, sh.title, sh.description, sh.price, sh.city, sh.condition,
-           sh.image_url AS "imageUrl", sh.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
-           sh.volume_number AS "volumeNumber", sh.match_source AS "matchSource", sh.unlisted,
-           sh.last_seen_at::text AS "lastSeenAt", count(*) OVER ()::int AS total
-    FROM secondhand_listings sh
-    LEFT JOIN series se ON se.id = sh.series_id
-    WHERE ${sql.join(conds, sql` AND `)}
-    ORDER BY sh.unlisted ASC, sh.price ASC NULLS LAST, sh.last_seen_at DESC
-    LIMIT ${limit} OFFSET ${(page - 1) * limit}`);
-  return { items, total: items[0]?.total ?? 0 };
-}
-
-export const getSecondhandBySlug = cache(async (slug: string) =>
-  (await rows<SecondhandCard>(sql`
-    SELECT sh.id, sh.platform, sh.slug, sh.url, sh.title, sh.description, sh.price, sh.city, sh.condition,
-           sh.image_url AS "imageUrl", sh.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
-           sh.volume_number AS "volumeNumber", sh.match_source AS "matchSource", sh.unlisted,
-           sh.last_seen_at::text AS "lastSeenAt"
-    FROM secondhand_listings sh LEFT JOIN series se ON se.id = sh.series_id
-    WHERE sh.slug = ${slug} AND sh.active = true LIMIT 1`))[0] ?? null);
-
-export const secondhandForSeries = (seriesId: number, limit = 6) => rows<SecondhandCard>(sql`
-  SELECT sh.id, sh.platform, sh.slug, sh.url, sh.title, sh.description, sh.price, sh.city, sh.condition,
-         sh.image_url AS "imageUrl", sh.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
-         sh.volume_number AS "volumeNumber", sh.match_source AS "matchSource", sh.unlisted,
-         sh.last_seen_at::text AS "lastSeenAt"
-  FROM secondhand_listings sh LEFT JOIN series se ON se.id = sh.series_id
-  WHERE sh.series_id = ${seriesId} AND sh.active = true
-  ORDER BY sh.price ASC NULLS LAST, sh.last_seen_at DESC LIMIT ${limit}`);
-
-export async function secondhandStats() {
-  const [row] = await rows<{ matched: number; unlisted: number }>(sql`
-    SELECT count(*) FILTER (WHERE active AND NOT unlisted)::int AS matched,
-           count(*) FILTER (WHERE active AND unlisted)::int AS unlisted
-    FROM secondhand_listings`);
-  const byPlatform = await rows<{ platform: string; count: number }>(sql`
-    SELECT platform, count(*)::int AS count FROM secondhand_listings WHERE active GROUP BY platform ORDER BY count DESC`);
-  return { matched: row?.matched ?? 0, unlisted: row?.unlisted ?? 0, byPlatform };
-}
-
 /* ---------- Manga Haberleri Sorguları ---------- */
 export type NewsCard = {
   id: number; slug: string; title: string; summary: string | null; url: string;

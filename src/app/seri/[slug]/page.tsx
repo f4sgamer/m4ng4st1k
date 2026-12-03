@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getSeries, newsForSeries, secondhandForSeries, seriesOffers, seriesVolumes } from "@/db/queries";
-import { PlatformBadge } from "@/components/PlatformBadge";
+import { getSeries, newsForSeries, seriesOffers, seriesVolumes } from "@/db/queries";
 import { SeriesCompleter } from "@/components/SeriesCompleter";
 import { currentUser } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
+import { marketListingsForSeries } from "@/lib/market";
+import { CONDITIONS } from "@/lib/market-shared";
 import { mineFor } from "@/lib/mine";
 import { formatPrice, volumeShort } from "@/lib/text";
 
@@ -29,7 +30,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
     seriesVolumes(s.slug),
     seriesOffers(s.id),
     currentUser(),
-    secondhandForSeries(s.id, 6),
+    marketListingsForSeries(s.id, 6),
     newsForSeries(s.id, 3),
   ]);
   const basla = Number(sp.basla);
@@ -93,35 +94,46 @@ export default async function SeriesPage({ params, searchParams }: Props) {
         />
       </div>
 
-      {used.length > 0 && (
-        <section className="mt-10">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-xl font-semibold">{s.title} ikinci el ilanları</h2>
-            <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="text-sm font-medium text-accent2 hover:underline">
-              Tüm ikinci eller →
+      <section className="glass mt-10 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-semibold">{s.title} ikinci el pazarı</h2>
+            <p className="mt-0.5 text-xs text-muted">Üyelerimizden %0 satıcı komisyonlu ikinci el ciltler ve setler</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/ikinci-el/sat?seri=${s.slug}`} className="btn-primary px-4 py-1.5 text-xs">
+              Elinde varsa %0 komisyonla sat →
+            </Link>
+            <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="glass-pill px-3.5 py-1.5 text-xs font-semibold">
+              Tüm ikinci eller
             </Link>
           </div>
-          <p className="mb-3 text-xs text-muted">
-            Uyarı: İkinci el ilanları harici platformlardan derlenir; fiyat ve ürün durumu satıcı sayfasında doğrulanmalıdır.
-          </p>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        </div>
+
+        {used.length > 0 ? (
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {used.map((u) => (
               <li key={u.id}>
                 <Link href={`/ikinci-el/${u.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <PlatformBadge platform={u.platform} />
-                    {u.city && <span className="truncate text-xs text-muted">{u.city}</span>}
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="rounded-full bg-bg px-2.5 py-0.5 font-semibold">{CONDITIONS[u.condition]?.short ?? u.condition}</span>
+                    <span className="truncate text-muted">{u.city}</span>
                   </div>
                   <p className="mt-2 line-clamp-2 text-sm font-semibold">{u.title}</p>
-                  <p className="mt-auto pt-2 font-mono text-base font-bold text-price">
-                    {u.price !== null ? formatPrice(u.price) : "Fiyat belirtilmemiş"}
-                  </p>
+                  <div className="mt-auto flex items-baseline justify-between pt-2">
+                    <p className="font-mono text-base font-bold text-price">{formatPrice(u.price)}</p>
+                    <span className="text-[11px] text-muted">{u.sellerName}</span>
+                  </div>
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
-      )}
+        ) : (
+          <p className="mt-3 text-xs text-muted">
+            Bu seride henüz ikinci el ilan yok. Rafındaki ciltleri 30 saniyede %0 komisyonla satışa koyabilirsin.
+          </p>
+        )}
+      </section>
 
       {relatedNews.length > 0 && (
         <section className="mt-10">

@@ -66,7 +66,7 @@ async function main() {
       return h.close();
     }
     // Silme yalnızca tüm mağazalar örnekse mümkündür; kullanıcı tablolarına da cilt/seri üzerinden yayılır.
-    await h.db.execute(sql`TRUNCATE stores, publishers, genres, series, volumes, listings, secondhand_listings, news_items RESTART IDENTITY CASCADE`);
+    await h.db.execute(sql`TRUNCATE stores, publishers, genres, series, volumes, listings, market_listings, news_items RESTART IDENTITY CASCADE`);
   }
 
   await h.db.transaction(async (db) => {
@@ -178,58 +178,49 @@ async function main() {
     console.log(`Örnek veri yüklendi: ${SERIES.length} seri, ${history.length} fiyat kaydı.`);
   });
 
-  // Örnek ikinci el ilanları (sınıflandırma + yasaklı ifade elemesi doğrulaması; sadece demo modda).
-  const { saveSecondhandBatch } = await import("../src/ingest/secondhand");
-  await saveSecondhandBatch([
-    {
-      platform: "sahibinden",
-      externalId: "demo-sh-1",
-      url: "https://www.sahibinden.com/ilan/ornek-berserk-1",
-      title: "Berserk 1. ve 2. Cilt Temiz Manga",
-      description: "Bir kez okundu, sırtında kırılma yok.",
-      price: 39000,
-      city: "İstanbul / Kadıköy",
-      condition: "Az kullanılmış",
-    },
-    {
-      platform: "dolap",
-      externalId: "demo-dl-2",
-      url: "https://dolap.com/urun/ornek-manga-karma-2",
-      title: "Manga Ciltleri Temiz Okunmuş",
-      description: "İçinde Chainsaw Man 1. cilt ve 2. cilt bulunuyor, şeffaf poşetli.",
-      price: 21000,
-      city: "Ankara",
-      condition: "Çok iyi",
-    },
-    {
-      platform: "letgo",
-      externalId: "demo-lg-3",
-      url: "https://www.letgo.com/item/ornek-one-piece-3",
-      title: "One Piece 3. Cilt Gerekli Şeyler",
-      price: 11500,
-      city: "İzmir",
-      condition: "İyi",
-    },
-    {
-      platform: "gardrops",
-      externalId: "demo-gd-4",
-      url: "https://www.gardrops.com/kadin/ornek-karisik-manga-4",
-      title: "Karışık Çizgi Roman ve Manga Paketi",
-      description: "Evdeki eski çizgi romanlarımı toplu veriyorum, detay mesajda.",
-      price: 35000,
-      city: "Bursa",
-      condition: "Kullanılmış",
-    },
-    {
-      platform: "dolap",
-      externalId: "demo-excluded-5",
-      url: "https://dolap.com/urun/ornek-ozel-ilan-5",
-      title: "Özel İlan — Bu İlanı Satın Almayın (Berserk)",
-      description: "Ayşe Hanım için ayrıldı.",
-      price: 1000,
+  // Örnek ikinci el pazar yeri ilanları (yalnızca yerel demo modunda).
+  const [demoSeller] = await h.db.insert(s.users).values({
+    email: "koleksiyoner@ornek.mangastik.local",
+    handle: "raf_koleksiyoner",
+    shelfPublic: true,
+    emailVerifiedAt: new Date(now),
+  }).onConflictDoNothing().returning({ id: s.users.id });
+  const sellerId = demoSeller?.id ?? (await rows<{ id: string }>(sql`SELECT id FROM users WHERE handle = 'raf_koleksiyoner' LIMIT 1`))[0]?.id;
+  if (sellerId) {
+    const { createMarketListing } = await import("../src/lib/market");
+    const firstSeries = await rows<{ id: number; slug: string }>(sql`SELECT id, slug FROM series`);
+    const idOf = (slug: string) => firstSeries.find((x) => x.slug === slug)?.id ?? null;
+    await createMarketListing(sellerId, {
+      seriesId: idOf("berserk"),
+      isSet: true,
+      volumeSpec: "1–3. Cilt",
+      volumeCount: 3,
+      title: "Berserk 1–3. Cilt Manga Seti — Athica (Sıfır Gibi)",
+      description: "Kentaro Miura imzalı, Athica basımı Berserk 1–3. cilt seti. Şeffaf poşetli, sırtında kırılma yok, sigarasız ortamda saklandı.",
+      condition: "sifir_gibi",
+      conditionTags: ["Şeffaf koruma poşetli", "Sırtında kırılma yok", "Sigarasız ortam"],
+      priceTl: 590,
       city: "İstanbul",
-    },
-  ]);
+      district: "Kadıköy",
+      deliveryMode: "ikisi",
+      shippingPayer: "alici",
+    });
+    await createMarketListing(sellerId, {
+      seriesId: idOf("chainsaw-man"),
+      isSet: false,
+      volumeSpec: "1. Cilt",
+      volumeCount: 1,
+      title: "Chainsaw Man 1. Cilt Manga — Gerekli Şeyler (Çok İyi)",
+      description: "Bir kez özenle okundu, ilk baskı. Ankara içi elden teslim (%0 ücret) veya kargo ile gönderilir.",
+      condition: "cok_iyi",
+      conditionTags: ["1 kez okundu", "İlk baskı"],
+      priceTl: 115,
+      city: "Ankara",
+      district: "Çankaya",
+      deliveryMode: "ikisi",
+      shippingPayer: "alici",
+    });
+  }
 
   await h.close();
 }

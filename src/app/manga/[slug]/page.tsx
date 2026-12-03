@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getSeries, getVolume, newsForSeries, secondhandForSeries, seriesVolumes } from "@/db/queries";
-import { PlatformBadge } from "@/components/PlatformBadge";
+import { getSeries, getVolume, newsForSeries, seriesVolumes } from "@/db/queries";
 import { VolumeDetailView } from "@/components/VolumeDetailView";
 import { currentUser } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
 import { volumeDetail } from "@/lib/detail";
+import { marketListingsForSeries } from "@/lib/market";
+import { CONDITIONS } from "@/lib/market-shared";
 import { mineFor } from "@/lib/mine";
 import { autoSummary } from "@/lib/shelf";
 import { formatPrice, volumeName } from "@/lib/text";
@@ -34,7 +35,7 @@ export default async function VolumePage({ params }: Props) {
   if (!s) notFound();
   const [user, used, relatedNews] = await Promise.all([
     currentUser(),
-    secondhandForSeries(s.id, 6),
+    marketListingsForSeries(s.id, 6),
     newsForSeries(s.id, 3),
   ]);
   const mine = user && await mineFor(user.id, s.id);
@@ -95,36 +96,49 @@ export default async function VolumePage({ params }: Props) {
         volumes={vols.map(({ id, slug, number, label, price, coverUrl }) => ({ id, slug, number, label, price, coverUrl }))}
       />
 
-      {/* İkinci El İlanları (Eşleşen) */}
-      {used.length > 0 && (
-        <section className="mt-10">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+      {/* Mangastik İkinci El Pazarı — Bu Seri İçin İlanlar + %0 Komisyonla Sat */}
+      <section className="glass mt-10 p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
             <h2 className="font-display text-xl font-semibold">{s.title} ikinci el ilanları</h2>
-            <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="text-sm font-medium text-accent2 hover:underline">
-              Tüm ikinci eller →
+            <p className="mt-0.5 text-xs text-muted">
+              Üyelerimizden doğrudan %0 satıcı komisyonlu ikinci el {s.title} ciltleri
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/ikinci-el/sat?seri=${s.slug}`} className="btn-primary px-4 py-1.5 text-xs">
+              Elinde varsa %0 komisyonla sat →
+            </Link>
+            <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="glass-pill px-3.5 py-1.5 text-xs font-semibold">
+              Tüm ikinci eller
             </Link>
           </div>
-          <p className="mb-3 text-xs text-muted">
-            Uyarı: İkinci el ilanları harici platformlardan derlenir; fiyat, baskı durumu ve içerik satıcı sayfasında kontrol edilmelidir.
-          </p>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        </div>
+
+        {used.length > 0 ? (
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {used.map((u) => (
               <li key={u.id}>
                 <Link href={`/ikinci-el/${u.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <PlatformBadge platform={u.platform} />
-                    {u.city && <span className="truncate text-xs text-muted">{u.city}</span>}
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="rounded-full bg-bg px-2.5 py-0.5 font-semibold">{CONDITIONS[u.condition]?.short ?? u.condition}</span>
+                    <span className="truncate text-muted">{u.city}</span>
                   </div>
                   <p className="mt-2 line-clamp-2 text-sm font-semibold">{u.title}</p>
-                  <p className="mt-auto pt-2 font-mono text-base font-bold text-price">
-                    {u.price !== null ? formatPrice(u.price) : "Fiyat belirtilmemiş"}
-                  </p>
+                  <div className="mt-auto flex items-baseline justify-between pt-2">
+                    <p className="font-mono text-base font-bold text-price">{formatPrice(u.price)}</p>
+                    <span className="text-[11px] text-muted">{u.sellerName}</span>
+                  </div>
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
-      )}
+        ) : (
+          <p className="mt-3 text-xs text-muted">
+            Bu seri için henüz ikinci el ilan açılmamış. Okuyup bitirdiğin cildini 30 saniyede %0 komisyonla ilk sen listele!
+          </p>
+        )}
+      </section>
 
       {/* Seri ile İlgili Manga Haberleri */}
       {relatedNews.length > 0 && (
