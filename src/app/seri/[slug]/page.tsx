@@ -98,11 +98,11 @@ export default async function SeriesPage({ params, searchParams }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-semibold">{s.title} ikinci el pazarı</h2>
-            <p className="mt-0.5 text-xs text-muted">Üyelerimizden %0 satıcı komisyonlu ikinci el ciltler ve setler</p>
+            <p className="mt-0.5 text-xs text-muted">Üyelerimizden şeffaf ve güvenceli ikinci el ciltler ve setler</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href={`/ikinci-el/sat?seri=${s.slug}`} className="btn-primary px-4 py-1.5 text-xs">
-              Elinde varsa %0 komisyonla sat →
+              Elinde varsa hemen sat →
             </Link>
             <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="glass-pill px-3.5 py-1.5 text-xs font-semibold">
               Tüm ikinci eller
@@ -130,7 +130,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
           </ul>
         ) : (
           <p className="mt-3 text-xs text-muted">
-            Bu seride henüz ikinci el ilan yok. Rafındaki ciltleri 30 saniyede %0 komisyonla satışa koyabilirsin.
+            Bu seride henüz ikinci el ilan yok. Rafındaki ciltleri 30 saniyede satışa koyabilirsin.
           </p>
         )}
       </section>

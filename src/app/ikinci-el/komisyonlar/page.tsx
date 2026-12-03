@@ -3,32 +3,36 @@ import Link from "next/link";
 import { CommissionCalculator } from "@/components/CommissionCalculator";
 
 export const metadata: Metadata = {
-  title: "İkinci El Komisyon Karşılaştırması: Mangastik vs Dolap, Gardrops, Sahibinden, Letgo",
+  title: "İkinci El Ücretler ve Alıcı Güvencesi — Mangastik",
   description:
-    "2026 güncel verileriyle Mangastik (%0 satıcı komisyonu, max 49 TL tavanlı & %100 iade garantili alıcı güvencesi) ile Dolap, Gardrops, Sahibinden ve Letgo kesintilerini karşılaştır.",
+    "Mangastik İkinci El Manga Pazarı şeffaf ücret tarifesi: Yalnızca %5 satıcı komisyonu (tavan 125 TL), %4,9 + 4,90 TL alıcı güvencesi (tavan 79 TL, iadede %100 geri ödemeli) ve elden teslimde %0 ücret.",
   alternates: { canonical: "/ikinci-el/komisyonlar" },
 };
 
-const SOLUTIONS = [
+const PRINCIPLES = [
   {
-    problem: "Dolap ve Sahibinden satıcıdan %15 kesiyor, kitap satınca elde para kalmıyor",
-    solution: "Mangastik'te satıcı komisyonu %0. 150 TL'ye koyduğun mangadan cebine kuruşu kuruşuna 150 TL girer.",
+    title: "Yalnızca %5 Satıcı Komisyonu (Tavan 125 TL)",
+    body: "Standart ikinci el satışlarda satıcıdan yüksek oranlı kesintiler yerine dengeli %5 hizmet bedeli alınır (en az 7,50 TL, en fazla 125 TL tavan). Yüksek fiyatlı koleksiyon setlerinde tavan kuralı satıcıyı korur.",
   },
   {
-    problem: "Gardrops '%0 komisyon' reklamı yapıp 100 TL'lik kitaba 81–87 TL alıcı koruma ekliyor",
-    solution: "Mangastik alıcı güvencesi yalnızca %4,9 (min 9,90 TL, en fazla 49 TL tavan!). 150 TL'lik mangada alıcı koruması sadece 9,90 TL.",
+    title: "Şeffaf ve Tavanlı Alıcı Güvencesi (%4,9 + 4,90 TL)",
+    body: "Küçük tutarlı tek cilt mangalarda ürüne yakın sabit ek ücretler çıkarmayız. Alıcı güvencesi %4,9 + 4,90 TL olarak net hesaplanır ve 79 TL tavanı aşmaz.",
   },
   {
-    problem: "Satıcı yanlış veya hasarlı ürün gönderince bile alıcı koruma ücreti iade edilmiyor (Şikayetvar'daki en büyük şikayet)",
-    solution: "Mangastik %100 İade Garantisi: Satıcı ürünü kargolamazsa veya ilan dışı/hasarlı gönderirse alıcı güvence ücreti de tamamen iade edilir.",
+    title: "İadede %100 Güvence Bedeli İadesi",
+    body: "Satıcı ürünü göndermediğinde veya ilandan farklı/hasarlı ürün gönderdiğinde yalnızca ürün tutarı değil, alıcının ödediği güvence bedeli de kuruşu kuruşuna iade edilir.",
   },
   {
-    problem: "Habersiz 'Bestseller / Profesyonel Satıcı' yapılıp sürpriz komisyon kesilmesi & kargo desi sürprizleri",
-    solution: "Gizli statü değişikliği yok. Manga boyutları katalogdan bilindiği için kargo sabit şeffaf paket tarifesindedir (1–2 cilt 39,90 TL, 3–8 cilt 59,90 TL).",
+    title: "Sabit Manga Paket Kargosu — Desi Sürprizi Yok",
+    body: "Manga ciltlerinin boyut ve ağırlığı kataloğumuzdan bilindiği için kargo sabit şeffaf basamaklardadır: 1–2 cilt 39,90 TL, 3–8 cilt 59,90 TL, 9+ cilt 89,90 TL.",
   },
   {
-    problem: "'Ayşe için özel ilan / bu ilanı satın almayın' çöplüğü ve kargo masrafı",
-    solution: "Sistem içi teklif (pazarlık) ile kabul edilen fiyat doğrudan alıcıya tanımlanır; aynı şehirde elden teslimde ise hem alıcıya hem satıcıya %0 ücret!",
+    title: "Gizli Statü Değişikliği Yok",
+    body: "Satış sayın arttı diye bilgilerin dışında otomatik farklı bir tarifeye geçirilmezsin. Tüm bireysel satıcılar için aynı şeffaf tarife geçerlidir.",
+  },
+  {
+    title: "Sistem İçi Pazarlık & Elden Teslimde %0 Ücret",
+    body: "Kişiye özel ilan açmaya gerek kalmadan doğrudan ilan içinden teklif verilebilir; aynı şehirde elden teslim seçeneğinde hem alıcıya hem satıcıya 0 TL ücret uygulanır.",
   },
 ];
 
@@ -40,28 +44,25 @@ export default function CommissionsPage() {
           <p className="text-xs text-muted">
             <Link href="/ikinci-el" className="hover:text-accent2">‹ İkinci El Pazarına dön</Link>
           </p>
-          <h1 className="page-title mt-1">Neden Mangastik? Şeffaf Komisyon Karşılaştırması</h1>
+          <h1 className="page-title mt-1">Şeffaf Ücretler ve Alıcı Güvencesi</h1>
           <p className="mt-1.5 text-sm text-muted">
-            Türkiye&apos;deki ikinci el sitelerinde manga alıcı ve satıcılarının Şikayetvar ve sosyal medyada en çok yakındığı tüm gizli kesintileri
-            kaldırdık. Aşağıdaki kaydırıcıyla 2026 güncel tarifelerini anında kıyasla.
+            İkinci el manga alım-satımında ne satıcıyı ne alıcıyı yoran, tüm kesintileri önceden kuruşu kuruşuna gösteren adil tarife.
           </p>
         </div>
         <Link href="/ikinci-el/sat" className="btn-primary px-5 py-2.5 text-sm">
-          %0 Komisyonla Satmaya Başla →
+          30 Saniyede İlan Ver →
         </Link>
       </div>
 
       <CommissionCalculator />
 
       <section className="space-y-4">
-        <h2 className="page-title">Diğer platformlardaki 5 büyük soruna Mangastik çözümü</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          {SOLUTIONS.map((s) => (
-            <article key={s.problem} className="glass p-5">
-              <p className="text-xs font-bold tracking-wide text-price uppercase">Diğer sitelerde şikayet</p>
-              <p className="mt-1 text-sm font-semibold">{s.problem}</p>
-              <p className="mt-3 text-xs font-bold tracking-wide text-drop uppercase">Mangastik çözümü</p>
-              <p className="mt-1 text-sm leading-relaxed text-muted">{s.solution}</p>
+        <h2 className="page-title">Mangastik Pazaryeri İlkeleri</h2>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {PRINCIPLES.map((p) => (
+            <article key={p.title} className="glass p-5">
+              <h3 className="font-display text-lg font-bold">{p.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{p.body}</p>
             </article>
           ))}
         </div>

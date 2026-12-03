@@ -29,7 +29,7 @@ export default async function Home() {
         <div className="max-w-3xl">
           <h1 className="page-title">Her manga cildinin en ucuz fiyatı, tek yerde.</h1>
           <p className="mt-2 text-sm text-muted md:text-base">
-            Türkiye’deki kitapçıları anlık karşılaştır, %0 satıcı komisyonlu ikinci el pazarından al-sat yap, kişisel kitaplığını notlarınla paylaş.
+            Türkiye’deki kitapçıları anlık karşılaştır, adil komisyonlu ikinci el pazarından al-sat yap, kişisel kitaplığını notlarınla paylaş.
           </p>
           <div className="mt-5">
             <SearchForm big />
@@ -37,7 +37,7 @@ export default async function Home() {
           <nav aria-label="Hızlı erişim" className="mt-4 flex flex-wrap gap-2 text-xs font-medium md:text-sm">
             <Link href="/ara?dip=1" className="glass-pill px-3.5 py-1.5">Tarihi dip fırsatlar</Link>
             <Link href="/ikinci-el" className="glass-pill px-3.5 py-1.5">İkinci el pazarı</Link>
-            <Link href="/ikinci-el/sat" className="glass-pill px-3.5 py-1.5 font-semibold text-accent2">%0 komisyonla manga sat</Link>
+            <Link href="/ikinci-el/sat" className="glass-pill px-3.5 py-1.5 font-semibold text-accent2">+ Manga sat</Link>
             <Link href="/takvim" className="glass-pill px-3.5 py-1.5">Çıkış takvimi</Link>
             <Link href="/haberler" className="glass-pill px-3.5 py-1.5">Manga haberleri</Link>
             <Link href="/manga" className="glass-pill px-3.5 py-1.5">Tüm seriler</Link>
@@ -97,19 +97,19 @@ export default async function Home() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="inline-block rounded-full bg-emerald-600/15 px-3 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-              Satıcıya %0 Komisyon · İadede %100 Güvence İadesi
+              Yalnızca %5 Satıcı Komisyonu · İadede %100 Güvence İadesi
             </span>
             <h2 id="ikinci-el-sec" className="page-title mt-2">Mangastik İkinci El Pazarı</h2>
             <p className="mt-0.5 text-sm text-muted">
-              Okuyup bitirdiğin mangaları 30 saniyede otomatik başlık &amp; açıklamayla sat; elden teslimde %0, kargolu satışta en düşük tavan güvence.
+              Okuyup bitirdiğin mangaları 30 saniyede otomatik başlık &amp; açıklamayla sat; elden teslimde %0, güvenli kargoda adil ve tavanlı tarife.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/ikinci-el/sat" className="btn-primary px-5 py-2 text-xs">
-              + %0 Komisyonla Sat
+              + İlan Ver
             </Link>
             <Link href="/ikinci-el/komisyonlar" className="glass-pill px-4 py-2 text-xs font-semibold">
-              Komisyonları kıyasla
+              Ücret hesaplayıcı
             </Link>
             <Link href="/ikinci-el" className="glass-pill px-4 py-2 text-xs font-semibold">
               Tüm ilanlar →

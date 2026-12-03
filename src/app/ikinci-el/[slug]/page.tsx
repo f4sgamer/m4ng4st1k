@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!item) return { title: "İlan bulunamadı" };
   return {
     title: `${item.title} — ${formatPrice(item.price)} | Mangastik İkinci El`,
-    description: `${item.title} (${CONDITIONS[item.condition]?.label ?? item.condition}, ${item.city}). ${formatPrice(item.price)} — %0 satıcı komisyonlu Mangastik İkinci El Manga Pazarı.`,
+    description: `${item.title} (${CONDITIONS[item.condition]?.label ?? item.condition}, ${item.city}). ${formatPrice(item.price)} — şeffaf ve güvenceli Mangastik İkinci El Manga Pazarı.`,
     alternates: { canonical: `/ikinci-el/${item.slug}` },
   };
 }
@@ -158,7 +158,7 @@ export default async function MarketListingDetailPage({ params }: Props) {
               )}
             </div>
             <p className="mt-1 text-xs text-muted">
-              Satıcı komisyonu %0 · Alıcı güvencesi iade halinde %100 geri ödenir.
+              Satıcı komisyonu yalnızca %5 (elden %0) · Alıcı güvencesi iade halinde %100 geri ödenir.
             </p>
 
             <div className="mt-5">
@@ -213,8 +213,8 @@ export default async function MarketListingDetailPage({ params }: Props) {
           </section>
 
           <Link href="/ikinci-el/komisyonlar" className="glass block p-4 text-xs transition hover:border-accent2">
-            <p className="font-semibold text-ink">Neden burada alım-satım daha avantajlı?</p>
-            <p className="mt-0.5 text-muted">Mangastik vs Dolap, Gardrops, Sahibinden ve Letgo komisyon tablosunu incele →</p>
+            <p className="font-semibold text-ink">Şeffaf Ücretler ve Alıcı Güvencesi</p>
+            <p className="mt-0.5 text-muted">Mangastik ücret hesaplayıcısını ve %100 iade güvencesini incele →</p>
           </Link>
         </div>
       </div>

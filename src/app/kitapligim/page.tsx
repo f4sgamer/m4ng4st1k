@@ -79,7 +79,7 @@ export default async function Page() {
           )}
 
           <div className="mt-4 flex flex-wrap items-center gap-2.5 border-t border-line pt-4 text-sm">
-            <Link href="/ikinci-el/sat" className="btn-primary px-4 py-1.5 text-xs">Rafından %0 komisyonla sat</Link>
+            <Link href="/ikinci-el/sat" className="btn-primary px-4 py-1.5 text-xs">Rafından manga sat</Link>
             <Link href="/tara" className="glass-pill px-3.5 py-1.5 text-xs font-medium">Barkod (ISBN) tara</Link>
             <Link href="/takvim?benim=1" className="glass-pill px-3.5 py-1.5 text-xs font-medium">Kişisel çıkış takvimi</Link>
             <a href="/api/ben/disa-aktar?format=csv" className="glass-pill px-3.5 py-1.5 text-xs font-medium">CSV indir</a>

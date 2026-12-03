@@ -70,7 +70,7 @@ export function ListingActions({
           Satın almak veya teklif vermek için giriş yap →
         </Link>
         <p className="text-center text-xs text-muted">
-          Ücretsiz üyelik · Satıcıya %0 komisyon · İadede %100 alıcı güvence iadesi
+          Ücretsiz üyelik · Şeffaf tavanlı ücret · İadede %100 alıcı güvence iadesi
         </p>
       </div>
     );
@@ -158,11 +158,11 @@ export function ListingActions({
 
       <dl className="space-y-1.5 rounded-2xl border border-line bg-bg/55 p-3.5 text-xs">
         <div className="flex justify-between">
-          <dt className="text-muted">Ürün bedeli (satıcıya %100 net)</dt>
+          <dt className="text-muted">Ürün bedeli</dt>
           <dd className="font-mono font-semibold">{formatPrice(fees.itemPrice)}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-muted">Alıcı güvencesi {method === "elden" ? "(elden %0)" : "(%4,9 · max 49 TL)"}</dt>
+          <dt className="text-muted">Alıcı güvencesi {method === "elden" ? "(elden %0)" : "(%4,9 + 4,90 TL · tavan 79 TL)"}</dt>
           <dd className="font-mono">{formatPrice(fees.buyerProtectionFee)}</dd>
         </div>
         {method === "kargo" && (

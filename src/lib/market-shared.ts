@@ -1,4 +1,4 @@
-/** İstemci ve sunucuda ortak kullanılan Mangastik İkinci El Pazar Yeri kuralları, komisyon hesaplayıcı ve otomatik ilan metni üretici. */
+/** İstemci ve sunucuda ortak kullanılan Mangastik İkinci El Pazar Yeri kuralları, şeffaf ücret hesaplayıcı ve otomatik ilan metni üretici. */
 
 export const CONDITIONS = {
   sifir_gibi: { label: "Sıfır Gibi", short: "Sıfır gibi", desc: "Okunmamış veya tek sefer özenle okunmuş, kusursuz kapak ve sırt." },
@@ -46,11 +46,20 @@ export const TURKEY_CITIES = [
   "Rize", "Siirt", "Sinop", "Sivas", "Şırnak", "Tokat", "Tunceli", "Uşak", "Yalova", "Yozgat", "Zonguldak",
 ] as const;
 
+/**
+ * Dengeli, sürdürülebilir ve rekabetçi Mangastik Pazar Yeri tarifesi:
+ * - Satıcı komisyonu: %5 (en az 7,50 TL, en fazla 125,00 TL tavan)
+ * - Alıcı güvence & ödeme altyapı bedeli: %4,9 + 4,90 TL (en fazla 79,00 TL tavan)
+ * - Satıcı hatasında / iptalde alıcı güvence bedeli %100 iade edilir
+ * - Elden teslimde satıcıya da alıcıya da %0 ücret
+ */
 export const MANGASTIK_FEE_RULES = {
-  sellerRate: 0, // Bireysel satıcılardan %0 komisyon!
-  buyerRate: 0.049, // %4,9 alıcı güvence & ödeme altyapı bedeli
-  buyerMinKurus: 990, // En az 9,90 TL
-  buyerCapKurus: 4900, // En fazla 49,00 TL tavan (yüksek tutarlı setlerde dev avantaj!)
+  sellerRate: 0.05,
+  sellerMinKurus: 750, // 7,50 TL
+  sellerCapKurus: 12500, // 125,00 TL tavan
+  buyerRate: 0.049,
+  buyerFixedKurus: 490, // 4,90 TL
+  buyerCapKurus: 7900, // 79,00 TL tavan
 } as const;
 
 /** Kitap/manga adedine göre sabit şeffaf anlaşmalı kargo tahmini (kuruş). */
@@ -73,8 +82,7 @@ export type MangastikFeeBreakdown = {
 
 /**
  * Mangastik İkinci El Pazar Yeri şeffaf ücret hesaplaması (tüm tutarlar kuruş).
- * - Satıcı komisyonu: %0 (gizli Bestseller/Profesyonel kesintisi yok)
- * - Alıcı güvencesi (kargolu): %4,9 (min 9,90 TL, max 49,00 TL tavan) — satıcı hatasında %100 iade garantili
+ * - Güvenli kargolu işlem: Satıcı %5 (min 7,50 TL, tavan 125 TL) + Alıcı %4,9 + 4,90 TL (tavan 79 TL)
  * - Elden teslim: %0 satıcı, %0 alıcı
  */
 export function calculateMangastikFees(
@@ -95,11 +103,19 @@ export function calculateMangastikFees(
       buyerTotal: itemPrice,
     };
   }
+  const sellerCommission = itemPrice > 0
+    ? Math.min(
+        MANGASTIK_FEE_RULES.sellerCapKurus,
+        Math.max(MANGASTIK_FEE_RULES.sellerMinKurus, Math.round(itemPrice * MANGASTIK_FEE_RULES.sellerRate)),
+      )
+    : 0;
   const buyerProtectionFee = itemPrice > 0
-    ? Math.min(MANGASTIK_FEE_RULES.buyerCapKurus, Math.max(MANGASTIK_FEE_RULES.buyerMinKurus, Math.round(itemPrice * MANGASTIK_FEE_RULES.buyerRate)))
+    ? Math.min(
+        MANGASTIK_FEE_RULES.buyerCapKurus,
+        MANGASTIK_FEE_RULES.buyerFixedKurus + Math.round(itemPrice * MANGASTIK_FEE_RULES.buyerRate),
+      )
     : 0;
   const ship = estimateMangaShipping(volumeCount);
-  const sellerCommission = 0;
   const sellerNet = Math.max(0, itemPrice - sellerCommission - (shippingPayer === "satici" ? ship.feeKurus : 0));
   const buyerTotal = itemPrice + buyerProtectionFee + (shippingPayer === "alici" ? ship.feeKurus : 0);
   return {
@@ -111,120 +127,6 @@ export function calculateMangastikFees(
     sellerNet,
     buyerTotal,
   };
-}
-
-export type CompetitorQuote = {
-  id: "mangastik" | "dolap" | "gardrops" | "sahibinden" | "letgo";
-  name: string;
-  sellerCommission: number;
-  sellerShipping: number;
-  sellerNet: number;
-  buyerFee: number;
-  buyerShipping: number;
-  buyerTotal: number;
-  totalPlatformCut: number;
-  refundsBuyerFeeOnReturn: boolean;
-  note: string;
-};
-
-/**
- * 2026 güncel resmi tarifelerle Mangastik vs Türkiye'deki 4 büyük ikinci el platformu karşılaştırması.
- * Tüm tutarlar kuruş cinsindendir.
- */
-export function compareCompetitors(priceKurus: number, volumeCount = 1): CompetitorQuote[] {
-  const p = Math.max(3000, Math.round(priceKurus));
-  const tl = p / 100;
-  const n = Math.max(1, Math.round(volumeCount));
-
-  // 1. Mangastik (kargolu, alıcı ödemeli standart)
-  const mg = calculateMangastikFees(p, n, "kargo", "alici");
-
-  // 2. Dolap (Ekim 2026 resmi tarifesi: <100 TL 20 TL, 100-9999 TL %15 bireysel; Alıcı koruma <100 TL 15 TL, 100-499 %5, 500+ %10; Kargo <250 alıcı, 250-400 paylaşım, 400+ satıcı)
-  const dolapSellerComm = tl < 100 ? 2000 : tl >= 10000 ? 200000 : Math.round(p * 0.15);
-  const dolapBuyerFee = tl < 100 ? 1500 : tl < 500 ? Math.round(p * 0.05) : Math.round(p * 0.1);
-  const dolapSmall = n <= 2;
-  const dolapShipBuyer = tl < 250 ? (dolapSmall ? 3999 : 13599) : tl < 400 ? 2999 : 0;
-  const dolapShipSeller = tl < 250 ? 0 : tl < 400 ? (dolapSmall ? 2999 : 10599) : (dolapSmall ? 5099 : 13599);
-
-  // 3. Gardrops (2026 resmi tarifesi: Standart satıcı %0, Alıcı koruma 74,99 TL + %6, PTT kargo koruma içinde)
-  const gardropsBuyerFee = 7499 + Math.round(p * 0.06);
-
-  // 4. Sahibinden S-Param Güvende (2026 bireysel satıcı işlem bedeli + Kitap/Dergi alıcı hizmet bedeli, 2 desi altı ücretsiz kargo)
-  const shSellerComm = tl <= 500 ? Math.round(p * 0.15) : tl <= 1500 ? Math.round(p * 0.1) : tl <= 10000 ? Math.round(p * 0.04) : 90000;
-  const shBuyerFee = tl <= 250 ? 7000 : tl <= 500 ? 4500 : tl <= 4490 ? Math.round(p * 0.065) : tl <= 10000 ? 33000 : Math.round(p * 0.05);
-
-  // 5. Letgo Cüzdanım Güvende (Kasım 2026 resmi tarifesi: Satıcı <1500 %10, 1500-4999 %5, 5000-9999 %4; Alıcı <500 69 TL, 500-1499 %11, 1500-4999 %10)
-  const lgSellerComm = tl < 1500 ? Math.round(p * 0.1) : tl < 5000 ? Math.round(p * 0.05) : tl < 10000 ? Math.round(p * 0.04) : 89900;
-  const lgBuyerFee = tl < 500 ? 6900 : tl < 1500 ? Math.round(p * 0.11) : tl < 5000 ? Math.round(p * 0.1) : Math.round(p * 0.09);
-  const lgShipBuyer = tl < 500 ? 4990 : 0;
-
-  return [
-    {
-      id: "mangastik",
-      name: "Mangastik",
-      sellerCommission: 0,
-      sellerShipping: 0,
-      sellerNet: mg.sellerNet,
-      buyerFee: mg.buyerProtectionFee,
-      buyerShipping: mg.shippingFee,
-      buyerTotal: mg.buyerTotal,
-      totalPlatformCut: mg.buyerProtectionFee,
-      refundsBuyerFeeOnReturn: true,
-      note: "Satıcıya %0 komisyon, alıcıya max 49 TL tavanlı güvence (iadede %100 geri ödenir). Elden teslimde tamamen %0.",
-    },
-    {
-      id: "dolap",
-      name: "Dolap",
-      sellerCommission: dolapSellerComm,
-      sellerShipping: dolapShipSeller,
-      sellerNet: Math.max(0, p - dolapSellerComm - dolapShipSeller),
-      buyerFee: dolapBuyerFee,
-      buyerShipping: dolapShipBuyer,
-      buyerTotal: p + dolapBuyerFee + dolapShipBuyer,
-      totalPlatformCut: dolapSellerComm + dolapBuyerFee,
-      refundsBuyerFeeOnReturn: false,
-      note: "Satıcıdan %15 (prof. %18) + alıcıdan %5–%10 koruma + 400 TL üstü kargo satıcıdan kesilir. İadede koruma iade edilmez.",
-    },
-    {
-      id: "gardrops",
-      name: "Gardrops",
-      sellerCommission: 0,
-      sellerShipping: 0,
-      sellerNet: p,
-      buyerFee: gardropsBuyerFee,
-      buyerShipping: 0,
-      buyerTotal: p + gardropsBuyerFee,
-      totalPlatformCut: gardropsBuyerFee,
-      refundsBuyerFeeOnReturn: false,
-      note: "Alıcıdan 74,99 TL + %6 koruma ücreti alır (küçük fiyatlı mangalarda ürüne yakın ek yük). İadede koruma iade edilmez.",
-    },
-    {
-      id: "sahibinden",
-      name: "Sahibinden (Param Güvende)",
-      sellerCommission: shSellerComm,
-      sellerShipping: 0,
-      sellerNet: Math.max(0, p - shSellerComm),
-      buyerFee: shBuyerFee,
-      buyerShipping: 0,
-      buyerTotal: p + shBuyerFee,
-      totalPlatformCut: shSellerComm + shBuyerFee,
-      refundsBuyerFeeOnReturn: false,
-      note: "Hem satıcıdan %15'e kadar işlem bedeli hem alıcıdan 70 TL / %6,5 hizmet bedeli alır. Bireysel iadede hizmet bedeli yanar.",
-    },
-    {
-      id: "letgo",
-      name: "Letgo (Cüzdanım Güvende)",
-      sellerCommission: lgSellerComm,
-      sellerShipping: 0,
-      sellerNet: Math.max(0, p - lgSellerComm),
-      buyerFee: lgBuyerFee,
-      buyerShipping: lgShipBuyer,
-      buyerTotal: p + lgBuyerFee + lgShipBuyer,
-      totalPlatformCut: lgSellerComm + lgBuyerFee,
-      refundsBuyerFeeOnReturn: false,
-      note: "Satıcıdan %10'a kadar komisyon + alıcıdan 69 TL / %11 hizmet bedeli + kargo keser. İadede hizmet bedeli iade edilmez.",
-    },
-  ];
 }
 
 /** Sıfır piyasa fiyatına göre hızlı satış için adil ikinci el fiyat aralığı önerir (kuruş). */

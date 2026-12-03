@@ -96,18 +96,18 @@ export default async function VolumePage({ params }: Props) {
         volumes={vols.map(({ id, slug, number, label, price, coverUrl }) => ({ id, slug, number, label, price, coverUrl }))}
       />
 
-      {/* Mangastik İkinci El Pazarı — Bu Seri İçin İlanlar + %0 Komisyonla Sat */}
+      {/* Mangastik İkinci El Pazarı — Bu Seri İçin İlanlar */}
       <section className="glass mt-10 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-semibold">{s.title} ikinci el ilanları</h2>
             <p className="mt-0.5 text-xs text-muted">
-              Üyelerimizden doğrudan %0 satıcı komisyonlu ikinci el {s.title} ciltleri
+              Üyelerimizden şeffaf ve güvenceli ikinci el {s.title} ciltleri
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href={`/ikinci-el/sat?seri=${s.slug}`} className="btn-primary px-4 py-1.5 text-xs">
-              Elinde varsa %0 komisyonla sat →
+              Elinde varsa hemen sat →
             </Link>
             <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="glass-pill px-3.5 py-1.5 text-xs font-semibold">
               Tüm ikinci eller
@@ -135,7 +135,7 @@ export default async function VolumePage({ params }: Props) {
           </ul>
         ) : (
           <p className="mt-3 text-xs text-muted">
-            Bu seri için henüz ikinci el ilan açılmamış. Okuyup bitirdiğin cildini 30 saniyede %0 komisyonla ilk sen listele!
+            Bu seri için henüz ikinci el ilan açılmamış. Okuyup bitirdiğin cildini 30 saniyede ilk sen listele!
           </p>
         )}
       </section>

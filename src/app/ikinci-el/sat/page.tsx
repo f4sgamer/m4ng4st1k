@@ -7,8 +7,8 @@ import { seriesVolumesForSell, userShelfForSell } from "@/lib/market";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "İkinci El Manga Sat (%0 Komisyon) | Mangastik",
-  description: "30 saniyede ikinci el mangalarını %0 satıcı komisyonu ve otomatik başlık/açıklama oluşturucu ile satışa koy.",
+  title: "İkinci El Manga Sat | Mangastik",
+  description: "30 saniyede ikinci el mangalarını yalnızca %5 satıcı komisyonu ve otomatik başlık/açıklama oluşturucu ile satışa koy.",
   robots: { index: false },
 };
 
@@ -48,11 +48,12 @@ export default async function SellPage({ searchParams }: Props) {
           </p>
           <h1 className="page-title mt-1">30 Saniyede Manga Sat</h1>
           <p className="mt-1 text-sm text-muted">
-            Satıcı komisyonu <b>%0</b>. Katalogdan seç, ISBN gir veya kitaplığından tek tıkla aktar — başlık ve açıklama otomatik hazırlansın.
+            Güvenli kargoda satıcı komisyonu yalnızca <b>%5</b> (tavan 125 TL), elden teslimde <b>%0</b>. Katalogdan seç, ISBN gir veya
+            kitaplığından tek tıkla aktar.
           </p>
         </div>
         <Link href="/ikinci-el/komisyonlar" className="glass-pill px-4 py-1.5 text-xs font-semibold">
-          Rakiplerle komisyon kıyasla →
+          Ücret hesaplayıcı →
         </Link>
       </div>
 

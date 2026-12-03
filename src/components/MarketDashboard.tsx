@@ -69,7 +69,7 @@ export function MarketDashboard({ data }: DashProps) {
           </button>
         </nav>
         <Link href="/ikinci-el/sat" className="btn-primary px-4 py-1.5 text-xs">
-          + Yeni İlan Ver (%0 Komisyon)
+          + Yeni İlan Ver
         </Link>
       </div>
 
@@ -79,7 +79,7 @@ export function MarketDashboard({ data }: DashProps) {
         <div className="space-y-3">
           {!data.myListings.length ? (
             <div className="glass p-8 text-center text-sm text-muted">
-              Henüz ilan oluşturmadın. <Link href="/ikinci-el/sat" className="book-a">30 saniyede %0 komisyonla ilk ilanını ver →</Link>
+              Henüz ilan oluşturmadın. <Link href="/ikinci-el/sat" className="book-a">30 saniyede ilk ilanını ver →</Link>
             </div>
           ) : (
             data.myListings.map((l) => (
@@ -219,7 +219,8 @@ export function MarketDashboard({ data }: DashProps) {
                 </div>
                 <Link href={`/ikinci-el/${o.listingSlug}`} className="block text-sm font-semibold hover:text-accent2">{o.listingTitle}</Link>
                 <p>
-                  Net kazancın: <b className="font-mono text-base text-drop">{formatPrice(o.itemPrice)}</b> (%0 komisyon) · Teslimat: <b>{o.deliveryMethod === "elden" ? "Elden" : "Kargo"}</b>
+                  Net kazancın: <b className="font-mono text-base text-drop">{formatPrice(Math.max(0, o.itemPrice - o.sellerCommission))}</b>{" "}
+                  <span className="text-muted">({o.sellerCommission > 0 ? `komisyon -${formatPrice(o.sellerCommission)}` : "%0 komisyon"})</span> · Teslimat: <b>{o.deliveryMethod === "elden" ? "Elden" : "Kargo"}</b>
                 </p>
                 {o.shippingAddress && <p className="rounded-xl bg-bg/60 p-2.5 text-muted"><b>Adres:</b> {o.shippingAddress}</p>}
                 {o.buyerNote && <p className="text-muted">Alıcı notu: {o.buyerNote}</p>}

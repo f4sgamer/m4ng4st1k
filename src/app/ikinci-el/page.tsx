@@ -9,9 +9,9 @@ import { formatPrice } from "@/lib/text";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "İkinci El Manga Pazarı — Satıcıya %0 Komisyon | Mangastik",
+  title: "İkinci El Manga Pazarı — Adil ve Şeffaf Komisyon | Mangastik",
   description:
-    "Mangastik İkinci El Manga Pazarı: Satıcıdan %0 komisyon, alıcıya max 49 TL tavanlı ve %100 iade garantili güvence, elden teslimde %0 ücret. 30 saniyede ilan ver!",
+    "Mangastik İkinci El Manga Pazarı: Yalnızca %5 satıcı komisyonu (tavan 125 TL), iadede %100 geri ödemeli alıcı güvencesi, elden teslimde %0 ücret. 30 saniyede ilan ver!",
   alternates: { canonical: "/ikinci-el" },
 };
 
@@ -70,12 +70,12 @@ export default async function SecondhandMarketPage({ searchParams }: Props) {
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-2xl">
             <span className="inline-flex items-center rounded-full bg-emerald-600/15 px-3 py-0.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
-              Satıcıya %0 Komisyon · İadede %100 Güvence İadesi
+              Yalnızca %5 Satıcı Komisyonu · İadede %100 Güvence İadesi
             </span>
             <h1 className="page-title mt-2">İkinci El Manga Pazarı</h1>
             <p className="mt-1.5 text-sm leading-relaxed text-muted">
-              Dolap&apos;ın %15 satıcı kesintisi, Gardrops&apos;un 75 TL+ alıcı koruması ve Sahibinden&apos;in çift taraflı komisyonuna son.
-              Mangalarını 30 saniyede otomatik başlık &amp; açıklamayla yükle; cebine <b>%100 net</b> kalsın.
+              Hem satıcıyı hem alıcıyı koruyan adil, şeffaf ve tavanlı ücret yapısı. Mangalarını 30 saniyede otomatik başlık &amp; açıklamayla
+              yükle; sıfır piyasa fiyatlarıyla kıyaslı gerçek alıcılarla buluş.
             </p>
           </div>
 
@@ -84,7 +84,7 @@ export default async function SecondhandMarketPage({ searchParams }: Props) {
               + 30 Saniyede Manga Sat
             </Link>
             <Link href="/ikinci-el/komisyonlar" className="glass-pill px-4 py-2.5 text-xs font-semibold">
-              Komisyonları Karşılaştır
+              Ücret Hesaplayıcı
             </Link>
             <Link href="/ikinci-el/panel" className="glass-pill px-4 py-2.5 text-xs font-semibold">
               İlanlarım &amp; Tekliflerim
@@ -95,16 +95,16 @@ export default async function SecondhandMarketPage({ searchParams }: Props) {
         {/* 3 Net Avantaj Şeridi */}
         <dl className="mt-5 grid gap-3 border-t border-line pt-4 text-xs sm:grid-cols-3">
           <div className="rounded-2xl bg-bg/55 px-3.5 py-2.5">
-            <dt className="font-bold text-ink">Satıcıdan %0 Komisyon</dt>
-            <dd className="mt-0.5 text-muted">150 TL&apos;ye sattıysan 150 TL cebine girer. Habersiz &ldquo;Bestseller&rdquo; kesintisi yok.</dd>
+            <dt className="font-bold text-ink">Satıcıya Yalnızca %5 (Tavan 125 TL)</dt>
+            <dd className="mt-0.5 text-muted">Sürpriz statü değişikliği veya gizli kesinti yok. İlan verirken net kazancını kuruşu kuruşuna görürsün.</dd>
           </div>
           <div className="rounded-2xl bg-bg/55 px-3.5 py-2.5">
-            <dt className="font-bold text-ink">Alıcı Güvencesi %4,9 (Max 49 TL)</dt>
-            <dd className="mt-0.5 text-muted">Yanlış veya hasarlı üründe alıcı güvence bedeli de kuruşu kuruşuna iade edilir.</dd>
+            <dt className="font-bold text-ink">Alıcı Güvencesi %4,9 + 4,90 TL (Tavan 79 TL)</dt>
+            <dd className="mt-0.5 text-muted">Yanlış veya hasarlı üründe alıcı güvence bedeli de kuruşu kuruşuna %100 iade edilir.</dd>
           </div>
           <div className="rounded-2xl bg-bg/55 px-3.5 py-2.5">
             <dt className="font-bold text-ink">Elden Teslimde %0 Ücret</dt>
-            <dd className="mt-0.5 text-muted">Aynı şehirde yüz yüze teslimde ne satıcıdan ne alıcıdan tek kuruş alınmaz.</dd>
+            <dd className="mt-0.5 text-muted">Aynı şehirde yüz yüze teslimde ne satıcıdan ne alıcıdan komisyon veya kargo ücreti alınmaz.</dd>
           </div>
         </dl>
 
@@ -176,14 +176,14 @@ export default async function SecondhandMarketPage({ searchParams }: Props) {
             {q || city || condition ? "Bu filtreye uyan ikinci el ilan bulunamadı" : "İlk ikinci el manga ilanını sen ver!"}
           </p>
           <p className="mx-auto mt-2 max-w-lg text-sm text-muted">
-            Kitaplığında okuyup bitirdiğin mangaları 30 saniyede, sıfır komisyonla diğer koleksiyonculara ulaştır.
+            Kitaplığında okuyup bitirdiğin mangaları 30 saniyede, şeffaf ve adil tarifeyle diğer koleksiyonculara ulaştır.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link href="/ikinci-el/sat" className="btn-primary px-6 py-2.5 text-sm">
-              + %0 Komisyonla İlan Ver
+              + İlan Ver
             </Link>
             <Link href="/ikinci-el/komisyonlar" className="glass-pill px-5 py-2.5 text-sm font-semibold">
-              Neden Mangastik? (Komisyon Kıyasla)
+              Şeffaf Ücret Hesaplayıcı
             </Link>
           </div>
         </div>

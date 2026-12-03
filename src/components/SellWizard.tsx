@@ -3,7 +3,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   calculateMangastikFees,
-  compareCompetitors,
   CONDITIONS,
   CONDITION_TAGS,
   DELIVERY_MODES,
@@ -50,7 +49,7 @@ export type ShelfQuickPick = {
  * 30 Saniyede İkinci El Manga Satış Sihirbazı (/ikinci-el/sat).
  * - Katalog arama, ISBN okuma veya kullanıcının kendi kitaplığından tek tıkla seçim
  * - Otomatik SEO başlık ve dürüst açıklama üretimi
- * - Sıfır piyasa fiyatı rehberi + canlı %0 satıcı kazanç & rakip karşılaştırması
+ * - Sıfır piyasa fiyatı rehberi + canlı net kazanç & şeffaf tarife dökümü
  */
 export function SellWizard({
   shelfPicks,
@@ -95,7 +94,6 @@ export function SellWizard({
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Katalog canlı araması
   useEffect(() => {
     const t = setTimeout(() => {
       setSearching(true);
@@ -167,7 +165,6 @@ export function SellWizard({
     setIsbnMsg(`Bulundu: ${m.seriesTitle} — ${volumeShort(m.number, m.label)}`);
   };
 
-  // Seçili cildin/serinin güncel en ucuz sıfır fiyatı
   const activeRetailPrice = useMemo(() => {
     if (!isSet && volumeId) {
       const v = volumes.find((x) => x.id === volumeId);
@@ -181,7 +178,6 @@ export function SellWizard({
     [activeRetailPrice, condition, isSet, volumeCount],
   );
 
-  // Otomatik başlık & açıklama üretimi
   const regenerateCopy = useCallback(() => {
     if (!series) return;
     const gen = generateListingCopy({
@@ -232,7 +228,6 @@ export function SellWizard({
   const numericPrice = Number(priceTl.replace(",", "."));
   const priceKurus = Number.isFinite(numericPrice) && numericPrice >= 20 ? Math.round(numericPrice * 100) : 0;
   const fees = calculateMangastikFees(priceKurus, isSet ? volumeCount : 1, deliveryMode === "elden" ? "elden" : "kargo", shippingPayer);
-  const comp = useMemo(() => (priceKurus >= 3000 ? compareCompetitors(priceKurus, isSet ? volumeCount : 1) : []), [priceKurus, isSet, volumeCount]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -389,7 +384,6 @@ export function SellWizard({
             </div>
           )}
 
-          {/* Seçili seri için Tek Cilt / Set seçimi */}
           {series && (
             <div className="mt-5 rounded-2xl border border-line bg-bg/60 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -522,7 +516,7 @@ export function SellWizard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-xl font-bold">3. Gerçek fotoğraflar (önerilen)</h2>
-              <p className="text-xs text-muted">Ön kapak, sırt ve sayfa kenarlarını göstermek satış hızını 3 kat artırır (en fazla 5 fotoğraf).</p>
+              <p className="text-xs text-muted">Ön kapak, sırt ve sayfa kenarlarını göstermek satış hızını artırır (en fazla 5 fotoğraf).</p>
             </div>
             <button
               type="button"
@@ -573,10 +567,9 @@ export function SellWizard({
             )}
           </div>
 
-          {/* Fiyat + Akıllı Piyasa Rehberi */}
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label>
-              <span className="block text-xs font-semibold text-muted">Satış fiyatın (TL) — Cebine %100 net girer</span>
+              <span className="block text-xs font-semibold text-muted">Satış fiyatın (TL)</span>
               <input
                 type="number"
                 min={20}
@@ -616,7 +609,6 @@ export function SellWizard({
             )}
           </div>
 
-          {/* Şehir & Teslimat */}
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <label>
               <span className="block text-xs text-muted">Şehir</span>
@@ -661,7 +653,6 @@ export function SellWizard({
             </div>
           )}
 
-          {/* Başlık ve Açıklama (Otomatik doldurulur, serbestçe düzenlenebilir) */}
           <div className="mt-4 space-y-3">
             <label className="block">
               <span className="block text-xs font-semibold text-muted">İlan başlığı (otomatik oluşturuldu, düzenleyebilirsin)</span>
@@ -702,20 +693,22 @@ export function SellWizard({
           )}
 
           <button type="submit" disabled={submitting} className="btn-primary mt-5 w-full py-3.5 text-sm disabled:opacity-50">
-            {submitting ? "İlan yayınlanıyor…" : "İlanı %0 Komisyonla Yayınla →"}
+            {submitting ? "İlan yayınlanıyor…" : "İlanı Yayınla →"}
           </button>
         </section>
       </div>
 
-      {/* Sağ Sütun: Canlı Kazanç & Rakip Karşılaştırma Paneli */}
+      {/* Sağ Sütun: Canlı Satıcı Kazancı & Şeffaf Ücret Özeti */}
       <aside className="glass-strong sticky top-20 space-y-4 p-5">
         <div>
-          <p className="text-xs font-semibold text-accent2">Satıcı Kazanç Özeti</p>
+          <p className="text-xs font-semibold text-accent2">Tahmini Net Kazancın</p>
           <p className="mt-1 font-mono text-3xl font-bold text-drop">
             {priceKurus ? formatPrice(fees.sellerNet) : "—"}
           </p>
           <p className="mt-0.5 text-xs text-muted">
-            Satıcı komisyonu: <b className="text-drop">0,00 TL (%0)</b>
+            {deliveryMode === "elden"
+              ? "Elden teslimde komisyon 0,00 TL (%0)"
+              : "Güvenli kargoda satıcı komisyonu yalnızca %5 (tavan 125 TL)"}
           </p>
         </div>
 
@@ -727,12 +720,12 @@ export function SellWizard({
             </div>
             <div className="flex justify-between">
               <dt className="text-muted">Satıcı komisyonu</dt>
-              <dd className="font-mono font-semibold text-drop">0,00 TL</dd>
+              <dd className="font-mono">{fees.sellerCommission > 0 ? `-${formatPrice(fees.sellerCommission)}` : "0,00 TL"}</dd>
             </div>
             {deliveryMode !== "elden" && (
               <>
                 <div className="flex justify-between">
-                  <dt className="text-muted">Alıcı güvencesi (%4,9 · max 49 TL)</dt>
+                  <dt className="text-muted">Alıcı güvencesi (%4,9 + 4,90 TL)</dt>
                   <dd className="font-mono">{formatPrice(fees.buyerProtectionFee)}</dd>
                 </div>
                 <div className="flex justify-between">
@@ -748,23 +741,11 @@ export function SellWizard({
           </dl>
         )}
 
-        {comp.length > 0 && (
-          <div className="space-y-2 border-t border-line pt-3 text-xs">
-            <p className="font-semibold text-ink">Aynı fiyatta diğer sitelerde:</p>
-            {comp.slice(1).map((c) => (
-              <div key={c.id} className="flex items-center justify-between rounded-xl bg-bg/60 px-3 py-2">
-                <span className="font-medium">{c.name}</span>
-                <span className="text-right font-mono text-[11px] text-muted">
-                  Sana: <b className="text-ink">{formatPrice(c.sellerNet)}</b> · Alıcı: {formatPrice(c.buyerTotal)}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <p className="text-[11px] leading-relaxed text-muted">
-          Habersiz &ldquo;Bestseller / Profesyonel Satıcı&rdquo; kesintisi yok. Satıcı hatasında alıcının güvence bedeli de %100 iade edilir.
-        </p>
+        <div className="space-y-1.5 border-t border-line pt-3 text-[11px] leading-relaxed text-muted">
+          <p>✓ Habersiz statü değişikliği veya sürpriz ek kesinti yok.</p>
+          <p>✓ Sabit manga paket kargosu sayesinde şube desi sürprizi yaşanmaz.</p>
+          <p>✓ Satıcı hatasında alıcı güvencesi de %100 iade edilir.</p>
+        </div>
       </aside>
     </form>
   );
