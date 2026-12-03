@@ -14,8 +14,8 @@ import {
   type MarketCondition,
 } from "./market-shared";
 
-const ACTIVE_STORE = sql`st.active AND st.failures < 5`;
-const COVER_SQL = sql`coalesce('/kapak/' || v.cover_file, v.cover_url)`;
+const ACTIVE_STORE = sql`l.match_status IN ('auto','approved') AND st.active`;
+const COVER_SQL = sql`coalesce('/kapak/' || v.cover_file, CASE WHEN v.cover_url LIKE 'https://img.kitapyurdu.com/%' OR v.cover_url LIKE 'https://i.dr.com.tr/%' THEN v.cover_url END)`;
 
 export type MarketListingCard = {
   id: number;
@@ -102,10 +102,10 @@ const BASE_FROM = sql`
     WHERE m.volume_id IS NULL AND m.series_id IS NOT NULL AND v2.series_id = m.series_id
   ) ser_best ON true
   LEFT JOIN LATERAL (
-    SELECT coalesce('/kapak/' || v3.cover_file, v3.cover_url) AS cover
+    SELECT coalesce('/kapak/' || v3.cover_file, CASE WHEN v3.cover_url LIKE 'https://img.kitapyurdu.com/%' OR v3.cover_url LIKE 'https://i.dr.com.tr/%' THEN v3.cover_url END) AS cover
     FROM volumes v3
     WHERE m.volume_id IS NULL AND m.series_id IS NOT NULL AND v3.series_id = m.series_id
-      AND coalesce(v3.cover_file, v3.cover_url) IS NOT NULL
+      AND (v3.cover_file IS NOT NULL OR v3.cover_url LIKE 'https://img.kitapyurdu.com/%' OR v3.cover_url LIKE 'https://i.dr.com.tr/%')
     ORDER BY v3.number ASC LIMIT 1
   ) ser_cov ON true
 `;
