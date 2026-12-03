@@ -15,3 +15,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Canlıya Alma (Deployment) Kuralı
+
+- Kullanıcı aksini açıkça söylemedikçe, projede yapılan **her kod veya yapılandırma değişikliğinden sonra** değişiklikleri mutlaka:
+  1. `npm run typecheck` ve ilgili testlerle (`npm test`) doğrula,
+  2. `git add` / `git commit` / `git push origin main` ile GitHub'a gönder,
+  3. Canlı sunucuya (`mangastik.com` — `/var/www/mangastik`) aktar, veritabanı geçişi varsa `npm run db:setup` çalıştır, `npm run build` ile derle, `systemctl restart mangastik.service` ile servisi yenile ve canlı URL'lerde HTTP 200 döndüğünü doğrula.
+- "Sadece yerel yap", "canlıya alma" veya "şimdilik pushlama" gibi açık bir talimat yoksa hiçbir değişikliği yalnızca yerelde bırakma.
+- Güvenlik gereği sunucu parolalarını, `.env` / `/etc/mangastik.env` içeriğini veya gizli anahtarları kesinlikle git reposuna veya sohbet çıktısına yazma.
+
