@@ -30,7 +30,8 @@ export function fuzzyScore(a: string, b: string): number {
   const x = fold(a).replace(/ /g, ""), y = fold(b).replace(/ /g, "");
   if (!x || !y) return 0;
   if (x === y) return 1;
-  if (x.includes(y) || y.includes(x)) return Math.min(0.95, Math.max(0.75, Math.min(x.length, y.length) / Math.max(x.length, y.length)));
+  if (x.length >= 3 && y.includes(x)) return Math.min(0.95, Math.max(0.78, x.length / y.length));
+  if (y.length >= 4 && x.includes(y) && y.length / x.length >= 0.5) return Math.min(0.9, y.length / x.length);
   if (x.length < 2 || y.length < 2) return 0;
   const g = new Map<string, number>();
   for (let i = 0; i < x.length - 1; i++) { const k = x.slice(i, i + 2); g.set(k, (g.get(k) ?? 0) + 1); }

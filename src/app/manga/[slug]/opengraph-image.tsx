@@ -1,15 +1,17 @@
 import { ImageResponse } from "next/og";
 import { getVolume } from "@/db/queries";
-import { formatPrice, volumeName } from "@/lib/text";
+import { volumeName } from "@/lib/text";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "Mangastik fiyat kartı";
 
+const tl = (kurus: number) => `${(kurus / 100).toFixed(2).replace(".", ",")} TL`;
+
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const v = await getVolume((await params).slug);
   const title = v ? volumeName(v.seriesTitle, v.number, v.label) : "Mangastik";
-  const price = v?.price != null ? formatPrice(v.price) : "Stokta yok";
+  const price = v?.price != null ? tl(v.price) : "Stokta yok";
   const subtitle = v
     ? v.price != null
       ? `${v.store} · ${v.storeCount} mağazada karşılaştır`

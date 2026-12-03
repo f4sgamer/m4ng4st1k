@@ -14,6 +14,7 @@ describe("metin", () => {
   });
   it("yazım hatası benzerliğini ölçer", () => {
     expect(fuzzyScore("bersek", "Berserk")).toBeGreaterThan(0.6);
+    expect(fuzzyScore("bersek", "E. K.")).toBeLessThan(0.4);
     expect(fuzzyScore("jujitsu kaysen", "Jujutsu Kaisen")).toBeGreaterThan(0.55);
     expect(fuzzyScore("naruto", "Berserk")).toBeLessThan(0.3);
   });

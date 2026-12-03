@@ -1,10 +1,11 @@
 import { ImageResponse } from "next/og";
 import { publicUserShelf } from "@/db/queries";
-import { formatPrice } from "@/lib/text";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "Mangastik kişisel raf kartı";
+
+const tl = (kurus: number) => `${(kurus / 100).toFixed(2).replace(".", ",")} TL`;
 
 export default async function Image({ params }: { params: Promise<{ handle: string }> }) {
   const profile = await publicUserShelf((await params).handle);
@@ -41,7 +42,7 @@ export default async function Image({ params }: { params: Promise<{ handle: stri
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: 22, color: "#a7aeb3" }}>Raf Değeri</div>
-            <div style={{ display: "flex", fontSize: 48, fontWeight: 900, color: "#ffffff" }}>{formatPrice(profile?.marketValue ?? 0)}</div>
+            <div style={{ display: "flex", fontSize: 48, fontWeight: 900, color: "#ffffff" }}>{tl(profile?.marketValue ?? 0)}</div>
           </div>
         </div>
       </div>
