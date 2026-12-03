@@ -104,9 +104,9 @@ export function HeaderSearch() {
           onClick={() => setExpanded(true)}
           aria-label="Arama aç"
           aria-expanded={false}
-          className="glass-btn rounded-full px-3 py-1.5 text-xs"
+          className="mag-theme-btn"
         >
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
@@ -117,12 +117,8 @@ export function HeaderSearch() {
           action="/ara"
           role="search"
           onSubmit={() => setExpanded(false)}
-          className="glass-strong flex w-64 items-center rounded-full p-1 transition-all duration-200 sm:w-80 lg:w-96"
+          className="mag-sf flex w-64 items-center sm:w-80 lg:w-96"
         >
-          <svg viewBox="0 0 24 24" className="ml-2.5 size-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
           <input
             ref={inputRef}
             name="q"
@@ -131,7 +127,7 @@ export function HeaderSearch() {
             maxLength={100}
             autoComplete="off"
             aria-label="Manga ara"
-            placeholder="Seri, cilt, yazar veya ISBN…"
+            placeholder="Seri, cilt, yazar veya ISBN"
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (!showList) return;
@@ -147,16 +143,16 @@ export function HeaderSearch() {
                 router.push(rows[active].href);
               }
             }}
-            className="min-w-0 flex-1 bg-transparent px-2.5 py-1 text-sm text-ink placeholder:text-muted focus:outline-none"
+            style={{ height: 38, fontSize: 14, padding: "0 10px" }}
           />
-          <button type="submit" className="btn-primary shrink-0 px-3 py-1 text-xs">
+          <button type="submit" style={{ padding: "0 14px", fontSize: 13 }}>
             Ara
           </button>
           <button
             type="button"
             onClick={() => setExpanded(false)}
             aria-label="Aramayı kapat"
-            className="ml-0.5 grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-black/8 hover:text-ink dark:hover:bg-white/12"
+            style={{ padding: "0 10px", fontSize: 13, borderLeft: "2px solid rgba(255,255,255,0.22)" }}
           >
             ✕
           </button>
@@ -166,22 +162,26 @@ export function HeaderSearch() {
       {showList && (
         <ul
           role="listbox"
-          className="glass-strong absolute top-full right-0 z-50 mt-2 max-h-96 w-80 overflow-y-auto p-1.5 sm:w-96"
+          className="glass-strong absolute top-full right-0 z-50 mt-2 max-h-96 w-80 overflow-y-auto p-1 text-ink shadow-2xl sm:w-96"
         >
           {rows.map((r, i) => (
             <li key={r.key} role="option" aria-selected={i === active}>
               <Link
                 href={r.href}
                 onClick={() => setExpanded(false)}
-                className={`flex items-baseline justify-between gap-3 rounded-xl px-3 py-2 text-sm transition-colors ${
-                  i === active ? "bg-black/8 font-semibold dark:bg-white/12" : "hover:bg-black/6 dark:hover:bg-white/10"
+                className={`flex items-baseline justify-between gap-3 px-3 py-2 text-sm transition-colors ${
+                  i === active ? "bg-accent text-on-accent font-bold" : "hover:bg-black/8 dark:hover:bg-white/10"
                 }`}
               >
                 <span className="min-w-0 truncate">
-                  <span className="block truncate font-semibold">{r.label}</span>
-                  <span className="block truncate text-xs text-muted">{r.sub}</span>
+                  <span className="block truncate font-bold">{r.label}</span>
+                  <span className={`block truncate text-xs ${i === active ? "opacity-85" : "text-muted"}`}>{r.sub}</span>
                 </span>
-                {r.price && <span className="shrink-0 font-mono text-xs font-bold text-price">{r.price}</span>}
+                {r.price && (
+                  <span className={`shrink-0 font-display text-xs ${i === active ? "text-on-accent" : "text-price"}`}>
+                    {r.price}
+                  </span>
+                )}
               </Link>
             </li>
           ))}

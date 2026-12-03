@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Türkiye'deki mağazalarda manga fiyat karşılaştırma, gerçek indirim radarı, barkod tarama ve kişisel koleksiyon kitaplığı.",
     start_url: "/",
     display: "standalone",
-    background_color: "#F6F3EE",
-    theme_color: "#F6F3EE",
+    background_color: "#ffffff",
+    theme_color: "#e1002d",
     lang: "tr",
     icons: [
       {

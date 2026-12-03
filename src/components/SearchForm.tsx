@@ -7,7 +7,17 @@ import { formatPrice, volumeName } from "@/lib/text";
 
 type Row = { key: string; href: string; label: string; sub: string; price?: string };
 
-export function SearchForm({ defaultValue, sort, big }: { defaultValue?: string; sort?: string; big?: boolean }) {
+export function SearchForm({
+  defaultValue,
+  sort,
+  big,
+  variant = "default",
+}: {
+  defaultValue?: string;
+  sort?: string;
+  big?: boolean;
+  variant?: "default" | "cover";
+}) {
   const router = useRouter();
   const [q, setQ] = useState(defaultValue ?? "");
   const [data, setData] = useState<SearchSuggestion | null>(null);
@@ -59,14 +69,26 @@ export function SearchForm({ defaultValue, sort, big }: { defaultValue?: string;
   }, [data]);
 
   const showList = open && rows.length > 0;
+  const isCover = variant === "cover";
 
   return (
     <div ref={boxRef} className="relative w-full">
-      <form action="/ara" role="search" className="glass-pill flex w-full items-center p-1" onSubmit={() => setOpen(false)}>
+      <form
+        action="/ara"
+        role="search"
+        className={isCover ? "mag-sf" : "glass-pill flex w-full items-center p-1"}
+        onSubmit={() => setOpen(false)}
+      >
         <input
-          name="q" type="search" value={q} maxLength={100} autoComplete="off"
-          aria-label="Manga ara" aria-expanded={showList} aria-autocomplete="list"
-          placeholder="Seri, cilt, yazar veya ISBN ara…"
+          name="q"
+          type="search"
+          value={q}
+          maxLength={100}
+          autoComplete="off"
+          aria-label="Manga ara"
+          aria-expanded={showList}
+          aria-autocomplete="list"
+          placeholder={isCover ? "Seri, cilt, yazar veya ISBN" : "Seri, cilt, yazar veya ISBN ara…"}
           onFocus={() => setOpen(true)}
           onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onKeyDown={(e) => {
@@ -80,25 +102,42 @@ export function SearchForm({ defaultValue, sort, big }: { defaultValue?: string;
               router.push(rows[active].href);
             }
           }}
-          className={`min-w-0 flex-1 bg-transparent px-4 text-ink placeholder:text-muted focus:outline-none ${big ? "py-2.5 text-base" : "py-1.5 text-sm"}`}
+          className={
+            isCover
+              ? undefined
+              : `min-w-0 flex-1 bg-transparent px-3.5 text-ink placeholder:text-muted focus:outline-none ${big ? "py-2.5 text-base" : "py-1.5 text-sm"}`
+          }
         />
         {sort && <input type="hidden" name="sirala" value={sort} />}
-        <button className="btn-primary shrink-0 px-4 py-1.5 text-sm">Ara</button>
+        <button type="submit" className={isCover ? undefined : "btn-primary shrink-0 px-4 py-1.5 text-sm"}>
+          Ara
+        </button>
       </form>
       {showList && (
-        <ul role="listbox" className="glass-strong absolute inset-x-0 top-full z-40 mt-2 max-h-96 overflow-y-auto p-1.5">
+        <ul
+          role="listbox"
+          className="glass-strong absolute inset-x-0 top-full z-50 mt-1.5 max-h-96 overflow-y-auto p-1 text-ink shadow-xl"
+        >
           {rows.map((r, i) => (
             <li key={r.key} role="option" aria-selected={i === active}>
               <Link
                 href={r.href}
                 onClick={() => setOpen(false)}
-                className={`flex items-baseline justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-colors ${i === active ? "bg-black/8 font-semibold dark:bg-white/12" : "hover:bg-black/6 dark:hover:bg-white/10"}`}
+                className={`flex items-baseline justify-between gap-3 px-3 py-2 text-sm transition-colors ${
+                  i === active
+                    ? "bg-accent text-on-accent font-bold"
+                    : "hover:bg-black/8 dark:hover:bg-white/10"
+                }`}
               >
                 <span className="min-w-0 truncate">
-                  <span className="block truncate font-semibold">{r.label}</span>
-                  <span className="block truncate text-xs text-muted">{r.sub}</span>
+                  <span className="block truncate font-bold">{r.label}</span>
+                  <span className={`block truncate text-xs ${i === active ? "opacity-85" : "text-muted"}`}>{r.sub}</span>
                 </span>
-                {r.price && <span className="shrink-0 font-mono text-sm font-bold text-price">{r.price}</span>}
+                {r.price && (
+                  <span className={`shrink-0 font-display text-sm ${i === active ? "text-on-accent" : "text-price"}`}>
+                    {r.price}
+                  </span>
+                )}
               </Link>
             </li>
           ))}

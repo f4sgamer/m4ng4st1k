@@ -1,16 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Caveat, JetBrains_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
-import Link from "next/link";
-import { AccountMenu } from "@/components/AccountMenu";
-import { HeaderSearch } from "@/components/HeaderSearch";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { Caveat, Dela_Gothic_One, JetBrains_Mono, M_PLUS_1p, Newsreader } from "next/font/google";
 import { MobileBar } from "@/components/MobileBar";
+import { SiteChrome } from "@/components/SiteChrome";
 import { currentUser } from "@/lib/auth";
 import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import "./globals.css";
 
-const body = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], variable: "--font-body" });
-const serif = Newsreader({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700"], variable: "--font-serif" });
+const displayFace = Dela_Gothic_One({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-display-face" });
+const body = M_PLUS_1p({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "700", "800"], variable: "--font-body" });
+const serif = Newsreader({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700"], preload: false, variable: "--font-serif" });
 const hand = Caveat({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700"], preload: false, variable: "--font-hand" });
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], weight: ["400", "500"], preload: false, variable: "--font-mono" });
 
@@ -20,11 +18,33 @@ export const metadata: Metadata = {
   description: "Türkiye'deki kitapçılarda en ucuz manga fiyatlarını anlık karşılaştır, gerçek indirimleri yakala, yeni çıkan mangaları ve Türkçe manga haberlerini takip et, kişisel kitaplığını notlarla paylaş.",
   robots: DEMO ? { index: false, follow: false } : undefined,
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#F6F3EE" };
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#e1002d" },
+    { media: "(prefers-color-scheme: dark)", color: "#a80022" },
+  ],
+};
+
+function formatTodayTr(date: Date): string {
+  const parts = new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    weekday: "long",
+    timeZone: "Europe/Istanbul",
+  }).formatToParts(date);
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month} ${p.year}, ${p.weekday}`;
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   const userBrief = user ? { email: user.email, handle: user.handle, role: user.role } : null;
+  const dateLabel = formatTodayTr(new Date());
+
   const websiteLd = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -36,71 +56,32 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       "query-input": "required name=search_term_string",
     },
   };
+
   return (
-    <html lang="tr" className={`${body.variable} ${serif.variable} ${hand.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html
+      lang="tr"
+      className={`${displayFace.variable} ${body.variable} ${serif.variable} ${hand.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("tema")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}` }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem("tema")==="dark"){document.documentElement.dataset.theme="dark";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#a80022");}}catch(e){}`,
+          }}
+        />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }} />
       </head>
-      <body className="min-h-dvh pb-28 md:pb-0">
+      <body className="min-h-dvh">
         {DEMO && (
-          <p className="bg-[#1c1917] px-4 py-1.5 text-center text-xs font-medium text-[#f4efe8]">
+          <p className="bg-[#15152b] px-4 py-1.5 text-center text-xs font-bold text-[#ffd400]">
             Örnek veri: fiyatlar, stoklar ve yayınevi eşleşmeleri gerçek değildir.
           </p>
         )}
-        <header className="top">
-          <div className="wrap flex items-center gap-2 py-2.5 md:gap-4 md:py-3">
-            <Link href="/" className="logo shrink-0">Mangastik</Link>
-            <nav aria-label="Ana menü" className="hidden items-center gap-0.5 text-[.88rem] md:flex">
-              <Link href="/manga">Seriler</Link>
-              <Link href="/takvim">Takvim</Link>
-              <Link href="/haberler">Haberler</Link>
-              <Link href="/kesfet">Keşfet</Link>
-              <Link href="/oneri-botu" className="hidden lg:inline-block">Öneri Botu</Link>
-              <Link href="/yayinevi" className="hidden xl:inline-block">Yayınevleri</Link>
-              {SHOW_SECONDHAND && <Link href="/ikinci-el">İkinci El</Link>}
-            </nav>
-
-            {/* Sağ bölge: küçük genişleyen arama + tema + EN SAĞDA Giriş / Hesabım */}
-            <div className="ml-auto flex items-center gap-2">
-              <div className="hidden md:block">
-                <HeaderSearch />
-              </div>
-              <ThemeToggle />
-              <div className="hidden md:block">
-                <AccountMenu user={userBrief} />
-              </div>
-              {/* Mobilde en sağda minimal tema + giriş kısayolu (detaylar alt bardaki Hesabım çekmecesinde) */}
-              {!user && (
-                <Link href="/giris" className="glass-btn rounded-full px-3 py-1 text-xs md:hidden">
-                  Giriş
-                </Link>
-              )}
-            </div>
-          </div>
-        </header>
-        <main className="wrap py-4 md:py-8">{children}</main>
-        <footer className="wrap mt-14 border-t border-line py-8 text-xs text-muted">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="max-w-2xl leading-relaxed">
-              Mangastik; Türkiye’deki çevrimiçi kitapçıların manga fiyatlarını, gerçek indirimleri, çıkış takvimini ve Türkçe manga haberlerini tek yerde toplar. Mağaza ve haber bağlantıları iş ortağı yönlendirmesi içerebilir; fiyatını değiştirmez.
-            </p>
-            <nav className="flex flex-wrap gap-4">
-              <Link href="/manga" className="hover:text-ink">Seriler</Link>
-              <Link href="/kesfet" className="hover:text-ink">Keşfet</Link>
-              <Link href="/oneri-botu" className="hover:text-ink">Öneri Botu</Link>
-              <Link href="/haberler" className="hover:text-ink">Haberler</Link>
-              <Link href="/takvim" className="hover:text-ink">Takvim</Link>
-              <Link href="/yayinevi" className="hover:text-ink">Yayınevleri</Link>
-              <Link href="/tara" className="hover:text-ink">Barkod Tara</Link>
-              {SHOW_SECONDHAND && <Link href="/ikinci-el" className="hover:text-ink">İkinci El</Link>}
-              <Link href="/gizlilik" className="hover:text-ink">Gizlilik</Link>
-            </nav>
-          </div>
-        </footer>
+        <SiteChrome user={userBrief} showSecondhand={SHOW_SECONDHAND} dateLabel={dateLabel}>
+          {children}
+        </SiteChrome>
         <MobileBar user={userBrief} />
       </body>
     </html>
   );
 }
-

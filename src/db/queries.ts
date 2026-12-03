@@ -200,6 +200,60 @@ export const preorderVolumes = (limit = 24) => rows<VolumeCard>(sql`
   ${cards()} WHERE ${IS_PREORDER}
   ORDER BY v.release_date ASC NULLS LAST, v.id DESC LIMIT ${limit}`);
 
+export type SiteStats = { series: number; stores: number };
+/** Ana sayfa üst başlığındaki canlı seri ve aktif mağaza sayıları. */
+export const siteStats = cache(async (): Promise<SiteStats> => {
+  const [row] = await rows<SiteStats>(sql`
+    SELECT
+      (SELECT count(DISTINCT s.id)::int FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed JOIN volumes v ON v.series_id = s.id AND ${HAS_LISTING}) AS series,
+      (SELECT count(*)::int FROM stores WHERE active) AS stores`);
+  return row ?? { series: 0, stores: 0 };
+});
+
+/** Ana sayfa kapak panelleri için farklı popüler serilerden stoktaki güncel ciltler. */
+export const heroFeatured = async (limit = 5): Promise<VolumeCard[]> => {
+  const list = await rows<VolumeCard>(sql`
+    ${cards()} WHERE b.price IS NOT NULL
+    ORDER BY (${COVER} IS NOT NULL) DESC, s.popularity DESC, v.release_date DESC NULLS LAST, v.number DESC
+    LIMIT ${limit * 8}`);
+  const picked: VolumeCard[] = [];
+  const seen = new Set<string>();
+  for (const item of list) {
+    if (seen.has(item.seriesSlug)) continue;
+    seen.add(item.seriesSlug);
+    picked.push(item);
+    if (picked.length >= limit) return picked;
+  }
+  for (const item of list) {
+    if (picked.some((p) => p.id === item.id)) continue;
+    picked.push(item);
+    if (picked.length >= limit) break;
+  }
+  return picked;
+};
+
+/** Liste veya geçmiş fiyatının belirgin biçimde altındaki en iyi indirimler (farklı serilere öncelik verir). */
+export const bestDiscounts = async (limit = 7): Promise<VolumeCard[]> => {
+  const list = await rows<VolumeCard>(sql`
+    ${cards()} WHERE b.price IS NOT NULL AND (${REAL_DROP_PCT} >= 5 OR (b.list_price IS NOT NULL AND b.list_price > b.price))
+    ORDER BY greatest(${REAL_DROP_PCT}, coalesce(round((1 - b.price::numeric / nullif(b.list_price, 0)::numeric) * 100)::int, 0)) DESC, s.popularity DESC, v.id
+    LIMIT ${limit * 6}`);
+  const picked: VolumeCard[] = [];
+  const seen = new Set<string>();
+  for (const item of list) {
+    if (seen.has(item.seriesSlug)) continue;
+    seen.add(item.seriesSlug);
+    picked.push(item);
+    if (picked.length >= limit) return picked;
+  }
+  for (const item of list) {
+    if (picked.some((p) => p.id === item.id)) continue;
+    picked.push(item);
+    if (picked.length >= limit) break;
+  }
+  return picked;
+};
+
 export type SeriesCard = { slug: string; title: string; coverUrl: string | null; publisher: string; volumes: number; minPrice: number | null };
 export const popularSeries = (limit: number) => rows<SeriesCard>(sql`
   SELECT s.slug, s.title, p.name AS publisher, count(DISTINCT v.id)::int AS volumes,

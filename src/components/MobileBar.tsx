@@ -71,8 +71,8 @@ function MobileSearchSheet({ onClose }: { onClose: () => void }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg font-bold">Manga Ara</h2>
-        <button type="button" onClick={onClose} aria-label="Kapat" className="glass-btn h-8 w-8 rounded-full p-0 text-sm">✕</button>
+        <h2 className="font-display text-lg">Manga Ara</h2>
+        <button type="button" onClick={onClose} aria-label="Kapat" className="glass-btn h-8 w-8 p-0 text-sm">✕</button>
       </div>
       <form
         onSubmit={(e) => {
@@ -80,43 +80,43 @@ function MobileSearchSheet({ onClose }: { onClose: () => void }) {
           onClose();
           router.push(q.trim() ? `/ara?q=${encodeURIComponent(q.trim())}` : "/ara");
         }}
-        className="glass flex items-center gap-1.5 rounded-full p-1"
+        className="mag-sf"
       >
         <input
           ref={inputRef}
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Seri, cilt, yazar veya ISBN…"
-          className="min-w-0 flex-1 bg-transparent px-3.5 py-2 text-base text-ink placeholder:text-muted focus:outline-none"
+          placeholder="Seri, cilt, yazar veya ISBN"
+          style={{ height: 44, fontSize: 15, padding: "0 12px" }}
         />
-        <button type="submit" className="btn-primary shrink-0 px-4 py-2 text-xs">Ara</button>
+        <button type="submit" style={{ padding: "0 18px", fontSize: 14 }}>Ara</button>
       </form>
 
       {rows.length > 0 ? (
-        <ul className="max-h-64 space-y-1 overflow-y-auto pr-1">
+        <ul className="max-h-64 divide-y divide-line overflow-y-auto pr-1">
           {rows.map((r) => (
             <li key={r.key}>
               <Link
                 href={r.href}
                 onClick={onClose}
-                className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-black/8 dark:hover:bg-white/10"
+                className="flex items-center justify-between gap-3 px-2 py-2.5 text-sm hover:bg-black/8 dark:hover:bg-white/10"
               >
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold">{r.title}</span>
-                  <span className="block truncate text-[11px] text-muted">{r.sub}</span>
+                  <span className="block truncate font-bold">{r.title}</span>
+                  <span className="block truncate text-xs text-muted">{r.sub}</span>
                 </span>
-                {r.price && <span className="shrink-0 font-mono text-xs font-bold text-price">{r.price}</span>}
+                {r.price && <span className="shrink-0 font-display text-sm text-price">{r.price}</span>}
               </Link>
             </li>
           ))}
         </ul>
       ) : (
         <div className="flex flex-wrap gap-2 pt-1">
-          <Link href="/ara?sirala=indirim" onClick={onClose} className="glass-btn rounded-full px-3 py-1.5 text-xs">Gerçek indirimler</Link>
-          <Link href="/ara?sirala=yeni" onClick={onClose} className="glass-btn rounded-full px-3 py-1.5 text-xs">En yeniler</Link>
-          <Link href="/tara" onClick={onClose} className="glass-btn rounded-full px-3 py-1.5 text-xs">Barkod (ISBN) tara</Link>
-          <Link href="/kesfet" onClick={onClose} className="glass-btn rounded-full px-3 py-1.5 text-xs">Fiyat aralığına göre keşfet</Link>
+          <Link href="/ara?sirala=indirim" onClick={onClose} className="glass-btn px-3 py-1.5 text-xs">Gerçek indirimler</Link>
+          <Link href="/ara?sirala=yeni" onClick={onClose} className="glass-btn px-3 py-1.5 text-xs">En yeniler</Link>
+          <Link href="/tara" onClick={onClose} className="glass-btn px-3 py-1.5 text-xs">Barkod (ISBN) tara</Link>
+          <Link href="/kesfet" onClick={onClose} className="glass-btn px-3 py-1.5 text-xs">Fiyata göre keşfet</Link>
         </div>
       )}
     </div>
@@ -146,10 +146,10 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
 
   return (
     <>
-      {/* Yukarı açılan şeffaf Liquid Glass mobil çekmeceler */}
+      {/* Yukarı açılan dergi mobil çekmeceleri */}
       {sheet && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 bg-black/55 md:hidden"
           onClick={() => setSheet(null)}
           aria-hidden
         />
@@ -160,13 +160,13 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
           role="dialog"
           aria-modal="true"
           aria-label={sheet === "menu" ? "Hızlı menü" : sheet === "search" ? "Manga arama" : "Hesabım"}
-          className="glass-strong fixed inset-x-3 bottom-[calc(5.15rem+env(safe-area-inset-bottom))] z-50 max-h-[72dvh] overflow-y-auto p-4 shadow-2xl md:hidden"
+          className="glass-strong fixed inset-x-3 bottom-[calc(5.1rem+env(safe-area-inset-bottom))] z-50 max-h-[72dvh] overflow-y-auto p-4 text-ink shadow-2xl md:hidden"
         >
           {sheet === "menu" && (
             <div className="space-y-1.5">
-              <div className="mb-2 flex items-center justify-between px-1">
-                <span className="font-display text-base font-bold">Keşfet &amp; Bölümler</span>
-                <button type="button" onClick={() => setSheet(null)} aria-label="Menüyü kapat" className="glass-btn h-7 w-7 rounded-full p-0 text-xs">✕</button>
+              <div className="mb-2 flex items-center justify-between px-0.5">
+                <span className="font-display text-base">Keşfet &amp; Bölümler</span>
+                <button type="button" onClick={() => setSheet(null)} aria-label="Menüyü kapat" className="glass-btn h-8 w-8 p-0 text-xs">✕</button>
               </div>
               {/* Üstten alta: Ana Sayfa, Yayınevleri, Haberler, Takvim */}
               {CENTER_MENU_ITEMS.map((item) => {
@@ -176,20 +176,20 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
                     key={item.href}
                     href={item.href}
                     onClick={() => setSheet(null)}
-                    className={`flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 transition-colors ${
+                    className={`flex items-center gap-3 border-2 px-3.5 py-2.5 transition-colors ${
                       active
                         ? "border-accent bg-accent text-on-accent"
-                        : "border-line bg-bg/45 hover:bg-black/10 dark:hover:bg-white/10"
+                        : "border-line bg-bg hover:border-[var(--mag-border)]"
                     }`}
                   >
-                    <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <path d={item.icon} />
                     </svg>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold leading-tight">{item.label}</span>
-                      <span className={`block text-[11px] ${active ? "opacity-80" : "text-muted"}`}>{item.sub}</span>
+                      <span className="block text-sm font-extrabold leading-tight">{item.label}</span>
+                      <span className={`block text-xs ${active ? "opacity-85" : "text-muted"}`}>{item.sub}</span>
                     </span>
-                    <span aria-hidden className="text-sm opacity-65">›</span>
+                    <span aria-hidden className="text-sm font-bold opacity-70">›</span>
                   </Link>
                 );
               })}
@@ -209,16 +209,16 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
 
           {sheet === "account" && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between border-b border-line pb-2.5">
+              <div className="flex items-center justify-between border-b-2 border-line pb-2.5">
                 <div className="min-w-0">
-                  <h2 className="font-display text-lg font-bold">Hesabım</h2>
+                  <h2 className="font-display text-lg">Hesabım</h2>
                   {user && (
                     <p className="truncate text-xs text-muted">
                       {user.handle ? `@${user.handle} · ` : ""}{user.email}
                     </p>
                   )}
                 </div>
-                <button type="button" onClick={() => setSheet(null)} aria-label="Kapat" className="glass-btn h-8 w-8 rounded-full p-0 text-xs">✕</button>
+                <button type="button" onClick={() => setSheet(null)} aria-label="Kapat" className="glass-btn h-8 w-8 p-0 text-xs">✕</button>
               </div>
 
               {user ? (
@@ -229,14 +229,14 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
                         <Link
                           href={item.href}
                           onClick={() => setSheet(null)}
-                          className="flex items-center gap-3 rounded-2xl border border-line bg-bg/45 px-3.5 py-2.5 hover:bg-black/10 dark:hover:bg-white/10"
+                          className="flex items-center gap-3 border-2 border-line bg-bg px-3.5 py-2.5 hover:border-[var(--mag-border)]"
                         >
-                          <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-accent2" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-accent2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                             <path d={item.icon} />
                           </svg>
                           <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-bold leading-tight">{item.label}</span>
-                            <span className="block text-[11px] text-muted">{item.sub}</span>
+                            <span className="block text-sm font-extrabold leading-tight">{item.label}</span>
+                            <span className="block text-xs text-muted">{item.sub}</span>
                           </span>
                           <span aria-hidden className="text-sm opacity-60">›</span>
                         </Link>
@@ -269,7 +269,7 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
                     <Link href="/giris" onClick={() => setSheet(null)} className="btn-primary flex-1 py-2.5 text-xs">
                       Giriş yap
                     </Link>
-                    <Link href="/kayit" onClick={() => setSheet(null)} className="glass-btn flex-1 rounded-full py-2.5 text-xs">
+                    <Link href="/kayit" onClick={() => setSheet(null)} className="glass-btn flex-1 py-2.5 text-xs">
                       Kayıt ol
                     </Link>
                   </div>
@@ -280,25 +280,22 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
         </div>
       )}
 
-      {/* Şeffaf Liquid Glass 5'li Mobil Alt Bar:
-          [Seriler] [Ara] [★ Parlayan Merkez Menü] [Öneri Botu] [Hesabım] */}
-      <nav aria-label="Mobil alt menü" className="fixed inset-x-2.5 bottom-2.5 z-50 md:hidden">
-        <div
-          className="glass-strong grid grid-cols-5 items-center rounded-[1.65rem] px-1.5 py-1.5 pb-[calc(.375rem+env(safe-area-inset-bottom))]"
-          style={{ background: "var(--glass-bg)" }}
-        >
+      {/* Dergi 5'li Mobil Alt Bar:
+          [Seriler] [Ara] [★ Merkez Menü] [Öneri Botu] [Hesabım] */}
+      <nav aria-label="Mobil alt menü" className="fixed inset-x-0 bottom-0 z-50 border-t-[3px] border-[var(--mag-border)] bg-[var(--c-card-solid)] text-ink md:hidden">
+        <div className="grid grid-cols-5 items-center px-1.5 pt-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))]">
           {/* 1. En sol: Tüm Seriler */}
           <Link
             href="/manga"
             aria-current={isSeries ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 rounded-2xl py-1.5 transition-colors ${
-              isSeries ? "bg-accent/14 font-bold text-ink" : "text-muted"
+            className={`flex flex-col items-center gap-0.5 py-1.5 transition-colors ${
+              isSeries ? "font-extrabold text-accent2" : "text-muted"
             }`}
           >
-            <svg viewBox="0 0 24 24" className="size-[1.2rem]" fill="none" stroke="currentColor" strokeWidth="1.95" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M5 4h3v16H5zM10 4h3v16h-3zM15.5 5l3-.8 3.5 15-3 .8z" />
             </svg>
-            <span className="text-[10px] font-semibold leading-none">Seriler</span>
+            <span className="text-[11px] font-bold leading-none">Seriler</span>
           </Link>
 
           {/* 2. Sol-orta: Arama */}
@@ -306,32 +303,32 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
             type="button"
             onClick={() => toggle("search")}
             aria-expanded={sheet === "search"}
-            className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-2xl py-1.5 transition-colors ${
-              sheet === "search" || isSearch ? "bg-accent/14 font-bold text-ink" : "text-muted"
+            className={`flex cursor-pointer flex-col items-center gap-0.5 py-1.5 transition-colors ${
+              sheet === "search" || isSearch ? "font-extrabold text-accent2" : "text-muted"
             }`}
           >
-            <svg viewBox="0 0 24 24" className="size-[1.2rem]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <circle cx="10.5" cy="10.5" r="6.5" />
               <path d="m15.5 15.5 5 5" />
             </svg>
-            <span className="text-[10px] font-semibold leading-none">Ara</span>
+            <span className="text-[11px] font-bold leading-none">Ara</span>
           </button>
 
-          {/* 3. EN ORTA: Diğerlerinden ayrı şekilde parlayan özel menü tuşu */}
+          {/* 3. EN ORTA: Dergi merkez menü tuşu */}
           <div className="flex justify-center">
             <button
               type="button"
               onClick={() => toggle("menu")}
               aria-label="Ana menüyü aç"
               aria-expanded={sheet === "menu"}
-              className="mob-fab-glow -mt-5 flex h-13 w-13 cursor-pointer items-center justify-center rounded-full transition-transform active:scale-95"
+              className="mob-fab-glow -mt-5 flex h-12 w-12 cursor-pointer items-center justify-center transition-transform active:scale-95"
             >
               {sheet === "menu" ? (
-                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden>
+                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
                   <path d="M6 6l12 12M18 6 6 18" />
                 </svg>
               ) : (
-                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M4 7h11M4 12h16M4 17h11" />
                   <path d="M18.5 5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="currentColor" stroke="none" />
                 </svg>
@@ -343,16 +340,16 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
           <Link
             href="/oneri-botu"
             aria-current={isBot ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 rounded-2xl py-1.5 transition-colors ${
-              isBot ? "bg-accent/14 font-bold text-ink" : "text-muted"
+            className={`flex flex-col items-center gap-0.5 py-1.5 transition-colors ${
+              isBot ? "font-extrabold text-accent2" : "text-muted"
             }`}
           >
-            <svg viewBox="0 0 24 24" className="size-[1.2rem]" fill="none" stroke="currentColor" strokeWidth="1.95" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <rect x="4" y="8" width="16" height="11" rx="4" />
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <rect x="4" y="8" width="16" height="11" rx="3" />
               <path d="M12 4v4M9 13.5h.01M15 13.5h.01M9.5 16.5c1 .8 4 .8 5 0" />
               <circle cx="12" cy="3.5" r="1" fill="currentColor" />
             </svg>
-            <span className="text-[10px] font-semibold leading-none">Öneri Botu</span>
+            <span className="text-[11px] font-bold leading-none">Bot</span>
           </Link>
 
           {/* 5. En sağ: Hesabım */}
@@ -360,15 +357,15 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
             type="button"
             onClick={() => toggle("account")}
             aria-expanded={sheet === "account"}
-            className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-2xl py-1.5 transition-colors ${
-              sheet === "account" || isAccount ? "bg-accent/14 font-bold text-ink" : "text-muted"
+            className={`flex cursor-pointer flex-col items-center gap-0.5 py-1.5 transition-colors ${
+              sheet === "account" || isAccount ? "font-extrabold text-accent2" : "text-muted"
             }`}
           >
-            <svg viewBox="0 0 24 24" className="size-[1.2rem]" fill="none" stroke="currentColor" strokeWidth="1.95" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
               <circle cx="12" cy="7" r="4" />
             </svg>
-            <span className="text-[10px] font-semibold leading-none">{user ? "Hesabım" : "Giriş"}</span>
+            <span className="text-[11px] font-bold leading-none">{user ? "Hesabım" : "Giriş"}</span>
           </button>
         </div>
       </nav>
