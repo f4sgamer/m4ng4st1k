@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatPrice, volumeName } from "@/lib/text";
 
@@ -16,33 +17,150 @@ type ScanResult = {
 };
 
 type BarcodeDetectorLike = { detect: (src: HTMLVideoElement) => Promise<{ rawValue?: string }[]> };
+type BarcodeDetectorCtor = {
+  new (opts?: { formats?: string[] }): BarcodeDetectorLike;
+  getSupportedFormats?: () => Promise<string[]>;
+};
 declare global {
   interface Window {
-    BarcodeDetector?: new (opts: { formats: string[] }) => BarcodeDetectorLike;
+    BarcodeDetector?: BarcodeDetectorCtor;
+    webkitAudioContext?: typeof AudioContext;
   }
 }
 
+const PREFERRED_FORMATS = ["ean_13", "qr_code", "ean_8", "code_128"];
+
+function extractScannedCode(raw: string): { isbn?: string; mangaSlug?: string } {
+  const trimmed = raw.trim();
+  const slugMatch = trimmed.match(/mangastik\.com\/manga\/([a-z0-9-]+)/i);
+  if (slugMatch) return { mangaSlug: slugMatch[1] };
+  const isbnMatch = trimmed.match(/97[89][\d-\s]{10,16}/);
+  if (isbnMatch) {
+    const digits = isbnMatch[0].replace(/\D/g, "");
+    if (digits.length >= 13) return { isbn: digits.slice(0, 13) };
+  }
+  const digits = trimmed.replace(/\D/g, "");
+  return digits ? { isbn: digits } : {};
+}
+
 export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; label: string }[] }) {
+  const router = useRouter();
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [batch, setBatch] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
+  const [scanFlash, setScanFlash] = useState(false);
+  const [scrollNonce, setScrollNonce] = useState(0);
   const [history, setHistory] = useState<{ isbn: string; name: string; added: boolean }[]>([]);
   const [camOn, setCamOn] = useState(false);
   const [camHint, setCamHint] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const scannerTopRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const scanTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const soundOnRef = useRef(soundOn);
   const lastScanRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
 
+  useEffect(() => {
+    soundOnRef.current = soundOn;
+  }, [soundOn]);
+
+  /** Mobil tarayıcılarda ses engelini aşmak için kullanıcı tıklaması anında AudioContext'i uyandırır. */
+  const unlockAudio = useCallback(() => {
+    try {
+      const Ctor = window.AudioContext ?? window.webkitAudioContext;
+      if (!Ctor) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new Ctor();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") void ctx.resume().catch(() => {});
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {
+      /* ses desteklenmiyorsa sessiz geç */
+    }
+  }, []);
+
+  /** Barkod/karekod okunduğunda net çift tonlu onay sesi + hafif titreşim verir. */
+  const playScanBeep = useCallback(() => {
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(70);
+      }
+    } catch { /* titreşim opsiyonel */ }
+    if (!soundOnRef.current) return;
+    try {
+      const Ctor = window.AudioContext ?? window.webkitAudioContext;
+      if (!Ctor) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === "closed") {
+        audioCtxRef.current = new Ctor();
+      }
+      const ctx = audioCtxRef.current;
+      const playTone = () => {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(1180, now);
+        osc.frequency.setValueAtTime(1680, now + 0.065);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.24, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.165);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.175);
+      };
+      if (ctx.state === "suspended") {
+        void ctx.resume().then(playTone).catch(() => {});
+      } else {
+        playTone();
+      }
+    } catch {
+      /* ses engellendiyse akışı bozma */
+    }
+  }, []);
+
   const stopCamera = useCallback(() => {
+    if (scanTimerRef.current) {
+      clearTimeout(scanTimerRef.current);
+      scanTimerRef.current = null;
+    }
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setCamOn(false);
   }, []);
 
-  useEffect(() => () => stopCamera(), [stopCamera]);
+  useEffect(() => () => {
+    stopCamera();
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+      void audioCtxRef.current.close().catch(() => {});
+    }
+  }, [stopCamera]);
+
+  /** Sonuç veya hata geldiğinde sayfayı yumuşakça ürün fiyatlarına doğru aşağı kaydırır. */
+  useEffect(() => {
+    if (scrollNonce === 0) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const raf1 = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        resultRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      });
+    });
+    return () => cancelAnimationFrame(raf1);
+  }, [scrollNonce]);
 
   const mutate = useCallback(async (op: "own" | "read" | "wish", volumeId: number, on: boolean) => {
     setSaving(true);
@@ -63,23 +181,36 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
     return true;
   }, []);
 
-  const lookup = useCallback(async (raw: string) => {
-    const clean = raw.replace(/[^0-9]/g, "");
+  const lookup = useCallback(async (raw: string, opts?: { fromCamera?: boolean }) => {
+    const extracted = extractScannedCode(raw);
+    if (extracted.mangaSlug) {
+      router.push(`/manga/${extracted.mangaSlug}`);
+      return;
+    }
+    const clean = extracted.isbn ?? "";
     if (!clean) return;
-    setLoading(true); setError(null);
+    setLoading(true);
+    setError(null);
+    // Kamera okuduğu anda hemen sonuç/fiyat alanına kaymaya başla
+    if (opts?.fromCamera) {
+      setScrollNonce((n) => n + 1);
+    }
     try {
       const r = await fetch(`/api/isbn/${encodeURIComponent(clean)}`);
       const data = (await r.json().catch(() => null)) as (ScanResult & { error?: string }) | null;
       if (!r.ok && r.status !== 404) {
         setError(data?.error ?? "Sorgu yapılamadı.");
         setResult(null);
+        setScrollNonce((n) => n + 1);
         return;
       }
       if (!data?.found || !data.volume) {
         setResult({ isbn: clean, found: false });
+        setScrollNonce((n) => n + 1);
         return;
       }
       setResult(data);
+      setScrollNonce((n) => n + 1);
       const name = volumeName(data.volume.seriesTitle, data.volume.number, data.volume.label);
       let added = false;
       if (batch && data.status?.loggedIn && !data.status.owned) {
@@ -88,19 +219,21 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
       setHistory((prev) => [{ isbn: clean, name, added }, ...prev.filter((x) => x.isbn !== clean)].slice(0, 20));
     } catch {
       setError("Bağlantı kurulamadı. Çevrimdışıysan Kitaplığım sayfasındaki Fuar Listesini kullanabilirsin.");
+      setScrollNonce((n) => n + 1);
     } finally {
       setLoading(false);
     }
-  }, [batch, mutate]);
+  }, [batch, mutate, router]);
 
   const startCamera = async () => {
     setCamHint(null);
+    unlockAudio();
     if (!navigator.mediaDevices?.getUserMedia) {
       setCamHint("Bu tarayıcıda kamera erişimi desteklenmiyor; aşağıdaki alana ISBN kodunu yazabilirsin.");
       return;
     }
     if (!window.BarcodeDetector) {
-      setCamHint("Tarayıcın yerleşik barkod tarayıcıyı (BarcodeDetector) desteklemiyor. Chrome/Edge Android'de kamera taraması çalışır; burada ISBN-13 kodunu elle girebilirsin.");
+      setCamHint("Tarayıcın yerleşik barkod/karekod tarayıcıyı (BarcodeDetector) desteklemiyor. Chrome/Edge Android'de kamera taraması çalışır; burada ISBN-13 kodunu elle girebilirsin.");
       return;
     }
     try {
@@ -110,21 +243,40 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
       requestAnimationFrame(() => {
         if (videoRef.current) { videoRef.current.srcObject = stream; void videoRef.current.play(); }
       });
-      const detector = new window.BarcodeDetector({ formats: ["ean_13"] });
+
+      let formats = ["ean_13", "qr_code"];
+      try {
+        if (window.BarcodeDetector.getSupportedFormats) {
+          const supported = await window.BarcodeDetector.getSupportedFormats();
+          const matched = PREFERRED_FORMATS.filter((f) => supported.includes(f));
+          if (matched.length) formats = matched;
+        }
+      } catch { /* varsayılan formatlarla devam */ }
+
+      const detector = new window.BarcodeDetector({ formats });
       const tick = async () => {
         if (!streamRef.current || !videoRef.current) return;
         try {
-          const found = await detector.detect(videoRef.current);
-          const hit = found[0]?.rawValue;
-          if (hit && (hit !== lastScanRef.current.code || Date.now() - lastScanRef.current.at > 4000)) {
-            lastScanRef.current = { code: hit, at: Date.now() };
-            setCode(hit);
-            void lookup(hit);
+          if (videoRef.current.readyState >= 2) {
+            const found = await detector.detect(videoRef.current);
+            const hit = found[0]?.rawValue?.trim();
+            if (hit && (hit !== lastScanRef.current.code || Date.now() - lastScanRef.current.at > 4000)) {
+              lastScanRef.current = { code: hit, at: Date.now() };
+              playScanBeep();
+              setScanFlash(true);
+              if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+              flashTimerRef.current = setTimeout(() => setScanFlash(false), 900);
+              const parsed = extractScannedCode(hit);
+              setCode(parsed.isbn ?? hit);
+              void lookup(hit, { fromCamera: true });
+            }
           }
         } catch { /* kare atlandı */ }
-        if (streamRef.current) setTimeout(tick, 350);
+        if (streamRef.current) {
+          scanTimerRef.current = setTimeout(tick, 300);
+        }
       };
-      setTimeout(tick, 500);
+      scanTimerRef.current = setTimeout(tick, 450);
     } catch {
       setCamHint("Kamera izni verilmedi veya kamera başlatılamadı.");
       stopCamera();
@@ -132,28 +284,41 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
   };
 
   return (
-    <div className="space-y-6">
+    <div ref={scannerTopRef} className="space-y-6 scroll-mt-20">
       <div className="mag-panel p-5">
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={camOn ? stopCamera : startCamera} className="btn-primary text-sm">
-            {camOn ? "Kamerayı kapat" : "Kamerayla barkod tara"}
+            {camOn ? "Kamerayı kapat" : "Kamerayla barkod / karekod tara"}
           </button>
           <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={soundOn} onChange={(e) => { setSoundOn(e.target.checked); if (e.target.checked) unlockAudio(); }} className="size-4 shrink-0 accent-(--c-accent)" />
+            <span>Tarama sesi</span>
+          </label>
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium">
             <input type="checkbox" checked={batch} onChange={(e) => setBatch(e.target.checked)} className="size-4 shrink-0 accent-(--c-accent)" />
-            <span>Toplu tarama modu (okutulanı anında kitaplığıma ekle)</span>
+            <span>Toplu tarama (anında kitaplığıma ekle)</span>
           </label>
         </div>
 
         {camHint && <p className="mt-3 text-sm text-muted">{camHint}</p>}
 
         {camOn && (
-          <div className="relative mt-4 w-full max-w-md overflow-hidden border-[3px] border-[var(--mag-border)] bg-black">
+          <div className={`relative mt-4 w-full max-w-md overflow-hidden border-[3px] bg-black transition-colors ${scanFlash ? "border-[var(--c-drop)]" : "border-[var(--mag-border)]"}`}>
             <video ref={videoRef} playsInline muted className="aspect-video w-full object-cover" />
-            <div className="pointer-events-none absolute inset-x-8 top-1/2 h-1 -translate-y-1/2 bg-[var(--mag-yellow)]" />
+            <div
+              className={`pointer-events-none absolute inset-x-8 top-1/2 h-1 -translate-y-1/2 transition-colors ${
+                scanFlash ? "bg-[var(--c-drop)]" : "bg-[var(--mag-yellow)]"
+              }`}
+            />
+            {scanFlash && (
+              <span className="mag-badge mag-badge-ok pointer-events-none absolute top-3 left-3">
+                ✓ Kod okundu — fiyatlara kaydırılıyor
+              </span>
+            )}
           </div>
         )}
 
-        <form onSubmit={(e) => { e.preventDefault(); void lookup(code); }} className="mag-sf mt-4 max-w-lg">
+        <form onSubmit={(e) => { e.preventDefault(); unlockAudio(); void lookup(code); }} className="mag-sf mt-4 max-w-lg">
           <input
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -175,7 +340,12 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
                 <button
                   key={s.isbn}
                   type="button"
-                  onClick={() => { setCode(s.isbn); void lookup(s.isbn); }}
+                  onClick={() => {
+                    unlockAudio();
+                    playScanBeep();
+                    setCode(s.isbn);
+                    void lookup(s.isbn);
+                  }}
                   className="glass-btn min-h-9 px-3 text-xs"
                 >
                   <span>{s.label}</span>
@@ -187,108 +357,141 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
         )}
       </div>
 
-      {error && (
-        <p role="alert" className="border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
-          {error}
-        </p>
-      )}
+      {/* SONUÇ VE FİYATLAR ALANI (okutulduğunda yumuşakça buraya kayar) */}
+      <div ref={resultRef} className="scroll-mt-20 space-y-4">
+        {loading && !result && (
+          <div className="mag-panel p-5 text-sm font-bold text-muted" aria-live="polite">
+            Kod okundu, güncel mağaza fiyatları getiriliyor…
+          </div>
+        )}
 
-      {result && !result.found && (
-        <div className="mag-panel p-5">
-          <p className="font-extrabold">ISBN {result.isbn} katalogda bulunamadı.</p>
-          <p className="mt-1 text-sm text-muted">
-            Seri adını <Link href="/ara" className="book-a">arama sayfasında</Link> arayarak kontrol edebilirsin.
+        {error && (
+          <p role="alert" className="border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
+            {error}
           </p>
-        </div>
-      )}
+        )}
 
-      {result?.found && result.volume && (
-        <section className="mag-panel-hard p-5">
-          {result.status?.owned && (
-            <p className="mb-4 border-2 border-[#15152b] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-extrabold text-[#15152b]">
-              BU CİLT RAFINDA ZATEN VAR! Çift almanı engelledik.
+        {result && !result.found && (
+          <div className="mag-panel p-5">
+            <p className="font-extrabold">ISBN {result.isbn} katalogda bulunamadı.</p>
+            <p className="mt-1 text-sm text-muted">
+              Seri adını <Link href="/ara" className="book-a">arama sayfasında</Link> arayarak kontrol edebilirsin.
             </p>
-          )}
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="font-mono text-xs font-bold text-muted">ISBN {result.isbn} · {result.volume.publisher}</p>
-              <h2 className="mt-1 font-display text-2xl">
-                <Link href={`/manga/${result.volume.slug}`} className="hover:underline">
-                  {volumeName(result.volume.seriesTitle, result.volume.number, result.volume.label)}
-                </Link>
-              </h2>
-              {result.volume.price !== null ? (
-                <div className="mt-2.5 flex flex-wrap items-baseline gap-2">
-                  <span className="text-sm font-medium text-muted">İnternette en ucuz:</span>
-                  <span className="mag-price text-3xl text-price">{formatPrice(result.volume.price)}</span>
-                  <span className="text-sm font-semibold text-muted">({result.volume.store})</span>
-                  {(result.volume.realDropPct ?? 0) >= 5 && (
-                    <span className="mag-badge mag-badge-drop">
-                      Gerçek İndirim -%{result.volume.realDropPct}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <p className="mt-2 font-bold text-muted">
-                  {result.volume.oop ? "Baskısı tükenmiş olabilir — stokta yok" : "İnternette şu an stokta yok"}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2 text-sm">
-              {result.status?.loggedIn ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void mutate("own", result.volume!.id, !result.status!.owned)}
-                    className={`glass-btn ${result.status.owned ? "glass-btn-danger" : ""}`}
-                  >
-                    {result.status.owned ? "Kitaplığımdan çıkar" : "+ Kitaplığıma ekle"}
-                  </button>
-                  {!result.status.owned && (
+            {camOn && (
+              <button
+                type="button"
+                onClick={() => scannerTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="glass-btn mt-4 text-xs"
+              >
+                ↑ Kameraya dön (yeni kod okut)
+              </button>
+            )}
+          </div>
+        )}
+
+        {result?.found && result.volume && (
+          <section
+            aria-live="polite"
+            className={`mag-panel-hard p-5 transition-shadow ${scanFlash ? "ring-4 ring-[var(--mag-yellow)]" : ""}`}
+          >
+            {result.status?.owned && (
+              <p className="mb-4 border-2 border-[#15152b] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-extrabold text-[#15152b]">
+                BU CİLT RAFINDA ZATEN VAR! Çift almanı engelledik.
+              </p>
+            )}
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <p className="font-mono text-xs font-bold text-muted">ISBN {result.isbn} · {result.volume.publisher}</p>
+                <h2 className="mt-1 font-display text-2xl">
+                  <Link href={`/manga/${result.volume.slug}`} className="hover:underline">
+                    {volumeName(result.volume.seriesTitle, result.volume.number, result.volume.label)}
+                  </Link>
+                </h2>
+                {result.volume.price !== null ? (
+                  <div className="mt-2.5 flex flex-wrap items-baseline gap-2">
+                    <span className="text-sm font-medium text-muted">İnternette en ucuz:</span>
+                    <span className="mag-price text-3xl text-price">{formatPrice(result.volume.price)}</span>
+                    <span className="text-sm font-semibold text-muted">({result.volume.store})</span>
+                    {(result.volume.realDropPct ?? 0) >= 5 && (
+                      <span className="mag-badge mag-badge-drop">
+                        Gerçek İndirim -%{result.volume.realDropPct}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-2 font-bold text-muted">
+                    {result.volume.oop ? "Baskısı tükenmiş olabilir — stokta yok" : "İnternette şu an stokta yok"}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2 text-sm">
+                {result.status?.loggedIn ? (
+                  <>
                     <button
                       type="button"
                       disabled={saving}
-                      onClick={() => void mutate("wish", result.volume!.id, !result.status!.wish)}
-                      className={`glass-btn ${result.status.wish ? "glass-btn-active" : ""}`}
+                      onClick={() => void mutate("own", result.volume!.id, !result.status!.owned)}
+                      className={`glass-btn ${result.status.owned ? "glass-btn-danger" : ""}`}
                     >
-                      {result.status.wish ? "İstek listemde ✓" : "İstek listeme ekle"}
+                      {result.status.owned ? "Kitaplığımdan çıkar" : "+ Kitaplığıma ekle"}
                     </button>
-                  )}
-                </>
-              ) : (
-                <Link href={`/giris?don=${encodeURIComponent("/tara")}`} className="btn-primary text-xs">
-                  Kitaplığına eklemek için giriş yap
-                </Link>
-              )}
-              <Link href={`/manga/${result.volume.slug}`} className="glass-btn">Cilt sayfası →</Link>
+                    {!result.status.owned && (
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void mutate("wish", result.volume!.id, !result.status!.wish)}
+                        className={`glass-btn ${result.status.wish ? "glass-btn-active" : ""}`}
+                      >
+                        {result.status.wish ? "İstek listemde ✓" : "İstek listeme ekle"}
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <Link href={`/giris?don=${encodeURIComponent("/tara")}`} className="btn-primary text-xs">
+                    Kitaplığına eklemek için giriş yap
+                  </Link>
+                )}
+                <Link href={`/manga/${result.volume.slug}`} className="glass-btn">Cilt sayfası →</Link>
+              </div>
             </div>
-          </div>
 
-          {result.offers && result.offers.length > 0 && (
-            <ul className="mt-5 border-t-2 border-[var(--mag-border)] text-sm">
-              {result.offers.map((o) => (
-                <li
-                  key={o.id}
-                  className={`flex items-center justify-between gap-3 border-b-2 border-[var(--mag-border)] py-3 ${o.inStock ? "" : "opacity-55"}`}
-                >
-                  <span className="font-bold">
-                    {o.store} {!o.inStock && <span className="font-normal text-muted">(Stokta yok)</span>}
-                  </span>
-                  <a
-                    href={`/git/${o.id}`}
-                    target="_blank"
-                    rel="sponsored nofollow noopener"
-                    className="mag-price text-base text-price hover:underline"
+            {result.offers && result.offers.length > 0 && (
+              <ul className="mt-5 border-t-2 border-[var(--mag-border)] text-sm">
+                {result.offers.map((o) => (
+                  <li
+                    key={o.id}
+                    className={`flex items-center justify-between gap-3 border-b-2 border-[var(--mag-border)] py-3 ${o.inStock ? "" : "opacity-55"}`}
                   >
-                    {formatPrice(o.price)} →
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+                    <span className="font-bold">
+                      {o.store} {!o.inStock && <span className="font-normal text-muted">(Stokta yok)</span>}
+                    </span>
+                    <a
+                      href={`/git/${o.id}`}
+                      target="_blank"
+                      rel="sponsored nofollow noopener"
+                      className="mag-price text-base text-price hover:underline"
+                    >
+                      {formatPrice(o.price)} →
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {camOn && (
+              <div className="mt-4 pt-1">
+                <button
+                  type="button"
+                  onClick={() => scannerTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className="glass-btn w-full text-xs sm:w-auto"
+                >
+                  ↑ Kameraya dön (yeni kod okut)
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
 
       {history.length > 0 && (
         <section>
