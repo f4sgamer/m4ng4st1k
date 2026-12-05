@@ -827,7 +827,7 @@
     margin-top: 6px;
   }
 
-  /* Bölüm 5: Koyu lacivert Öneri Botu şeridi */
+  /* Bölüm 5: Koyu lacivert Öneri Asistanı şeridi */
   .mag-bot {
     background: var(--mag-bot-bg);
     color: var(--mag-bot-ink);

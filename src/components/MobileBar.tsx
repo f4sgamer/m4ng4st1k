@@ -140,7 +140,7 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
   const toggle = (s: Sheet) => setSheet((cur) => (cur === s ? null : s));
 
   const isSeries = here === "/manga" || here.startsWith("/seri/") || here.startsWith("/manga/");
-  const isBot = here.startsWith("/oneri-botu");
+  const isAssistant = here.startsWith("/oneri-asistani") || here.startsWith("/oneri-botu");
   const isAccount = here.startsWith("/kitapligim") || here.startsWith("/hesap") || here === "/giris";
   const isSearch = here.startsWith("/ara");
 
@@ -286,7 +286,7 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
       )}
 
       {/* Dergi 5'li Mobil Alt Bar:
-          [Seriler] [Ara] [★ Merkez Menü] [Öneri Botu] [Hesabım] */}
+          [Seriler] [Ara] [★ Merkez Menü] [Öneri Asistanı] [Hesabım] */}
       <nav aria-label="Mobil alt menü" className="fixed inset-x-0 bottom-0 z-[45] border-t-[3px] border-[var(--mag-border)] bg-[var(--c-card-solid)] text-ink md:hidden">
         <div className="grid grid-cols-5 items-center px-1.5 pt-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))]">
           {/* 1. En sol: Tüm Seriler */}
@@ -341,20 +341,19 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
             </button>
           </div>
 
-          {/* 4. Ortanın hemen sağı: Manga Öneri Botu */}
+          {/* 4. Ortanın hemen sağı: Yapay Zeka Manga Öneri Asistanı */}
           <Link
-            href="/oneri-botu"
-            aria-current={isBot ? "page" : undefined}
+            href="/oneri-asistani"
+            aria-current={isAssistant ? "page" : undefined}
             className={`flex min-h-11 flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
-              isBot ? "font-extrabold text-accent2" : "text-muted"
+              isAssistant ? "font-extrabold text-accent2" : "text-muted"
             }`}
           >
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <rect x="4" y="8" width="16" height="11" rx="3" />
-              <path d="M12 4v4M9 13.5h.01M15 13.5h.01M9.5 16.5c1 .8 4 .8 5 0" />
-              <circle cx="12" cy="3.5" r="1" fill="currentColor" />
+              <path d="M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6z" />
+              <path d="M12 7.5l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="currentColor" stroke="none" />
             </svg>
-            <span className="text-[11px] font-bold leading-none">Bot</span>
+            <span className="text-[11px] font-bold leading-none">Asistan</span>
           </Link>
 
           {/* 5. En sağ: Hesabım */}

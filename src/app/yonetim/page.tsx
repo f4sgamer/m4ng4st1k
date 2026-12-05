@@ -2,12 +2,19 @@ import Link from "next/link";
 import { StoreLogo } from "@/components/StoreLogo";
 import { adminMails, adminStores, adminTotals } from "@/db/admin";
 import { getAiSettings } from "@/ingest/ai-matcher";
+import { getAiConfig } from "@/lib/ai-config";
 import { mailReady } from "@/lib/mail";
 import { requireAdmin } from "@/lib/auth";
 
 export default async function Page() {
   await requireAdmin();
-  const [t, stores, mails, aiCfg] = await Promise.all([adminTotals(), adminStores(), adminMails(), getAiSettings()]);
+  const [t, stores, mails, aiCfg, assistantCfg] = await Promise.all([
+    adminTotals(),
+    adminStores(),
+    adminMails(),
+    getAiSettings(),
+    getAiConfig(),
+  ]);
   const NAMES: Record<string, string> = { running: "Sürüyor", success: "Başarılı", partial: "Eksik", failed: "Başarısız" };
   const MAIL: Record<string, string> = { pending: "Bekliyor", sent: "Gönderildi", failed: "Gönderilemedi" };
   const cells: [string, number | string][] = [
@@ -36,6 +43,11 @@ export default async function Page() {
           <span className={`mag-badge ${aiCfg.autoEnabled ? "mag-badge-ok" : "mag-badge-muted"}`}>
             {aiCfg.autoEnabled ? "AI Eşleştirme Otomasyonu Aktif" : "AI Otomasyonu Kapalı"}
           </span>
+          {!assistantCfg.configured && (
+            <Link href="/yonetim/asistan" className="book-a">
+              Öneri Asistanı AI anahtarı bekleniyor → Ayarla
+            </Link>
+          )}
           {t.pending > 0 ? (
             <Link href="/yonetim/eslesmeler" className="book-a">
               {t.pending} bekleyen ürün var →

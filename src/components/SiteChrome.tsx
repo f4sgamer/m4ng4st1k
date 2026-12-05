@@ -20,7 +20,7 @@ const NAV_LINKS = [
   { href: "/takvim", label: "Takvim" },
   { href: "/haberler", label: "Haberler" },
   { href: "/kesfet", label: "Keşfet" },
-  { href: "/oneri-botu", label: "Öneri Botu" },
+  { href: "/oneri-asistani", label: "Öneri Asistanı" },
   { href: "/yayinevi", label: "Yayınevleri" },
 ] as const;
 
@@ -89,7 +89,7 @@ function ChromeInner({
             <Link href="/takvim">Takvim</Link>
             <Link href="/haberler">Haberler</Link>
             <Link href="/kesfet">Keşfet</Link>
-            <Link href="/oneri-botu">Öneri Botu</Link>
+            <Link href="/oneri-asistani">Öneri Asistanı</Link>
             <Link href="/yayinevi">Yayınevleri</Link>
             <Link href="/tara">Barkod Tara</Link>
             {showSecondhand && <Link href="/ikinci-el">İkinci El</Link>}

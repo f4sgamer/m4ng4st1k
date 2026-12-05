@@ -501,5 +501,24 @@ export const aiMatchLogs = pgTable("ai_match_logs", {
   index("ai_match_logs_created_idx").on(t.createdAt),
 ]);
 
+/* ---------- Yapay Zeka Destekli Öneri Asistanı Ayarları ---------- */
+export const assistantSettings = pgTable("assistant_settings", {
+  id: integer("id").primaryKey().default(1),
+  enabled: boolean("enabled").notNull().default(true),
+  /** "gemini" | "openai" | "groq" | "openrouter" | "custom" */
+  provider: text("provider").notNull().default("gemini"),
+  /** Boşsa sunucu ortam değişkeninden (GEMINI_API_KEY, OPENAI_API_KEY vb.) okunur. */
+  apiKey: text("api_key"),
+  /** Boşsa sağlayıcının güncel varsayılan modeli kullanılır. */
+  model: text("model"),
+  /** Yalnızca "custom" OpenAI uyumlu uç noktalar için. */
+  baseUrl: text("base_url"),
+  /** Gemini Google Search + canlı AniList keşfi açık mı? */
+  webSearch: boolean("web_search").notNull().default(true),
+  /** IP başına 24 saatlik istek kotası. */
+  dailyLimitPerIp: integer("daily_limit_per_ip").notNull().default(30),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
 
 

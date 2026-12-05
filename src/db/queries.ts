@@ -389,7 +389,7 @@ export async function calendarMonthCounts(year: number, month: number): Promise<
   return Object.fromEntries(list.map((r) => [r.ym, r.n]));
 }
 
-/** Keşfet & Öneri Botu için zengin canlı seri kataloğu (her mağaza taramasında otomatik güncellenir). */
+/** Keşfet & Öneri Asistanı için zengin canlı seri kataloğu (her mağaza taramasında otomatik güncellenir). */
 export type CuratedSeries = {
   id: number; slug: string; title: string; publisher: string; author: string | null; volumes: number;
   inStockCount: number; totalCost: number; avgPrice: number; minPrice: number | null;
@@ -422,6 +422,74 @@ export async function discoverCatalog(): Promise<CuratedSeries[]> {
       GROUP BY s.id, p.name
     ) x WHERE x."inStockCount" > 0
     ORDER BY x.popularity DESC, x.title ASC`);
+}
+
+export type AssistantCatalogSeries = CuratedSeries & {
+  aliases: string[];
+};
+
+/** Yapay zeka Öneri Asistanı için tüm canlı seriler (alternatif adlar ve stok/fiyat verisi dahil). */
+export async function assistantCatalog(): Promise<AssistantCatalogSeries[]> {
+  return rows<AssistantCatalogSeries>(sql`
+    SELECT x.id, x.slug, x.title, x.aliases, x.publisher, x.author, x.volumes, x."inStockCount", x."totalCost",
+           round(x."totalCost"::numeric / nullif(x."inStockCount", 0))::int AS "avgPrice",
+           x."minPrice", x."coverUrl", x.completed, x.genres, x.popularity, x.description,
+           x."jpVolumes", x."jpStatus", x."latestAt"
+    FROM (
+      SELECT s.id, s.slug, s.title, coalesce(array_to_json(s.aliases), '[]'::json) AS aliases,
+             p.name AS publisher, s.author, s.status = 'completed' AS completed,
+             s.popularity, s.description, s.jp_volumes AS "jpVolumes", s.jp_status::text AS "jpStatus",
+             count(v.id)::int AS volumes,
+             count(b.price)::int AS "inStockCount",
+             coalesce(sum(b.price), 0)::int AS "totalCost",
+             min(b.price) AS "minPrice",
+             max(coalesce(v.release_date::text, v.created_at::date::text)) AS "latestAt",
+             (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
+             coalesce((SELECT json_agg(g.name ORDER BY g.name) FROM series_genres sg JOIN genres g ON g.id = sg.genre_id WHERE sg.series_id = s.id), '[]'::json) AS genres
+      FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+      JOIN volumes v ON v.series_id = s.id AND ${HAS_LISTING}
+      LEFT JOIN LATERAL (
+        SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id
+        WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}
+      ) b ON true
+      GROUP BY s.id, p.name
+    ) x WHERE x."inStockCount" > 0
+    ORDER BY x.popularity DESC, x.title ASC`);
+}
+
+export async function liveInStockSeriesCount(): Promise<number> {
+  const [r] = await rows<{ n: number }>(sql`
+    SELECT count(DISTINCT s.id)::int AS n
+    FROM series s
+    JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+    JOIN volumes v ON v.series_id = s.id
+    JOIN listings l ON l.volume_id = v.id AND l.in_stock
+    JOIN stores st ON st.id = l.store_id AND ${ACTIVE}`);
+  return r?.n ?? 0;
+}
+
+export async function userLibrarySummary(userId: string): Promise<{ ownedTitles: string[]; favoriteTitles: string[] }> {
+  const [owned, favs] = await Promise.all([
+    rows<{ title: string }>(sql`
+      SELECT DISTINCT s.title
+      FROM collection_items c
+      JOIN volumes v ON v.id = c.volume_id
+      JOIN series s ON s.id = v.series_id
+      WHERE c.user_id = ${userId}
+      ORDER BY s.title ASC
+      LIMIT 35`),
+    rows<{ title: string }>(sql`
+      SELECT s.title
+      FROM favorites f
+      JOIN series s ON s.id = f.series_id
+      WHERE f.user_id = ${userId}
+      ORDER BY f.created_at DESC
+      LIMIT 20`),
+  ]);
+  return {
+    ownedTitles: owned.map((x) => x.title),
+    favoriteTitles: favs.map((x) => x.title),
+  };
 }
 
 export async function lastCatalogSyncAt(): Promise<string | null> {

@@ -107,8 +107,8 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
         title="Keşfet & Bütçene Göre Seri Bul"
         subtitle="Yeni çıkan mangalar mağazalardan otomatik eklenir; tamamlanmış ve devam eden serileri toplam set bütçene göre filtrele."
         actions={
-          <Link href="/oneri-botu" className="btn-primary text-xs">
-            Öneri Botu&apos;nu aç →
+          <Link href="/oneri-asistani" className="btn-primary text-xs">
+            Öneri Asistanı&apos;nı aç →
           </Link>
         }
       >

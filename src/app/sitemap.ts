@@ -29,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       : []),
     { url: `${SITE_URL}/haberler`, changeFrequency: "hourly" },
     { url: `${SITE_URL}/kesfet`, changeFrequency: "daily" },
-    { url: `${SITE_URL}/oneri-botu`, changeFrequency: "weekly" },
+    { url: `${SITE_URL}/oneri-asistani`, changeFrequency: "weekly" },
     { url: `${SITE_URL}/takvim`, changeFrequency: "daily" },
     { url: `${SITE_URL}/tara`, changeFrequency: "weekly" },
     { url: `${SITE_URL}/ara`, changeFrequency: "daily" },

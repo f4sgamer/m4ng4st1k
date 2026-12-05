@@ -7,6 +7,8 @@ import { requireAdmin } from "@/lib/auth";
 import { normalizeAdSlot, normalizeAdsenseClient } from "@/lib/ads";
 import { isbn10ToIsbn13, parseAmazonImportLine, validateAffiliateTemplate } from "@/lib/affiliate";
 import { resolveAmznShortUrl } from "@/lib/affiliate-server";
+import { getAiConfig, normalizeProvider, validateCustomBaseUrl } from "@/lib/ai-config";
+import { testAiConnection } from "@/lib/ai-providers";
 import {
   createDedicatedPageForListing,
   getAiSettings,
@@ -473,4 +475,82 @@ export async function clearAmazonAsin(_: Result, f: FormData): Promise<Result> {
   revalidatePath("/", "layout");
   revalidatePath("/yonetim/ortaklik");
   return { ok: "Doğrudan Amazon ürün linki kaldırıldı (arama linkine dönüldü)." };
+}
+
+export async function saveAssistantSettings(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const enabled = f.get("etkin") === "1";
+  const provider = normalizeProvider(str(f, "saglayici"));
+  const rawApiKey = str(f, "api_key").slice(0, 300);
+  const clearKey = f.get("anahtari_sil") === "1";
+  const model = str(f, "model").slice(0, 120) || null;
+  const rawBaseUrl = str(f, "base_url").slice(0, 240);
+  const webSearch = f.get("web_arama") === "1";
+  const dailyLimitRaw = Number(str(f, "gunluk_limit"));
+
+  if (rawApiKey && /\s/.test(rawApiKey)) {
+    return { error: "API anahtarı boşluk veya satır sonu içeremez." };
+  }
+  if (!Number.isInteger(dailyLimitRaw) || dailyLimitRaw < 5 || dailyLimitRaw > 500) {
+    return { error: "IP başına günlük limit 5 ile 500 arasında bir tam sayı olmalı." };
+  }
+
+  let baseUrl: string | null = null;
+  if (provider === "custom" || rawBaseUrl) {
+    const check = validateCustomBaseUrl(rawBaseUrl);
+    if (check.error) return { error: check.error };
+    if (provider === "custom" && !check.url) {
+      return { error: "Özel sağlayıcı için Base URL zorunludur (örn. https://api.deepseek.com/v1)." };
+    }
+    baseUrl = check.url;
+  }
+
+  const db = await getDb();
+  const [existing] = await db
+    .select({ apiKey: s.assistantSettings.apiKey })
+    .from(s.assistantSettings)
+    .where(eq(s.assistantSettings.id, 1));
+  const nextApiKey = clearKey ? null : rawApiKey || existing?.apiKey || null;
+
+  await db
+    .insert(s.assistantSettings)
+    .values({
+      id: 1,
+      enabled,
+      provider,
+      apiKey: nextApiKey,
+      model,
+      baseUrl: provider === "custom" ? baseUrl : null,
+      webSearch,
+      dailyLimitPerIp: dailyLimitRaw,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: s.assistantSettings.id,
+      set: {
+        enabled,
+        provider,
+        apiKey: nextApiKey,
+        model,
+        baseUrl: provider === "custom" ? baseUrl : null,
+        webSearch,
+        dailyLimitPerIp: dailyLimitRaw,
+        updatedAt: new Date(),
+      },
+    });
+
+  revalidatePath("/yonetim/asistan");
+  revalidatePath("/yonetim");
+  revalidatePath("/oneri-asistani");
+  return { ok: "Yapay zeka Öneri Asistanı ayarları kaydedildi." };
+}
+
+export async function testAssistantSettings(_: Result, _f: FormData): Promise<Result> {
+  await requireAdmin();
+  const cfg = await getAiConfig();
+  if (!cfg.configured) {
+    return { error: "Önce etkin bir AI sağlayıcısı ve API anahtarı kaydedin (veya sunucu env dosyasından tanımlayın)." };
+  }
+  const res = await testAiConnection(cfg);
+  return res.ok ? { ok: res.message } : { error: res.message };
 }

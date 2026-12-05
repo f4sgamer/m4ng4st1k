@@ -59,7 +59,7 @@ export function Cover({
           fill
           sizes={sizes}
           preload={priority}
-          unoptimized={url.startsWith("/kapak/")}
+          unoptimized={url.startsWith("/kapak/") || url.startsWith("https://s4.anilist.co/")}
           loading={priority ? undefined : eager ? "eager" : "lazy"}
           onError={() => setFailed(true)}
           style={objectPosition ? { objectPosition } : undefined}

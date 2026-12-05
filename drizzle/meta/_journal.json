@@ -92,6 +92,13 @@
       "when": 1796492277559,
       "tag": "0012_amazon_urun_linkleri",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796495000000,
+      "tag": "0013_ai_asistan",
+      "breakpoints": true
     }
   ]
 }

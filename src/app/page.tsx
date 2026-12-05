@@ -405,13 +405,13 @@ export default async function Home() {
         </section>
       )}
 
-      {/* BÖLÜM 5 — LACİVERT ŞERİT: Öneri Botu çağrısı */}
-      <section className="mag-bot" aria-label="Öneri Botu">
+      {/* BÖLÜM 5 — LACİVERT ŞERİT: Yapay Zeka Öneri Asistanı çağrısı */}
+      <section className="mag-bot" aria-label="Öneri Asistanı">
         <div className="mag-in">
-          <h2>Ne okuyacağını seçemedin mi? Ruh halini söyle, biz bulalım.</h2>
+          <h2>Ne okuyacağını seçemedin mi? Yapay zeka asistanına anlat, sana özel bulsun.</h2>
           <div className="flex flex-wrap gap-3">
-            <Link className="mag-go" href="/oneri-botu">
-              Öneri Botu&apos;nu aç
+            <Link className="mag-go" href="/oneri-asistani">
+              Öneri Asistanı&apos;nı aç
             </Link>
             {SHOW_SECONDHAND && (
               <Link className="mag-in1" href="/ikinci-el">
