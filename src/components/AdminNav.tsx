@@ -1,0 +1,34 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const TABS = [
+  ["/yonetim", "Durum"],
+  ["/yonetim/ortaklik", "Ortaklık"],
+  ["/yonetim/magazalar", "Mağazalar"],
+  ["/yonetim/eslesmeler", "Eşleşmeler"],
+  ["/yonetim/yayinevleri", "Yayınevleri"],
+  ["/yonetim/seriler", "Seriler"],
+  ["/yonetim/ikinci-el", "İkinci El"],
+] as const;
+
+export function AdminNav() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Yönetim" className="mag-tabs md:flex-wrap">
+      {TABS.map(([href, label]) => {
+        const active = href === "/yonetim" ? pathname === href : pathname.startsWith(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`tab text-xs sm:text-sm ${active ? "tab-on" : ""}`}
+          >
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

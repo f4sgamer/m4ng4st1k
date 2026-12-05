@@ -59,18 +59,17 @@ export function StoreLogo({
   size?: "sm" | "md" | "lg";
 }) {
   const b = resolveBrand(slug, name);
-  const dim = size === "sm" ? "h-6 w-6 text-[9px] rounded-lg" : size === "lg" ? "h-10 w-10 text-xs rounded-xl" : "h-8 w-8 text-[10px] rounded-xl";
+  const dim = size === "sm" ? "h-6 w-6 text-[9px]" : size === "lg" ? "h-10 w-10 text-xs" : "h-8 w-8 text-[10px]";
   const fontSize = b.mono.length >= 3 ? "text-[8.5px]" : "";
 
   return (
     <span
       aria-hidden
       title={name}
-      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden font-extrabold tracking-tight shadow-sm select-none ${dim} ${fontSize}`}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden border-2 border-[var(--mag-border)] font-extrabold tracking-tight select-none ${dim} ${fontSize}`}
       style={{
-        background: `linear-gradient(145deg, ${b.bg}, ${b.bg}dd)`,
+        backgroundColor: b.bg,
         color: b.fg,
-        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.28), 0 0 0 1px ${b.ring}55`,
       }}
     >
       <svg viewBox="0 0 32 32" className="pointer-events-none absolute inset-0 h-full w-full opacity-18" fill="none">

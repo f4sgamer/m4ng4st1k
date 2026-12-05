@@ -104,7 +104,7 @@ export function PersonalBookcase({
     <div>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="page-title">{title}</h2>
+          <h2 className="mag-section-h2">{title}</h2>
           <p className="mt-1 text-sm text-muted">
             {intro ?? `${total} seri · Bir kitabın sırtına tıklayarak özel not defterini açabilirsin`}
           </p>
@@ -116,13 +116,13 @@ export function PersonalBookcase({
             onChange={(e) => setQ(e.target.value)}
             aria-label="Kitaplığımda ara"
             placeholder="Kitaplığımda ara…"
-            className="line-input w-full sm:w-64"
+            className="mag-input w-full sm:w-64"
           />
         )}
       </div>
 
       {shelves.length > 1 && (
-        <nav aria-label="Raflarım" className="mb-5 flex gap-1.5 overflow-x-auto pb-1">
+        <nav aria-label="Raflarım" className="mag-tabs mb-5 md:flex-wrap">
           {[{ id: "", name: "Hepsi" }, ...shelves].map((s) => {
             const on = (only ?? "") === s.id;
             return (
@@ -131,7 +131,7 @@ export function PersonalBookcase({
                 type="button"
                 aria-pressed={on}
                 onClick={() => setOnly(s.id || null)}
-                className={`tab ${on ? "tab-on" : ""}`}
+                className={`tab text-xs sm:text-sm ${on ? "tab-on" : ""}`}
               >
                 {s.name}
               </button>
@@ -141,7 +141,7 @@ export function PersonalBookcase({
       )}
 
       {!view.length ? (
-        <div className="glass p-8 text-center text-sm text-muted">
+        <div className="mag-panel p-8 text-center text-sm text-muted">
           {total === 0
             ? "Rafında henüz hiç manga yok. Seriler sayfasından sahip olduğun ciltleri işaretlediğinde burada yan sırtlarıyla dizilir."
             : "Aramana uyan seri rafta bulunamadı."}
@@ -201,8 +201,8 @@ export function PersonalBookcase({
           className="shelf-pop hidden lg:flex"
           style={{ left: pop.x, top: pop.y, transform: `translate(-50%, ${pop.below ? "0" : "-100%"})` }}
         >
-          <div className="w-20 shrink-0 self-start overflow-hidden rounded-lg">
-            <Cover key={pop.s.id} title={pop.s.name} url={pop.s.coverUrl} sizes="80px" eager small />
+          <div className="mag-cv w-20 shrink-0 self-start !border-2">
+            <Cover key={pop.s.id} title={pop.s.name} url={pop.s.coverUrl} fillContainer sizes="80px" eager small />
           </div>
           <div className="min-w-0">
             <p className="pop-title">{pop.s.title}</p>
@@ -211,7 +211,7 @@ export function PersonalBookcase({
               {pop.s.volumes} cilt rafında
               {metaOf(pop.s).rating ? ` · ★ ${metaOf(pop.s).rating}/5` : ""}
             </p>
-            <p className="mt-1.5 text-xs font-semibold text-accent2">
+            <p className="mt-1.5 text-xs font-extrabold text-accent2">
               {readOnly ? "Not defterini incelemek için tıkla →" : "Özel not defterini açmak için tıkla →"}
             </p>
           </div>

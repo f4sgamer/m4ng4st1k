@@ -72,7 +72,7 @@ function MobileSearchSheet({ onClose }: { onClose: () => void }) {
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-lg">Manga Ara</h2>
-        <button type="button" onClick={onClose} aria-label="Kapat" className="glass-btn h-8 w-8 p-0 text-sm">✕</button>
+        <button type="button" onClick={onClose} aria-label="Kapat" className="glass-btn h-10 w-10 p-0 text-sm">✕</button>
       </div>
       <form
         onSubmit={(e) => {
@@ -88,7 +88,7 @@ function MobileSearchSheet({ onClose }: { onClose: () => void }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Seri, cilt, yazar veya ISBN"
-          style={{ height: 44, fontSize: 15, padding: "0 12px" }}
+          style={{ height: 46, fontSize: 16, padding: "0 12px" }}
         />
         <button type="submit" style={{ padding: "0 18px", fontSize: 14 }}>Ara</button>
       </form>
@@ -100,7 +100,7 @@ function MobileSearchSheet({ onClose }: { onClose: () => void }) {
               <Link
                 href={r.href}
                 onClick={onClose}
-                className="flex items-center justify-between gap-3 px-2 py-2.5 text-sm hover:bg-black/8 dark:hover:bg-white/10"
+                className="flex min-h-11 items-center justify-between gap-3 px-2 py-2.5 text-sm hover:bg-black/8 dark:hover:bg-white/10"
               >
                 <span className="min-w-0">
                   <span className="block truncate font-bold">{r.title}</span>
@@ -123,7 +123,7 @@ function MobileSearchSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-function Bar({ here, user }: { here: string; user: MobileUser }) {
+function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; showSecondhand: boolean }) {
   const [sheet, setSheet] = useState<Sheet>(null);
 
   useEffect(() => {
@@ -149,7 +149,7 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
       {/* Yukarı açılan dergi mobil çekmeceleri */}
       {sheet && (
         <div
-          className="fixed inset-0 z-40 bg-black/55 md:hidden"
+          className="fixed inset-0 z-[48] bg-black/60 md:hidden"
           onClick={() => setSheet(null)}
           aria-hidden
         />
@@ -160,13 +160,13 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
           role="dialog"
           aria-modal="true"
           aria-label={sheet === "menu" ? "Hızlı menü" : sheet === "search" ? "Manga arama" : "Hesabım"}
-          className="glass-strong fixed inset-x-3 bottom-[calc(5.1rem+env(safe-area-inset-bottom))] z-50 max-h-[72dvh] overflow-y-auto p-4 text-ink shadow-2xl md:hidden"
+          className="mag-panel-hard fixed inset-x-3 bottom-[calc(5.1rem+env(safe-area-inset-bottom))] z-50 max-h-[74dvh] overflow-y-auto p-4 text-ink md:hidden"
         >
           {sheet === "menu" && (
             <div className="space-y-1.5">
               <div className="mb-2 flex items-center justify-between px-0.5">
                 <span className="font-display text-base">Keşfet &amp; Bölümler</span>
-                <button type="button" onClick={() => setSheet(null)} aria-label="Menüyü kapat" className="glass-btn h-8 w-8 p-0 text-xs">✕</button>
+                <button type="button" onClick={() => setSheet(null)} aria-label="Menüyü kapat" className="glass-btn h-10 w-10 p-0 text-xs">✕</button>
               </div>
               {/* Üstten alta: Ana Sayfa, Yayınevleri, Haberler, Takvim */}
               {CENTER_MENU_ITEMS.map((item) => {
@@ -176,10 +176,10 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
                     key={item.href}
                     href={item.href}
                     onClick={() => setSheet(null)}
-                    className={`flex items-center gap-3 border-2 px-3.5 py-2.5 transition-colors ${
+                    className={`flex min-h-12 items-center gap-3 border-2 px-3.5 py-2.5 transition-colors ${
                       active
                         ? "border-accent bg-accent text-on-accent"
-                        : "border-line bg-bg hover:border-[var(--mag-border)]"
+                        : "border-[var(--mag-border)] bg-bg hover:bg-[var(--mag-yl-bg)]"
                     }`}
                   >
                     <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -194,13 +194,18 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
                 );
               })}
 
-              <div className="grid grid-cols-2 gap-2 pt-2">
-                <Link href="/kesfet" onClick={() => setSheet(null)} className="glass-btn justify-center py-2 text-xs">
-                  Keşfet &amp; Bütçe
+              <div className={`grid gap-2 pt-2 ${showSecondhand ? "grid-cols-3" : "grid-cols-2"}`}>
+                <Link href="/kesfet" onClick={() => setSheet(null)} className="glass-btn justify-center px-2 py-2 text-xs">
+                  Keşfet
                 </Link>
-                <Link href="/tara" onClick={() => setSheet(null)} className="glass-btn justify-center py-2 text-xs">
-                  Barkod (ISBN) Tara
+                <Link href="/tara" onClick={() => setSheet(null)} className="glass-btn justify-center px-2 py-2 text-xs">
+                  ISBN Tara
                 </Link>
+                {showSecondhand && (
+                  <Link href="/ikinci-el" onClick={() => setSheet(null)} className="glass-btn justify-center px-2 py-2 text-xs">
+                    İkinci El
+                  </Link>
+                )}
               </div>
             </div>
           )}
@@ -209,7 +214,7 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
 
           {sheet === "account" && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between border-b-2 border-line pb-2.5">
+              <div className="flex items-center justify-between border-b-2 border-[var(--mag-border)] pb-2.5">
                 <div className="min-w-0">
                   <h2 className="font-display text-lg">Hesabım</h2>
                   {user && (
@@ -218,7 +223,7 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
                     </p>
                   )}
                 </div>
-                <button type="button" onClick={() => setSheet(null)} aria-label="Kapat" className="glass-btn h-8 w-8 p-0 text-xs">✕</button>
+                <button type="button" onClick={() => setSheet(null)} aria-label="Kapat" className="glass-btn h-10 w-10 p-0 text-xs">✕</button>
               </div>
 
               {user ? (
@@ -229,7 +234,7 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
                         <Link
                           href={item.href}
                           onClick={() => setSheet(null)}
-                          className="flex items-center gap-3 border-2 border-line bg-bg px-3.5 py-2.5 hover:border-[var(--mag-border)]"
+                          className="flex min-h-12 items-center gap-3 border-2 border-[var(--mag-border)] bg-bg px-3.5 py-2.5 hover:bg-[var(--mag-yl-bg)]"
                         >
                           <svg viewBox="0 0 24 24" className="size-5 shrink-0 text-accent2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                             <path d={item.icon} />
@@ -282,13 +287,13 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
 
       {/* Dergi 5'li Mobil Alt Bar:
           [Seriler] [Ara] [★ Merkez Menü] [Öneri Botu] [Hesabım] */}
-      <nav aria-label="Mobil alt menü" className="fixed inset-x-0 bottom-0 z-50 border-t-[3px] border-[var(--mag-border)] bg-[var(--c-card-solid)] text-ink md:hidden">
+      <nav aria-label="Mobil alt menü" className="fixed inset-x-0 bottom-0 z-[45] border-t-[3px] border-[var(--mag-border)] bg-[var(--c-card-solid)] text-ink md:hidden">
         <div className="grid grid-cols-5 items-center px-1.5 pt-1.5 pb-[calc(.4rem+env(safe-area-inset-bottom))]">
           {/* 1. En sol: Tüm Seriler */}
           <Link
             href="/manga"
             aria-current={isSeries ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 py-1.5 transition-colors ${
+            className={`flex min-h-11 flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
               isSeries ? "font-extrabold text-accent2" : "text-muted"
             }`}
           >
@@ -303,7 +308,7 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
             type="button"
             onClick={() => toggle("search")}
             aria-expanded={sheet === "search"}
-            className={`flex cursor-pointer flex-col items-center gap-0.5 py-1.5 transition-colors ${
+            className={`flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
               sheet === "search" || isSearch ? "font-extrabold text-accent2" : "text-muted"
             }`}
           >
@@ -340,7 +345,7 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
           <Link
             href="/oneri-botu"
             aria-current={isBot ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 py-1.5 transition-colors ${
+            className={`flex min-h-11 flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
               isBot ? "font-extrabold text-accent2" : "text-muted"
             }`}
           >
@@ -357,7 +362,7 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
             type="button"
             onClick={() => toggle("account")}
             aria-expanded={sheet === "account"}
-            className={`flex cursor-pointer flex-col items-center gap-0.5 py-1.5 transition-colors ${
+            className={`flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
               sheet === "account" || isAccount ? "font-extrabold text-accent2" : "text-muted"
             }`}
           >
@@ -373,12 +378,12 @@ function Bar({ here, user }: { here: string; user: MobileUser }) {
   );
 }
 
-function Here({ user }: { user: MobileUser }) {
-  return <Bar here={usePathname()} user={user} />;
+function Here({ user, showSecondhand }: { user: MobileUser; showSecondhand: boolean }) {
+  return <Bar here={usePathname()} user={user} showSecondhand={showSecondhand} />;
 }
 
-export const MobileBar = ({ user }: { user: MobileUser }) => (
-  <Suspense fallback={<Bar here="" user={user} />}>
-    <Here user={user} />
+export const MobileBar = ({ user, showSecondhand = false }: { user: MobileUser; showSecondhand?: boolean }) => (
+  <Suspense fallback={<Bar here="" user={user} showSecondhand={showSecondhand} />}>
+    <Here user={user} showSecondhand={showSecondhand} />
   </Suspense>
 );

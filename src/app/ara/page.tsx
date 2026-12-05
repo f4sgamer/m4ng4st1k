@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { filterOptions, labelPct, listPublishers, listVolumes, PAGE_SIZE } from "@/db/queries";
-import { ListSkeleton } from "@/components/ListSkeleton";
 import { FilterPanel } from "@/components/FilterPanel";
+import { ListSkeleton } from "@/components/ListSkeleton";
 import { MangaCard } from "@/components/MangaCard";
+import { PageBand, PageHero } from "@/components/PageBand";
 import { SearchForm } from "@/components/SearchForm";
-import { fold } from "@/lib/text";
 import { activeCount, CLEAR, type Filters, filterUrl, parseFilters, SORTS, type Params, type SortKey } from "@/lib/filters";
+import { fold } from "@/lib/text";
 
 type Props = { searchParams: Promise<Params> };
 
@@ -42,54 +43,128 @@ async function List({ f }: { f: Filters }) {
     ...(f.yenistok ? [{ t: "Stoka geri dönenler", u: filterUrl(f, { yenistok: false }) }] : []),
     ...(f.bitti ? [{ t: "Tamamlanmış seri", u: filterUrl(f, { bitti: false }) }] : []),
   ];
+
+  const heading = f.q
+    ? `“${f.q}” için sonuçlar`
+    : f.dip
+      ? "Gerçek indirimdeki ciltler"
+      : f.yenistok
+        ? "Stoka geri dönen ciltler"
+        : f.sort === "indirim"
+          ? "Liste fiyatının çok altında"
+          : f.sort === "yeni"
+            ? "Yeni çıkan ciltler"
+            : "Tüm ciltler";
+
   return (
     <>
-      <h1 className="page-title">{f.q ? `“${f.q}” için sonuçlar` : f.dip ? "Gerçek indirimdeki ciltler" : f.yenistok ? "Stoka geri dönen ciltler" : f.sort === "indirim" ? "Gerçek indirimdekiler" : "Tüm ciltler"}</h1>
-      <p className="mt-1 mb-5 text-muted">{`${total} cilt`}</p>
-      {didYouMean && (
-        <p className="glass mb-5 px-4 py-3 text-sm">
-          Tam eşleşme bulunamadı; benzer seri sonuçları gösteriliyor: <Link href={filterUrl(f, { q: didYouMean })} className="book-a">{didYouMean}</Link>
-        </p>
-      )}
-      {pub && <p className="glass mb-6 px-4 py-3 text-sm">Yayınevi: <Link href={`/yayinevi/${pub.slug}`} className="book-a">{pub.name}</Link> <span className="text-muted">({pub.series} seri)</span></p>}
-      <div className="mb-5 md:hidden"><SearchForm defaultValue={f.q} sort={f.sort} /></div>
-      <div className="lg:flex lg:gap-8">
-        <FilterPanel key={filterUrl(f)} f={f} opts={opts} />
-        <div className="min-w-0 flex-1">
-          <nav aria-label="Sıralama" className="mb-5 flex flex-wrap gap-1.5">
-            {(Object.keys(SORTS) as SortKey[]).map((k) => (
-              <Link key={k} href={filterUrl(f, { sort: k })} prefetch={false} aria-current={k === f.sort ? "true" : undefined}
-                className={`tab ${k === f.sort ? "tab-on" : ""}`}>
-                {SORTS[k]}
-              </Link>
-            ))}
-          </nav>
-          {chips.length > 0 && (
-            <ul aria-label="Seçili filtreler" className="mb-5 flex flex-wrap gap-2">
-              {chips.map((c) => (
-                <li key={c.u}><Link href={c.u} aria-label={`${c.t} filtresini kaldır`} className="glass-pill block px-3 py-1 text-xs font-medium">{c.t} ×</Link></li>
-              ))}
-            </ul>
-          )}
-          {items.length ? (
-            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-5">
-              {items.map((v, i) => <MangaCard key={v.id} v={v} eager={i < 8} note={f.sort === "indirim" ? labelPct(v) : 0} showShip={f.sort === "kargolu"} />)}
-            </div>
-          ) : (
-            <p className="glass p-8 text-center text-muted">
-              {chips.length ? "Bu filtrelere uyan cilt yok." : f.q ? "Bu aramayla eşleşen cilt bulamadık. Yalnızca seri adını yazmayı dene." : "Bu sayfada cilt yok."}{" "}
-              <Link href={chips.length ? filterUrl(f, CLEAR) : "/ara"} className="book-a">{chips.length ? "Filtreleri temizle" : "Tüm mangalara dön"}</Link>
-            </p>
-          )}
-          {pages > 1 && (
-            <nav aria-label="Sayfalar" className="mt-8 flex items-center justify-center gap-4">
-              {f.page > 1 && <Link href={filterUrl(f, { page: f.page - 1 })} className="glass-pill px-4 py-1.5 text-sm font-semibold">‹ Önceki</Link>}
-              <span className="text-sm text-muted">{`${f.page} / ${pages}`}</span>
-              {f.page < pages && <Link href={filterUrl(f, { page: f.page + 1 })} className="glass-pill px-4 py-1.5 text-sm font-semibold">Sonraki ›</Link>}
-            </nav>
-          )}
+      <PageHero
+        tone="pk"
+        crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Cilt Arama & İndirimler" }]}
+        title={heading}
+        subtitle={`${total} cilt listeleniyor · Mağazalar arası anlık fiyat karşılaştırması`}
+      >
+        <div className="max-w-2xl pt-1">
+          <SearchForm defaultValue={f.q} sort={f.sort} />
         </div>
-      </div>
+      </PageHero>
+
+      <PageBand tone="wh">
+        {didYouMean && (
+          <p className="mag-panel mb-5 border-l-[6px] border-l-[var(--mag-yellow)] px-4 py-3 text-sm font-medium">
+            Tam eşleşme bulunamadı; benzer seri sonuçları gösteriliyor:{" "}
+            <Link href={filterUrl(f, { q: didYouMean })} className="book-a">{didYouMean}</Link>
+          </p>
+        )}
+        {pub && (
+          <p className="mag-panel mb-5 border-l-[6px] border-l-[var(--mag-cover-bg)] px-4 py-3 text-sm font-medium">
+            Yayınevi:{" "}
+            <Link href={`/yayinevi/${pub.slug}`} className="book-a">{pub.name}</Link>{" "}
+            <span className="text-muted">({pub.series} seri)</span>
+          </p>
+        )}
+
+        <div className="lg:flex lg:gap-8">
+          <FilterPanel key={filterUrl(f)} f={f} opts={opts} />
+
+          <div className="min-w-0 flex-1">
+            <nav aria-label="Sıralama" className="mag-tabs mb-5 md:flex-wrap md:overflow-visible">
+              {(Object.keys(SORTS) as SortKey[]).map((k) => (
+                <Link
+                  key={k}
+                  href={filterUrl(f, { sort: k })}
+                  prefetch={false}
+                  aria-current={k === f.sort ? "true" : undefined}
+                  className={`tab text-xs sm:text-sm ${k === f.sort ? "tab-on" : ""}`}
+                >
+                  {SORTS[k]}
+                </Link>
+              ))}
+            </nav>
+
+            {chips.length > 0 && (
+              <ul aria-label="Seçili filtreler" className="mb-5 flex flex-wrap gap-2">
+                {chips.map((c) => (
+                  <li key={c.u}>
+                    <Link
+                      href={c.u}
+                      aria-label={`${c.t} filtresini kaldır`}
+                      className="glass-btn min-h-9 px-3 py-1 text-xs"
+                    >
+                      {c.t} <span aria-hidden>✕</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {items.length ? (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-5">
+                {items.map((v, i) => (
+                  <MangaCard
+                    key={v.id}
+                    v={v}
+                    eager={i < 8}
+                    note={f.sort === "indirim" ? labelPct(v) : 0}
+                    showShip={f.sort === "kargolu"}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="mag-panel p-8 text-center">
+                <p className="text-sm text-muted">
+                  {chips.length
+                    ? "Bu filtrelere uyan cilt yok."
+                    : f.q
+                      ? "Bu aramayla eşleşen cilt bulamadık. Yalnızca seri adını yazmayı dene."
+                      : "Bu sayfada cilt yok."}
+                </p>
+                <Link href={chips.length ? filterUrl(f, CLEAR) : "/ara"} className="btn-primary mt-4 text-sm">
+                  {chips.length ? "Filtreleri temizle" : "Tüm mangalara dön"}
+                </Link>
+              </div>
+            )}
+
+            {pages > 1 && (
+              <nav aria-label="Sayfalar" className="mt-10 flex items-center justify-center gap-3">
+                {f.page > 1 && (
+                  <Link href={filterUrl(f, { page: f.page - 1 })} className="glass-btn px-4 text-sm">
+                    ‹ Önceki
+                  </Link>
+                )}
+                <span className="mag-badge mag-badge-muted px-3 py-2 text-xs font-extrabold">
+                  {f.page} / {pages}
+                </span>
+                {f.page < pages && (
+                  <Link href={filterUrl(f, { page: f.page + 1 })} className="glass-btn px-4 text-sm">
+                    Sonraki ›
+                  </Link>
+                )}
+              </nav>
+            )}
+          </div>
+        </div>
+      </PageBand>
     </>
   );
 }

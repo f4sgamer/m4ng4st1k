@@ -8,6 +8,7 @@ import { formatPrice, volumeName, volumeShort } from "@/lib/text";
 import { BookActions } from "./BookActions";
 import { Cover } from "./Cover";
 import { MarketplaceLinks } from "./MarketplaceLinks";
+import { PageBand } from "./PageBand";
 import { PriceChart } from "./PriceChart";
 import { StoreLogo } from "./StoreLogo";
 import { useMine } from "./useMine";
@@ -45,10 +46,9 @@ function shippingLabel(n: number | null): { text: string; free: boolean } {
 }
 
 /**
- * Ürün sayfası:
- * - PC'de cilt seçici, kapak, en ucuz fiyat, aksiyonlar ve mağazalar ilk ekrana tam sığar.
- * - Mobilde Akakçe/Cimri tarzı kompakt ve ekrana tam oturan fiyat karşılaştırma düzeni sunar.
- * - Her mağazanın yanında logosu, kargo dahil/hariç etiketi ve en ucuz mağazada parıltı bulunur.
+ * Ürün sayfası — Haftalık Manga Dergisi düzeni:
+ * - Üstte sarı dergi konum ve cilt seçici şeridi.
+ * - Beyaz gövdede keskin çerçeveli kapak, dev Dela Gothic One en ucuz fiyat ve çizgili mağaza karşılaştırması.
  */
 export function VolumeDetailView({
   series,
@@ -163,386 +163,359 @@ export function VolumeDetailView({
   const bestShip = best ? shippingLabel(best.shipping) : null;
 
   return (
-    <div aria-busy={!!loading} className="space-y-4 md:space-y-5">
-      {/* Üst Yol Haritası & Önceki/Sonraki Cilt */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted md:text-sm">
-        <nav aria-label="Konum" className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <Link href="/" className="hover:text-accent2">Ana sayfa</Link>
-          <span>/</span>
-          <Link href="/manga" className="hover:text-accent2">Seriler</Link>
-          <span>/</span>
-          <Link href={`/seri/${series.slug}`} className="truncate hover:text-accent2">{shortTitle(series.title)}</Link>
-          {cur.v.number > 0 && (
-            <>
-              <span>/</span>
-              <span className="font-semibold text-ink">{volumeShort(cur.v.number, cur.v.label)}</span>
-            </>
-          )}
-        </nav>
-
-        {volumes.length > 1 && (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={at <= 0 || !!loading}
-              onClick={() => at > 0 && go(volumes[at - 1].slug)}
-              className="glass-btn rounded-full px-3 py-1 text-xs"
-            >
-              ‹ Önceki cilt
-            </button>
-            <button
-              type="button"
-              disabled={at < 0 || at >= volumes.length - 1 || !!loading}
-              onClick={() => at >= 0 && at < volumes.length - 1 && go(volumes[at + 1].slug)}
-              className="glass-btn rounded-full px-3 py-1 text-xs"
-            >
-              Sonraki cilt ›
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* ÜST CİLT GEÇİŞ ŞERİDİ — PC'de tam ekrana sığması için yukarı taşındı, mobilde yatay kaydırılabilir */}
-      {volumes.length > 1 && (
-        <section aria-label="Diğer ciltlere geçiş" className="glass px-3.5 py-2.5 md:px-4 md:py-3">
+    <div aria-busy={!!loading}>
+      {/* ÜST SARI DERGİ ŞERİDİ: Konum + Önceki/Sonraki + Cilt Geçiş Çipleri */}
+      <section className="mag-subhero mag-yl !py-4" aria-label="Cilt gezinme">
+        <div className="mag-in space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold tracking-wide text-muted uppercase">
-                Ciltler ({volumes.length})
-              </span>
-              {pages > 1 && (
-                <div className="flex items-center gap-1 text-xs">
-                  <button
-                    type="button"
-                    disabled={pageIdx === 0}
-                    onClick={() => setPick({ slug: cur.v.slug, p: pageIdx - 1 })}
-                    className="glass-btn h-6 w-6 rounded-full p-0 text-xs"
-                    aria-label="Önceki cilt sayfası"
-                  >
-                    ‹
-                  </button>
-                  <span className="px-1 text-[11px] text-muted">{pageIdx + 1}/{pages}</span>
-                  <button
-                    type="button"
-                    disabled={pageIdx === pages - 1}
-                    onClick={() => setPick({ slug: cur.v.slug, p: pageIdx + 1 })}
-                    className="glass-btn h-6 w-6 rounded-full p-0 text-xs"
-                    aria-label="Sonraki cilt sayfası"
-                  >
-                    ›
-                  </button>
-                </div>
+            <nav aria-label="Konum" className="mag-crumb min-w-0">
+              <Link href="/">Ana sayfa</Link>
+              <span aria-hidden>/</span>
+              <Link href="/manga">Seriler</Link>
+              <span aria-hidden>/</span>
+              <Link href={`/seri/${series.slug}`} className="truncate">{shortTitle(series.title)}</Link>
+              {cur.v.number > 0 && (
+                <>
+                  <span aria-hidden>/</span>
+                  <span className="font-extrabold">{volumeShort(cur.v.number, cur.v.label)}</span>
+                </>
               )}
-            </div>
-            <Link href={`/seri/${series.slug}`} className="glass-btn rounded-full px-3 py-1 text-xs text-accent2">
-              Seriyi en ucuza tamamla →
-            </Link>
-          </div>
+            </nav>
 
-          <ul className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-0.5 md:flex-wrap md:overflow-visible">
-            {shownVolumes.map((v) => (
-              <li key={v.id} className="shrink-0">
+            {volumes.length > 1 && (
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => go(v.slug)}
-                  onMouseEnter={() => load(v.slug)}
-                  aria-current={v.slug === cur.v.slug ? "true" : undefined}
-                  title={`${volumeShort(v.number, v.label)}: ${v.price === null ? "stokta yok" : formatPrice(v.price)}`}
-                  className={`chip ${v.price === null ? "chip-out" : ""} ${owned?.includes(v.id) ? "chip-own" : ""} ${v.slug === loading ? "opacity-50" : ""}`}
+                  disabled={at <= 0 || !!loading}
+                  onClick={() => at > 0 && go(volumes[at - 1].slug)}
+                  className="glass-btn px-3 text-xs"
                 >
-                  {v.label ?? (v.number || "•")}
+                  ‹ Önceki
                 </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* ANA İLK EKRAN ALANI: PC'de kompakt 2 sütun, Mobilde Akakçe tarzı özet + mağaza tablosu */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-5">
-        {/* SOL SÜTUN: Kapak + Künye (PC'de kompakt, mobilde yan yana kapak+başlık) */}
-        <section className="glass p-4 sm:p-5">
-          <div className="flex gap-3.5 sm:gap-4 lg:flex-col">
-            <div className="w-28 shrink-0 overflow-hidden rounded-xl shadow-md sm:w-36 lg:mx-auto lg:w-48">
-              <Cover
-                key={cur.v.id}
-                title={cur.v.seriesTitle}
-                number={cur.v.number}
-                url={cur.v.coverUrl}
-                sizes="(max-width: 640px) 112px, (max-width: 1024px) 150px, 210px"
-                priority
-                out={cur.v.price === null}
-                borrowed={cur.v.borrowed}
-              />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <h1 className="font-display text-xl leading-tight font-bold sm:text-2xl">{shortTitle(series.title)}</h1>
-              {cur.v.number > 0 && (
-                <p className="mt-0.5 text-sm font-bold text-accent2 sm:text-base">
-                  {volumeShort(cur.v.number, cur.v.label)}
-                </p>
-              )}
-
-              <dl className="mt-2.5 space-y-1 text-xs sm:text-sm">
-                {series.author && (
-                  <div className="flex gap-2">
-                    <dt className="w-16 shrink-0 text-muted">Yazar</dt>
-                    <dd className="truncate font-medium">{series.author}</dd>
-                  </div>
-                )}
-                <div className="flex gap-2">
-                  <dt className="w-16 shrink-0 text-muted">Yayınevi</dt>
-                  <dd className="truncate">
-                    <Link href={`/yayinevi/${series.publisherSlug}`} className="book-a">{series.publisher}</Link>
-                  </dd>
-                </div>
-                {series.genres.length > 0 && (
-                  <div className="flex gap-2">
-                    <dt className="w-16 shrink-0 text-muted">Tür</dt>
-                    <dd className="line-clamp-1">{series.genres.join(", ")}</dd>
-                  </div>
-                )}
-                {cur.v.isbn && (
-                  <div className="hidden gap-2 sm:flex">
-                    <dt className="w-16 shrink-0 text-muted">ISBN</dt>
-                    <dd className="font-mono text-xs">{cur.v.isbn}</dd>
-                  </div>
-                )}
-                {cur.v.releaseDate && (
-                  <div className="hidden gap-2 sm:flex">
-                    <dt className="w-16 shrink-0 text-muted">Baskı</dt>
-                    <dd>
-                      {new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "UTC" }).format(
-                        new Date(`${cur.v.releaseDate}T00:00:00Z`),
-                      )}
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </div>
+                <button
+                  type="button"
+                  disabled={at < 0 || at >= volumes.length - 1 || !!loading}
+                  onClick={() => at >= 0 && at < volumes.length - 1 && go(volumes[at + 1].slug)}
+                  className="glass-btn px-3 text-xs"
+                >
+                  Sonraki ›
+                </button>
+              </div>
+            )}
           </div>
 
-          <p className="mt-3 hidden border-t border-line pt-3 text-xs leading-relaxed text-muted lg:block">
-            {series.summary}
-          </p>
+          {volumes.length > 1 && (
+            <div className="border-t-2 border-current/25 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-extrabold tracking-wide uppercase">
+                    Ciltler ({volumes.length})
+                  </span>
+                  {pages > 1 && (
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <button
+                        type="button"
+                        disabled={pageIdx === 0}
+                        onClick={() => setPick({ slug: cur.v.slug, p: pageIdx - 1 })}
+                        className="glass-btn h-10 w-10 p-0 text-sm"
+                        aria-label="Önceki cilt sayfası"
+                      >
+                        ‹
+                      </button>
+                      <span className="px-1 text-xs font-extrabold">{pageIdx + 1}/{pages}</span>
+                      <button
+                        type="button"
+                        disabled={pageIdx === pages - 1}
+                        onClick={() => setPick({ slug: cur.v.slug, p: pageIdx + 1 })}
+                        className="glass-btn h-10 w-10 p-0 text-sm"
+                        aria-label="Sonraki cilt sayfası"
+                      >
+                        ›
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <Link href={`/seri/${series.slug}`} className="btn-primary text-xs">
+                  Seriyi en ucuza tamamla →
+                </Link>
+              </div>
 
-          {series.animeResumeVolume && (
-            <div className="mt-3 rounded-xl border border-line bg-bg/55 p-3 text-xs leading-relaxed">
-              <p className="font-semibold text-ink">Anime sonrası nereden devam etmeli?</p>
-              <p className="mt-0.5 text-muted">
-                {series.animeNote || `Anime sonrası ${series.animeResumeVolume}. ciltten devam edebilirsin.`}
-              </p>
-              <Link href={`/seri/${series.slug}?basla=${series.animeResumeVolume}`} className="book-a mt-1 inline-block">
-                {series.animeResumeVolume}. ciltten en ucuza tamamla →
-              </Link>
+              <ul className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto pb-0.5 md:flex-wrap md:overflow-visible">
+                {shownVolumes.map((v) => (
+                  <li key={v.id} className="shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => go(v.slug)}
+                      onMouseEnter={() => load(v.slug)}
+                      aria-current={v.slug === cur.v.slug ? "true" : undefined}
+                      title={`${volumeShort(v.number, v.label)}: ${v.price === null ? "stokta yok" : formatPrice(v.price)}`}
+                      className={`chip ${v.price === null ? "chip-out" : ""} ${owned?.includes(v.id) ? "chip-own" : ""} ${v.slug === loading ? "opacity-50" : ""}`}
+                    >
+                      {v.label ?? (v.number || "•")}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
-        </section>
+        </div>
+      </section>
 
-        {/* SAĞ SÜTUN: En Ucuz Fiyat + Dış Kutulu Aksiyon Butonları + Logolu & Parlayan Mağaza Listesi */}
-        <div className="space-y-4">
-          <section className="glass-strong p-4 sm:p-5">
-            {best ? (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
-                    <StoreLogo slug={best.storeSlug} name={best.store} size="sm" />
-                    <span className="text-muted">En ucuz · <b className="text-ink">{best.store}</b></span>
-                    {cur.v.isPreorder && (
-                      <span className="rounded-full bg-amber-400/95 px-2.5 py-0.5 text-[10px] font-bold text-stone-950">
-                        Ön Sipariş
-                      </span>
-                    )}
-                    {cur.v.isNew && (
-                      <span className="rounded-full bg-[#b45309] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                        Yeni
-                      </span>
-                    )}
-                    {cur.v.realDropPct >= 5 && (
-                      <span className="rounded-full bg-[#15803d] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                        Gerçek İndirim -%{cur.v.realDropPct}
-                      </span>
-                    )}
-                    {cur.v.restocked && (
-                      <span className="rounded-full bg-[#1d4ed8] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                        Stoka geri döndü
-                      </span>
+      {/* ANA BEYAZ KÂĞIT ÜRÜN SAHNESİ */}
+      <PageBand tone="wh" innerClassName="space-y-6">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+          {/* SOL SÜTUN: Kapak + Künye */}
+          <section className="mag-panel p-4 sm:p-5">
+            <div className="flex gap-4 lg:flex-col">
+              <div className="mag-cv w-28 shrink-0 sm:w-36 lg:mx-auto lg:w-52">
+                <Cover
+                  key={cur.v.id}
+                  title={cur.v.seriesTitle}
+                  number={cur.v.number}
+                  url={cur.v.coverUrl}
+                  fillContainer
+                  sizes="(max-width: 640px) 112px, (max-width: 1024px) 150px, 210px"
+                  priority
+                  out={cur.v.price === null}
+                  borrowed={cur.v.borrowed}
+                />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h1 className="font-display text-xl leading-tight sm:text-2xl">{shortTitle(series.title)}</h1>
+                {cur.v.number > 0 && (
+                  <p className="mt-1 text-sm font-extrabold text-accent2 sm:text-base">
+                    {volumeShort(cur.v.number, cur.v.label)}
+                  </p>
+                )}
+
+                <dl className="mt-3 space-y-1.5 border-t-2 border-[var(--mag-border)] pt-3 text-xs sm:text-sm">
+                  {series.author && (
+                    <div className="flex gap-2">
+                      <dt className="w-16 shrink-0 font-bold text-muted">Yazar</dt>
+                      <dd className="truncate font-bold">{series.author}</dd>
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <dt className="w-16 shrink-0 font-bold text-muted">Yayınevi</dt>
+                    <dd className="truncate">
+                      <Link href={`/yayinevi/${series.publisherSlug}`} className="book-a">{series.publisher}</Link>
+                    </dd>
+                  </div>
+                  {series.genres.length > 0 && (
+                    <div className="flex gap-2">
+                      <dt className="w-16 shrink-0 font-bold text-muted">Tür</dt>
+                      <dd className="line-clamp-1 font-medium">{series.genres.join(", ")}</dd>
+                    </div>
+                  )}
+                  {cur.v.isbn && (
+                    <div className="hidden gap-2 sm:flex">
+                      <dt className="w-16 shrink-0 font-bold text-muted">ISBN</dt>
+                      <dd className="font-mono text-xs">{cur.v.isbn}</dd>
+                    </div>
+                  )}
+                  {cur.v.releaseDate && (
+                    <div className="hidden gap-2 sm:flex">
+                      <dt className="w-16 shrink-0 font-bold text-muted">Baskı</dt>
+                      <dd>
+                        {new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: "UTC" }).format(
+                          new Date(`${cur.v.releaseDate}T00:00:00Z`),
+                        )}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            </div>
+
+            <p className="mt-4 hidden border-t-2 border-line pt-3.5 text-xs leading-relaxed text-muted lg:block">
+              {series.summary}
+            </p>
+
+            {series.animeResumeVolume && (
+              <div className="mt-4 border-2 border-[var(--mag-yl-ink)] bg-[var(--mag-yl-bg)] p-3.5 text-xs leading-relaxed text-[var(--mag-yl-ink)]">
+                <p className="font-extrabold">Anime sonrası nereden devam etmeli?</p>
+                <p className="mt-1 opacity-90">
+                  {series.animeNote || `Anime sonrası ${series.animeResumeVolume}. ciltten devam edebilirsin.`}
+                </p>
+                <Link
+                  href={`/seri/${series.slug}?basla=${series.animeResumeVolume}`}
+                  className="mt-2 inline-block font-extrabold underline decoration-2 underline-offset-3"
+                >
+                  {series.animeResumeVolume}. ciltten en ucuza tamamla →
+                </Link>
+              </div>
+            )}
+          </section>
+
+          {/* SAĞ SÜTUN: En Ucuz Fiyat + Aksiyonlar + Mağaza Listesi + Pazaryerleri */}
+          <div className="space-y-5">
+            <section className="mag-panel-hard p-4 sm:p-6">
+              {best ? (
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                      <StoreLogo slug={best.storeSlug} name={best.store} size="sm" />
+                      <span className="text-muted">En ucuz · <b className="text-ink">{best.store}</b></span>
+                      {cur.v.isPreorder && <span className="mag-badge mag-badge-preorder">Ön Sipariş</span>}
+                      {cur.v.isNew && <span className="mag-badge mag-badge-new">Yeni</span>}
+                      {cur.v.realDropPct >= 5 && (
+                        <span className="mag-badge mag-badge-drop">Gerçek İndirim -%{cur.v.realDropPct}</span>
+                      )}
+                      {cur.v.restocked && <span className="mag-badge mag-badge-info">Stoka geri döndü</span>}
+                    </div>
+
+                    <div className="mt-2.5 flex flex-wrap items-baseline gap-2.5">
+                      <p className="mag-price text-3xl text-price sm:text-4xl">
+                        {formatPrice(best.price)}
+                      </p>
+                      {bestShip && (
+                        <span className={`mag-badge ${bestShip.free ? "mag-badge-ok" : "mag-badge-muted"}`}>
+                          {bestShip.text}
+                        </span>
+                      )}
+                    </div>
+
+                    {best.pct > 0 && best.listPrice && (
+                      <p className="mt-1 text-xs font-medium text-muted">
+                        Liste fiyatı <s>{formatPrice(best.listPrice)}</s>
+                      </p>
                     )}
                   </div>
 
-                  <div className="mt-1.5 flex flex-wrap items-baseline gap-2.5">
-                    <p className="font-mono text-3xl font-bold tracking-tight text-price sm:text-4xl">
-                      {formatPrice(best.price)}
-                    </p>
-                    {bestShip && (
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          bestShip.free
-                            ? "bg-emerald-600/15 text-emerald-800 dark:text-emerald-300"
-                            : "bg-black/6 text-muted dark:bg-white/10"
-                        }`}
-                      >
-                        {bestShip.text}
-                      </span>
-                    )}
-                  </div>
-
-                  {best.pct > 0 && best.listPrice && (
-                    <p className="mt-0.5 text-xs text-muted">
-                      Liste fiyatı <s>{formatPrice(best.listPrice)}</s>
+                  <a
+                    href={`/git/${best.id}`}
+                    target="_blank"
+                    rel="sponsored nofollow noopener"
+                    className="btn-primary w-full px-6 text-sm sm:w-auto"
+                  >
+                    En ucuz mağazaya git ↗
+                  </a>
+                </div>
+              ) : (
+                <div>
+                  <p className="font-display text-xl sm:text-2xl">
+                    {cur.v.isPreorder ? "Ön sipariş / stok bekleniyor" : "Şu anda hiçbir mağazada stokta yok"}
+                  </p>
+                  {cur.v.oop && (
+                    <p className="mt-1.5 text-xs text-muted sm:text-sm">
+                      Baskısı tükenmiş olabilir (30+ gündür stoksuz). Aşağıdan stok alarmı kurarak stoka döndüğünde haberdar olabilirsin.
                     </p>
                   )}
                 </div>
+              )}
 
-                <a
-                  href={`/git/${best.id}`}
-                  target="_blank"
-                  rel="sponsored nofollow noopener"
-                  className="btn-primary w-full px-5 py-2.5 text-sm sm:w-auto"
-                >
-                  En ucuz mağazaya git ↗
-                </a>
+              <div className="mt-4 border-t-2 border-[var(--mag-border)] pt-4">
+                <BookActions key={cur.v.id} volumeId={cur.v.id} slug={cur.v.slug} best={best?.price ?? null} api={api} />
               </div>
-            ) : (
-              <div>
-                <p className="font-display text-xl font-bold sm:text-2xl">
-                  {cur.v.isPreorder ? "Ön sipariş / stok bekleniyor" : "Şu anda hiçbir mağazada stokta yok"}
+            </section>
+
+            {/* MAĞAZA KARŞILAŞTIRMA LİSTESİ */}
+            <section className="mag-panel p-4 sm:p-5">
+              <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-[var(--mag-border)] pb-2.5">
+                <h2 className="font-display text-lg sm:text-xl">
+                  Mağaza fiyatları ({cur.offers.filter((o) => o.inStock).length} stokta)
+                </h2>
+                <p className="text-xs font-medium text-muted" aria-live="polite">
+                  {live === "checking"
+                    ? "Fiyatlar kontrol ediliyor…"
+                    : time && `Son kontrol: ${time}`}
                 </p>
-                {cur.v.oop && (
-                  <p className="mt-1 text-xs text-muted sm:text-sm">
-                    Baskısı tükenmiş olabilir (30+ gündür stoksuz). Aşağıdan stok alarmı kurarak stoka döndüğünde haberdar olabilirsin.
-                  </p>
-                )}
               </div>
-            )}
 
-            <div className="mt-4 border-t border-line pt-3.5">
-              <BookActions key={cur.v.id} volumeId={cur.v.id} slug={cur.v.slug} best={best?.price ?? null} api={api} />
-            </div>
-          </section>
-
-          {/* MAĞAZA KARŞILAŞTIRMA LİSTESİ: Logolu, Kargo Dahil/Hariç etiketli, En Ucuz Parlayan */}
-          <section className="glass p-4 sm:p-5">
-            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-display text-lg font-semibold sm:text-xl">
-                Mağaza fiyatları ({cur.offers.filter((o) => o.inStock).length} stokta)
-              </h2>
-              <p className="text-[11px] text-muted sm:text-xs" aria-live="polite">
-                {live === "checking"
-                  ? "Fiyatlar kontrol ediliyor…"
-                  : time && `Son kontrol: ${time}`}
-              </p>
-            </div>
-
-            <ul className="stores">
-              {cur.offers.map((o) => {
-                const isBest = Boolean(best && o.id === best.id && o.inStock);
-                const ship = shippingLabel(o.shipping);
-                return (
-                  <li
-                    key={o.id}
-                    className={`${!o.inStock ? "out" : ""} ${isBest ? "store-best-glow" : ""}`}
-                  >
-                    <a
-                      href={`/git/${o.id}`}
-                      target="_blank"
-                      rel="sponsored nofollow noopener"
-                      aria-label={`${o.store}: ${formatPrice(o.price)}${o.inStock ? `, ${ship.text}` : ", stokta yok"}. Mağazaya git`}
-                      className="flex items-center justify-between gap-2.5 px-3 py-2.5 sm:px-3.5 sm:py-3"
+              <ul className="stores">
+                {cur.offers.map((o) => {
+                  const isBest = Boolean(best && o.id === best.id && o.inStock);
+                  const ship = shippingLabel(o.shipping);
+                  return (
+                    <li
+                      key={o.id}
+                      className={`${!o.inStock ? "out" : ""} ${isBest ? "store-best-glow" : ""}`}
                     >
-                      {/* Sol: Mağaza Logosu + Adı + En Ucuz + Kargo bilgisi */}
-                      <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-                        <StoreLogo slug={o.storeSlug} name={o.store} size="md" />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate text-sm font-bold text-ink sm:text-[0.95rem]">
-                              {o.store}
+                      <a
+                        href={`/git/${o.id}`}
+                        target="_blank"
+                        rel="sponsored nofollow noopener"
+                        aria-label={`${o.store}: ${formatPrice(o.price)}${o.inStock ? `, ${ship.text}` : ", stokta yok"}. Mağazaya git`}
+                        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-3 sm:flex-nowrap sm:px-4"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <StoreLogo slug={o.storeSlug} name={o.store} size="md" />
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="truncate text-sm font-extrabold text-ink sm:text-[0.95rem]">
+                                {o.store}
+                              </span>
+                              {isBest && <span className="mag-badge mag-badge-ok">★ En Ucuz</span>}
+                              {o.isPreorder && <span className="mag-badge mag-badge-preorder">Ön Sipariş</span>}
+                              {o.sponsored && <span className="mag-badge mag-badge-yl">Sponsorlu</span>}
+                            </div>
+                            <p
+                              className={`mt-0.5 text-xs font-semibold ${
+                                !o.inStock ? "text-muted" : ship.free ? "text-drop" : "text-muted"
+                              }`}
+                            >
+                              {!o.inStock ? "Stokta yok" : ship.text}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="ml-auto flex shrink-0 items-center gap-3">
+                          <div className="text-right">
+                            <span className={`mag-price block text-lg sm:text-xl ${isBest ? "text-drop" : "text-ink"}`}>
+                              {formatPrice(o.price)}
                             </span>
-                            {isBest && (
-                              <span className="rounded-full bg-[#15803d] px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
-                                ★ En Ucuz
-                              </span>
-                            )}
-                            {o.isPreorder && (
-                              <span className="rounded-full bg-amber-400/90 px-2 py-0.5 text-[10px] font-bold text-stone-950">
-                                Ön Sipariş
-                              </span>
-                            )}
-                            {o.sponsored && (
-                              <span className="rounded-full bg-amber-300/90 px-2 py-0.5 text-[10px] font-bold text-stone-900">
-                                Sponsorlu
+                            {o.inStock && o.pct > 0 && o.listPrice && (
+                              <span className="block text-[11px] font-semibold text-muted">
+                                <s>{formatPrice(o.listPrice)}</s>
                               </span>
                             )}
                           </div>
-                          <p
-                            className={`mt-0.5 text-[11px] font-medium sm:text-xs ${
-                              !o.inStock
-                                ? "text-muted"
-                                : ship.free
-                                  ? "text-drop"
-                                  : "text-muted"
+                          <span
+                            aria-hidden
+                            className={`inline-flex min-h-9 items-center border-2 px-3 text-xs font-extrabold ${
+                              isBest
+                                ? "border-[var(--c-drop)] bg-[var(--c-drop)] text-white dark:text-[#0b1f12]"
+                                : "border-[var(--mag-border)] bg-bg text-ink"
                             }`}
                           >
-                            {!o.inStock ? "Stokta yok" : ship.text}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Sağ: Fiyat + Mağazaya Git cam kutusu */}
-                      <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-                        <div className="text-right">
-                          <span className={`block font-mono text-base font-bold tabular-nums sm:text-lg ${isBest ? "text-drop" : "text-ink"}`}>
-                            {formatPrice(o.price)}
+                            Git ›
                           </span>
-                          {o.inStock && o.pct > 0 && o.listPrice && (
-                            <span className="hidden text-[11px] text-muted sm:inline">
-                              <s>{formatPrice(o.listPrice)}</s>
-                            </span>
-                          )}
                         </div>
-                        <span
-                          aria-hidden
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            isBest
-                              ? "bg-[#15803d] text-white"
-                              : "border border-line bg-bg/60 text-accent2"
-                          }`}
-                        >
-                          Git ›
-                        </span>
-                      </div>
-                    </a>
-                  </li>
-                );
-              })}
-              {!cur.offers.length && (
-                <li className="px-3 py-4 text-sm text-muted">Bu cildi satan mağaza kaydı henüz bulunamadı.</li>
-              )}
-            </ul>
-            <p className="mt-2.5 text-[11px] text-muted">
-              Fiyatlar mağazalardan otomatik kontrol edilir. Kargo ücretleri ve ücretsiz kargo eşikleri mağaza sepet tutarına göre değişebilir.
-            </p>
-          </section>
+                      </a>
+                    </li>
+                  );
+                })}
+                {!cur.offers.length && (
+                  <li className="px-3 py-4 text-sm text-muted">Bu cildi satan mağaza kaydı henüz bulunamadı.</li>
+                )}
+              </ul>
+              <p className="mt-3 text-xs text-muted">
+                Fiyatlar mağazalardan otomatik kontrol edilir. Kargo ücretleri ve ücretsiz kargo eşikleri mağaza sepet tutarına göre değişebilir.
+              </p>
+            </section>
 
-          <MarketplaceLinks
-            links={cur.marketplaceLinks ?? []}
-            subject={volumeName(series.title, cur.v.number, cur.v.label)}
-            outOfStock={!best}
-          />
+            <MarketplaceLinks
+              links={cur.marketplaceLinks ?? []}
+              subject={volumeName(series.title, cur.v.number, cur.v.label)}
+              outOfStock={!best}
+            />
+          </div>
         </div>
-      </div>
 
-      {/* Fiyat Geçmişi Grafiği + Mobil Özet */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)]">
-        <section className="glass p-4 sm:p-5">
-          <h2 className="mb-3 font-display text-lg font-semibold sm:text-xl">Fiyat geçmişi</h2>
-          <PriceChart key={cur.v.id} points={cur.points} stores={cur.stores} now={cur.now} />
-        </section>
-        <p className="glass p-4 text-xs leading-relaxed text-muted lg:hidden">
-          {series.summary}
-        </p>
-      </div>
+        {/* Fiyat Geçmişi Grafiği + Mobil Özet */}
+        <div className="grid gap-5">
+          <section className="mag-panel p-4 sm:p-5">
+            <h2 className="mb-3.5 border-b-2 border-[var(--mag-border)] pb-2.5 font-display text-lg sm:text-xl">
+              Fiyat geçmişi
+            </h2>
+            <PriceChart key={cur.v.id} points={cur.points} stores={cur.stores} now={cur.now} />
+          </section>
+          <p className="mag-panel p-4 text-xs leading-relaxed text-muted lg:hidden">
+            {series.summary}
+          </p>
+        </div>
+      </PageBand>
     </div>
   );
 }

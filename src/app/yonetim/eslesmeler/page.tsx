@@ -14,26 +14,63 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const total = list[0]?.total ?? 0;
   const url = (n: number) => `/yonetim/eslesmeler?sayfa=${n}${alone ? "&adaysiz=1" : ""}`;
   return (
-    <>
-      <nav className="mb-5 flex gap-6 text-sm"><Link href="/yonetim/eslesmeler" className={alone ? "underline" : "font-semibold"}>Adayı olanlar</Link><Link href="/yonetim/eslesmeler?adaysiz=1" className={alone ? "font-semibold" : "underline"}>Adayı olmayanlar</Link></nav>
-      <p className="mb-4 text-sm text-muted">{total} ürün</p>
-      <ul>{list.map((l) => (
-        <li key={l.id} className="border-b border-line py-4">
-          <p><a href={/^https:/.test(l.url) ? l.url : "#"} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold underline underline-offset-4">{l.title}</a> <span className="text-sm text-muted">{l.store}, {l.publisher}, {formatPrice(l.price)}</span></p>
-          {l.candidates.map((c) => (
-            <div key={c.volumeId} className="mt-2 flex flex-wrap items-baseline gap-x-4 pl-4 text-sm">
-              <Link href={`/manga/${c.slug}`} target="_blank" className="underline">{volumeName(c.title, c.number, c.label)}</Link>
-              <span className="text-muted">{c.publisher}, %{Math.round(c.score * 100)} benzer{c.price !== null && `, sitede ${formatPrice(c.price)}`}{c.reasons?.length ? `, ${c.reasons.join(", ")}` : ""}</span>
-              <AdminForm action={approve} submit="Bu cilt" plain values={{ ilan: l.id, cilt: c.volumeId }} />
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Eşleşme görünümü" className="mag-tabs">
+          <Link href="/yonetim/eslesmeler" aria-current={!alone ? "page" : undefined} className={`tab text-xs sm:text-sm ${!alone ? "tab-on" : ""}`}>
+            Adayı olanlar
+          </Link>
+          <Link href="/yonetim/eslesmeler?adaysiz=1" aria-current={alone ? "page" : undefined} className={`tab text-xs sm:text-sm ${alone ? "tab-on" : ""}`}>
+            Adayı olmayanlar
+          </Link>
+        </nav>
+        <span className="mag-badge mag-badge-yl">{total} ürün</span>
+      </div>
+
+      <ul className="space-y-4">
+        {list.map((l) => (
+          <li key={l.id} className="mag-panel p-4 sm:p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <a href={/^https:/.test(l.url) ? l.url : "#"} target="_blank" rel="noopener noreferrer nofollow" className="font-extrabold underline underline-offset-4 hover:text-accent2">
+                {l.title}
+              </a>
+              <span className="mag-price text-base text-price">{formatPrice(l.price)}</span>
             </div>
-          ))}
-          <div className="mt-3 flex flex-wrap items-end gap-x-6 gap-y-2 pl-4">
-            <AdminForm action={approveBySlug} submit="Eşleştir" plain values={{ ilan: l.id }}><input name="adres" aria-label="Cilt adresi" placeholder="Başka cilt: sayfa adresini yapıştır" className="adm-in w-72" /></AdminForm>
-            <AdminForm action={reject} submit="Manga değil / reddet" plain values={{ ilan: l.id }} />
-          </div>
-        </li>
-      ))}</ul>
-      <p className="mt-6 flex gap-6 text-sm">{page > 1 && <Link href={url(page - 1)} className="underline">Önceki</Link>}{page * PER < total && <Link href={url(page + 1)} className="underline">Sonraki</Link>}</p>
-    </>
+            <p className="mt-1 text-xs font-semibold text-muted">{l.store} · {l.publisher}</p>
+
+            {l.candidates.length > 0 && (
+              <div className="mt-3 space-y-2 border-t-2 border-line pt-3">
+                {l.candidates.map((c) => (
+                  <div key={c.volumeId} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                    <Link href={`/manga/${c.slug}`} target="_blank" className="font-bold underline underline-offset-2 hover:text-accent2">
+                      {volumeName(c.title, c.number, c.label)}
+                    </Link>
+                    <span className="mag-badge mag-badge-info">%{Math.round(c.score * 100)}</span>
+                    <span className="text-xs text-muted">
+                      {c.publisher}{c.price !== null && <> · sitede <b className="mag-price text-ink">{formatPrice(c.price)}</b></>}{c.reasons?.length ? ` · ${c.reasons.join(", ")}` : ""}
+                    </span>
+                    <AdminForm action={approve} submit="Bu cilt" plain values={{ ilan: l.id, cilt: c.volumeId }} />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-2 border-t border-line pt-3">
+              <AdminForm action={approveBySlug} submit="Eşleştir" plain values={{ ilan: l.id }} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <input name="adres" aria-label="Cilt adresi" placeholder="Başka cilt: sayfa adresini yapıştır" className="adm-in w-full sm:w-72" />
+              </AdminForm>
+              <AdminForm action={reject} submit="Manga değil / reddet" plain values={{ ilan: l.id }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {(page > 1 || page * PER < total) && (
+        <div className="flex items-center gap-3 pt-2">
+          {page > 1 && <Link href={url(page - 1)} className="glass-btn">← Önceki</Link>}
+          {page * PER < total && <Link href={url(page + 1)} className="glass-btn">Sonraki →</Link>}
+        </div>
+      )}
+    </div>
   );
 }

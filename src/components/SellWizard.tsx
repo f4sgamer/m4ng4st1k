@@ -282,10 +282,10 @@ export function SellWizard({
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="space-y-6">
         {/* ADIM 1: Katalog / ISBN / Kitaplığım Seçimi */}
-        <section className="glass-strong p-5 sm:p-6">
+        <section className="mag-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-bold">1. Hangi mangayı satıyorsun?</h2>
-            <div className="flex flex-wrap gap-1.5">
+            <h2 className="font-display text-xl">1. Hangi mangayı satıyorsun?</h2>
+            <div className="mag-tabs md:flex-wrap">
               <button type="button" onClick={() => setEntryTab("katalog")} className={`tab text-xs ${entryTab === "katalog" ? "tab-on" : ""}`}>
                 Katalogdan seç
               </button>
@@ -307,7 +307,7 @@ export function SellWizard({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Seri adı yaz: Berserk, One Piece, Jujutsu Kaisen…"
-                className="line-input w-full"
+                className="mag-input w-full"
               />
               <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
                 {results.map((s) => (
@@ -315,13 +315,15 @@ export function SellWizard({
                     key={s.id}
                     type="button"
                     onClick={() => selectSeries(s)}
-                    className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-2.5 text-left transition ${
-                      series?.id === s.id ? "border-accent2 bg-accent/10" : "border-line bg-bg/50 hover:border-accent2"
+                    className={`flex min-h-14 cursor-pointer items-center gap-3 border-2 p-3 text-left transition-colors ${
+                      series?.id === s.id
+                        ? "border-[var(--c-accent)] bg-[var(--mag-yl-bg)] text-[var(--mag-yl-ink)]"
+                        : "border-[var(--mag-border)] bg-bg hover:bg-[var(--mag-yl-bg)]"
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{s.title}</p>
-                      <p className="truncate text-xs text-muted">
+                      <p className="truncate text-sm font-extrabold">{s.title}</p>
+                      <p className="truncate text-xs opacity-80">
                         {s.publisher} · {s.volumeCount} cilt
                         {s.minRetailPrice ? ` · Sıfırı ${formatPrice(s.minRetailPrice)}~` : ""}
                       </p>
@@ -346,13 +348,13 @@ export function SellWizard({
                   value={isbn}
                   onChange={(e) => setIsbn(e.target.value)}
                   placeholder="Arka kapak barkod numarası (978...)"
-                  className="line-input flex-1 font-mono"
+                  className="mag-input flex-1 font-mono"
                 />
                 <button type="button" onClick={lookupIsbn} className="btn-primary px-5 text-xs">
                   Bul
                 </button>
               </div>
-              {isbnMsg && <p className="text-xs font-medium text-accent2">{isbnMsg}</p>}
+              {isbnMsg && <p className="text-xs font-bold text-accent2">{isbnMsg}</p>}
             </div>
           )}
 
@@ -372,12 +374,14 @@ export function SellWizard({
                         { isSet: isMulti, spec, count: nums.length || 1 },
                       )
                     }
-                    className={`cursor-pointer rounded-2xl border p-3 text-left transition ${
-                      series?.id === p.seriesId ? "border-accent2 bg-accent/10" : "border-line bg-bg/50 hover:border-accent2"
+                    className={`min-h-14 cursor-pointer border-2 p-3 text-left transition-colors ${
+                      series?.id === p.seriesId
+                        ? "border-[var(--c-accent)] bg-[var(--mag-yl-bg)] text-[var(--mag-yl-ink)]"
+                        : "border-[var(--mag-border)] bg-bg hover:bg-[var(--mag-yl-bg)]"
                     }`}
                   >
-                    <p className="truncate text-sm font-semibold">{p.title}</p>
-                    <p className="text-xs text-muted">Rafında: {spec}</p>
+                    <p className="truncate text-sm font-extrabold">{p.title}</p>
+                    <p className="text-xs opacity-80">Rafında: {spec}</p>
                   </button>
                 );
               })}
@@ -385,11 +389,11 @@ export function SellWizard({
           )}
 
           {series && (
-            <div className="mt-5 rounded-2xl border border-line bg-bg/60 p-4">
+            <div className="mt-5 border-2 border-[var(--mag-border)] bg-bg p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-accent2">Seçili seri</p>
-                  <p className="font-display text-lg font-bold">{series.title}</p>
+                  <p className="text-xs font-extrabold tracking-wide text-accent2 uppercase">Seçili seri</p>
+                  <p className="font-display text-lg">{series.title}</p>
                   <p className="text-xs text-muted">{series.author ? `${series.author} · ` : ""}{series.publisher}</p>
                 </div>
                 <div className="flex gap-1.5">
@@ -424,7 +428,7 @@ export function SellWizard({
 
               {!isSet && volumes.length > 0 ? (
                 <div className="mt-3">
-                  <label className="block text-xs text-muted">Hangi cilt?</label>
+                  <label className="mb-1 block text-xs font-bold text-muted">Hangi cilt?</label>
                   <select
                     value={volumeId ?? ""}
                     onChange={(e) => {
@@ -433,7 +437,7 @@ export function SellWizard({
                       setVolumeId(v?.id ?? null);
                       if (v) setVolumeSpec(volumeShort(v.number, v.label));
                     }}
-                    className="line-input mt-1 w-full sm:w-72"
+                    className="mag-select w-full sm:w-72"
                   >
                     {volumes.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -446,24 +450,24 @@ export function SellWizard({
               ) : (
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label>
-                    <span className="block text-xs text-muted">Cilt aralığı / bilgisi</span>
+                    <span className="mb-1 block text-xs font-bold text-muted">Cilt aralığı / bilgisi</span>
                     <input
                       type="text"
                       value={volumeSpec}
                       onChange={(e) => setVolumeSpec(e.target.value)}
                       placeholder="ör: 1–5. Cilt veya 1, 2, 4. Cilt"
-                      className="line-input mt-1 w-full"
+                      className="mag-input w-full"
                     />
                   </label>
                   <label>
-                    <span className="block text-xs text-muted">Toplam cilt adedi</span>
+                    <span className="mb-1 block text-xs font-bold text-muted">Toplam cilt adedi</span>
                     <input
                       type="number"
                       min={1}
                       max={200}
                       value={volumeCount}
                       onChange={(e) => setVolumeCount(Math.max(1, Number(e.target.value) || 1))}
-                      className="line-input mt-1 w-full"
+                      className="mag-input w-full"
                     />
                   </label>
                 </div>
@@ -473,25 +477,27 @@ export function SellWizard({
         </section>
 
         {/* ADIM 2: Kondisyon & Detay Çipleri */}
-        <section className="glass p-5 sm:p-6">
-          <h2 className="font-display text-xl font-bold">2. Kondisyon ve detaylar</h2>
+        <section className="mag-panel p-5 sm:p-6">
+          <h2 className="font-display text-xl">2. Kondisyon ve detaylar</h2>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
             {(Object.keys(CONDITIONS) as MarketCondition[]).map((k) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => setCondition(k)}
-                className={`cursor-pointer rounded-2xl border p-3.5 text-left transition ${
-                  condition === k ? "border-accent2 bg-accent/10" : "border-line bg-bg/40 hover:border-accent2"
+                className={`cursor-pointer border-2 p-3.5 text-left transition-colors ${
+                  condition === k
+                    ? "border-[var(--c-accent)] bg-[var(--mag-yl-bg)] text-[var(--mag-yl-ink)]"
+                    : "border-[var(--mag-border)] bg-bg hover:bg-[var(--mag-yl-bg)]"
                 }`}
               >
-                <p className="text-sm font-bold">{CONDITIONS[k].label}</p>
-                <p className="mt-0.5 text-xs text-muted">{CONDITIONS[k].desc}</p>
+                <p className="text-sm font-extrabold">{CONDITIONS[k].label}</p>
+                <p className="mt-0.5 text-xs opacity-80">{CONDITIONS[k].desc}</p>
               </button>
             ))}
           </div>
 
-          <p className="mt-4 text-xs font-semibold text-muted">Tek tıkla öne çıkan detayları işaretle (açıklamaya otomatik eklenir):</p>
+          <p className="mt-4 text-xs font-extrabold text-muted">Tek tıkla öne çıkan detayları işaretle (açıklamaya otomatik eklenir):</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {CONDITION_TAGS.map((t) => {
               const on = tags.includes(t);
@@ -500,9 +506,7 @@ export function SellWizard({
                   key={t}
                   type="button"
                   onClick={() => toggleTag(t)}
-                  className={`glass-pill cursor-pointer px-3 py-1 text-xs font-medium ${
-                    on ? "!border-accent2 !bg-accent !text-on-accent" : "text-muted"
-                  }`}
+                  className={`tab min-h-9 text-xs ${on ? "tab-on" : ""}`}
                 >
                   {on ? "✓ " : "+ "}{t}
                 </button>
@@ -512,17 +516,17 @@ export function SellWizard({
         </section>
 
         {/* ADIM 3: Fotoğraflar */}
-        <section className="glass p-5 sm:p-6">
+        <section className="mag-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-xl font-bold">3. Gerçek fotoğraflar (önerilen)</h2>
+              <h2 className="font-display text-xl">3. Gerçek fotoğraflar (önerilen)</h2>
               <p className="text-xs text-muted">Ön kapak, sırt ve sayfa kenarlarını göstermek satış hızını artırır (en fazla 5 fotoğraf).</p>
             </div>
             <button
               type="button"
               disabled={uploading || photos.length >= 5}
               onClick={() => fileRef.current?.click()}
-              className="glass-pill cursor-pointer px-4 py-1.5 text-xs font-semibold disabled:opacity-40"
+              className="glass-btn text-xs disabled:opacity-40"
             >
               {uploading ? "Yükleniyor…" : `+ Fotoğraf ekle (${photos.length}/5)`}
             </button>
@@ -539,14 +543,14 @@ export function SellWizard({
           {photos.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-3">
               {photos.map((url, i) => (
-                <div key={url} className="relative h-28 w-24 overflow-hidden rounded-xl border border-line">
+                <div key={url} className="relative h-32 w-26 overflow-hidden border-2 border-[var(--mag-border)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={url} alt={`Fotoğraf ${i + 1}`} className="h-full w-full object-cover" />
                   <button
                     type="button"
                     onClick={() => setPhotos((prev) => prev.filter((x) => x !== url))}
                     aria-label="Fotoğrafı kaldır"
-                    className="absolute top-1 right-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-black/75 text-xs text-white"
+                    className="absolute top-0 right-0 flex h-9 w-9 cursor-pointer items-center justify-center bg-[var(--mag-cover-bg)] text-sm font-extrabold text-white"
                   >
                     ✕
                   </button>
@@ -557,19 +561,19 @@ export function SellWizard({
         </section>
 
         {/* ADIM 4: Otomatik Başlık, Açıklama, Fiyat & Teslimat */}
-        <section className="glass p-5 sm:p-6">
+        <section className="mag-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-xl font-bold">4. Fiyat, teslimat ve otomatik metin</h2>
+            <h2 className="font-display text-xl">4. Fiyat, teslimat ve otomatik metin</h2>
             {series && (
-              <button type="button" onClick={regenerateCopy} className="glass-pill cursor-pointer px-3.5 py-1 text-xs font-semibold text-accent2">
-                ✨ Başlık &amp; açıklamayı otomatik oluştur
+              <button type="button" onClick={regenerateCopy} className="glass-btn text-xs text-accent2">
+                Başlık &amp; açıklamayı yenile
               </button>
             )}
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label>
-              <span className="block text-xs font-semibold text-muted">Satış fiyatın (TL)</span>
+              <span className="mb-1 block text-xs font-extrabold uppercase">Satış fiyatın (TL)</span>
               <input
                 type="number"
                 min={20}
@@ -579,16 +583,17 @@ export function SellWizard({
                 value={priceTl}
                 onChange={(e) => setPriceTl(e.target.value)}
                 placeholder="ör: 140"
-                className="line-input mt-1 w-full font-mono text-lg font-bold"
+                className="mag-input w-full font-display text-xl"
               />
             </label>
 
             {fairGuide && activeRetailPrice && (
-              <div className="rounded-2xl border border-line bg-bg/60 p-3 text-xs">
-                <p className="text-muted">
-                  Sıfır en ucuz piyasa: <b className="font-mono text-ink">{formatPrice(activeRetailPrice * (isSet ? volumeCount : 1))}</b>
+              <div className="border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] p-3 text-xs text-[var(--mag-yl-ink)]">
+                <p>
+                  Sıfır en ucuz piyasa:{" "}
+                  <b className="mag-price text-sm">{formatPrice(activeRetailPrice * (isSet ? volumeCount : 1))}</b>
                 </p>
-                <p className="mt-1 text-muted">Hızlı satış için önerilen aralık:</p>
+                <p className="mt-1 opacity-85">Hızlı satış için önerilen aralık:</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {[
                     ["Hızlı", fairGuide.min],
@@ -599,7 +604,7 @@ export function SellWizard({
                       key={String(lbl)}
                       type="button"
                       onClick={() => setPriceTl(String(Math.round(Number(k) / 100)))}
-                      className="glass-pill cursor-pointer px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                      className="glass-btn min-h-9 px-2.5 text-[11px]"
                     >
                       {lbl}: {formatPrice(Number(k))}
                     </button>
@@ -611,27 +616,27 @@ export function SellWizard({
 
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <label>
-              <span className="block text-xs text-muted">Şehir</span>
-              <select value={city} onChange={(e) => setCity(e.target.value)} className="line-input mt-1 w-full">
+              <span className="mb-1 block text-xs font-bold text-muted">Şehir</span>
+              <select value={city} onChange={(e) => setCity(e.target.value)} className="mag-select w-full">
                 {TURKEY_CITIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
               </select>
             </label>
             <label>
-              <span className="block text-xs text-muted">İlçe (isteğe bağlı)</span>
+              <span className="mb-1 block text-xs font-bold text-muted">İlçe (isteğe bağlı)</span>
               <input
                 type="text"
                 maxLength={60}
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
                 placeholder="Kadıköy, Çankaya…"
-                className="line-input mt-1 w-full"
+                className="mag-input w-full"
               />
             </label>
             <label>
-              <span className="block text-xs text-muted">Teslimat yöntemi</span>
-              <select value={deliveryMode} onChange={(e) => setDeliveryMode(e.target.value as DeliveryMode)} className="line-input mt-1 w-full">
+              <span className="mb-1 block text-xs font-bold text-muted">Teslimat yöntemi</span>
+              <select value={deliveryMode} onChange={(e) => setDeliveryMode(e.target.value as DeliveryMode)} className="mag-select w-full">
                 {(Object.keys(DELIVERY_MODES) as DeliveryMode[]).map((k) => (
                   <option key={k} value={k}>{DELIVERY_MODES[k].label}</option>
                 ))}
@@ -640,14 +645,14 @@ export function SellWizard({
           </div>
 
           {deliveryMode !== "elden" && (
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-bold">
               <span className="text-muted">Kargoyu kim ödesin?</span>
-              <label className="flex cursor-pointer items-center gap-1.5">
-                <input type="radio" checked={shippingPayer === "alici"} onChange={() => setShippingPayer("alici")} />
+              <label className="flex min-h-10 cursor-pointer items-center gap-1.5">
+                <input type="radio" checked={shippingPayer === "alici"} onChange={() => setShippingPayer("alici")} className="accent-(--c-accent)" />
                 Alıcı öder (önerilen)
               </label>
-              <label className="flex cursor-pointer items-center gap-1.5">
-                <input type="radio" checked={shippingPayer === "satici"} onChange={() => setShippingPayer("satici")} />
+              <label className="flex min-h-10 cursor-pointer items-center gap-1.5">
+                <input type="radio" checked={shippingPayer === "satici"} onChange={() => setShippingPayer("satici")} className="accent-(--c-accent)" />
                 Ben öderim (Ücretsiz Kargo rozeti)
               </label>
             </div>
@@ -655,7 +660,7 @@ export function SellWizard({
 
           <div className="mt-4 space-y-3">
             <label className="block">
-              <span className="block text-xs font-semibold text-muted">İlan başlığı (otomatik oluşturuldu, düzenleyebilirsin)</span>
+              <span className="mb-1 block text-xs font-extrabold uppercase">İlan başlığı (otomatik oluşturuldu, düzenleyebilirsin)</span>
               <input
                 type="text"
                 required
@@ -666,11 +671,11 @@ export function SellWizard({
                   setManualCopy(true);
                 }}
                 placeholder="Berserk 1. Cilt Manga — Athica (Çok İyi)"
-                className="line-input mt-1 w-full"
+                className="mag-input w-full"
               />
             </label>
             <label className="block">
-              <span className="block text-xs font-semibold text-muted">İlan açıklaması</span>
+              <span className="mb-1 block text-xs font-extrabold uppercase">İlan açıklaması</span>
               <textarea
                 required
                 rows={5}
@@ -681,13 +686,13 @@ export function SellWizard({
                   setManualCopy(true);
                 }}
                 placeholder="Kitabın baskı, kondisyon ve teslimat bilgilerini yaz…"
-                className="mt-1 w-full rounded-2xl border border-line bg-bg/60 p-3.5 text-sm outline-none focus:border-accent2"
+                className="mag-input w-full"
               />
             </label>
           </div>
 
           {error && (
-            <p className="mt-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs font-semibold text-red-700 dark:text-red-300">
+            <p className="mt-3 border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] px-4 py-2.5 text-xs font-bold text-[var(--mag-pk-ink)]">
               {error}
             </p>
           )}
@@ -699,13 +704,13 @@ export function SellWizard({
       </div>
 
       {/* Sağ Sütun: Canlı Satıcı Kazancı & Şeffaf Ücret Özeti */}
-      <aside className="glass-strong sticky top-20 space-y-4 p-5">
+      <aside className="mag-panel-hard space-y-4 p-5 lg:sticky lg:top-20 lg:z-10">
         <div>
-          <p className="text-xs font-semibold text-accent2">Tahmini Net Kazancın</p>
-          <p className="mt-1 font-mono text-3xl font-bold text-drop">
+          <p className="text-xs font-extrabold tracking-wide text-accent2 uppercase">Tahmini Net Kazancın</p>
+          <p className="mag-price mt-1 text-3xl text-drop">
             {priceKurus ? formatPrice(fees.sellerNet) : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-muted">
+          <p className="mt-1 text-xs text-muted">
             {deliveryMode === "elden"
               ? "Elden teslimde komisyon 0,00 TL (%0)"
               : "Güvenli kargoda satıcı komisyonu yalnızca %5 (tavan 125 TL)"}
@@ -713,35 +718,35 @@ export function SellWizard({
         </div>
 
         {priceKurus > 0 && (
-          <dl className="space-y-1.5 border-t border-line pt-3 text-xs">
+          <dl className="space-y-1.5 border-t-2 border-line pt-3 text-xs">
             <div className="flex justify-between">
               <dt className="text-muted">İlan fiyatı</dt>
-              <dd className="font-mono font-semibold">{formatPrice(fees.itemPrice)}</dd>
+              <dd className="font-bold">{formatPrice(fees.itemPrice)}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-muted">Satıcı komisyonu</dt>
-              <dd className="font-mono">{fees.sellerCommission > 0 ? `-${formatPrice(fees.sellerCommission)}` : "0,00 TL"}</dd>
+              <dd className="font-bold">{fees.sellerCommission > 0 ? `-${formatPrice(fees.sellerCommission)}` : "0,00 TL"}</dd>
             </div>
             {deliveryMode !== "elden" && (
               <>
                 <div className="flex justify-between">
                   <dt className="text-muted">Alıcı güvencesi (%4,9 + 4,90 TL)</dt>
-                  <dd className="font-mono">{formatPrice(fees.buyerProtectionFee)}</dd>
+                  <dd className="font-bold">{formatPrice(fees.buyerProtectionFee)}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-muted">{fees.shippingLabel}</dt>
-                  <dd className="font-mono">{formatPrice(fees.shippingFee)} ({shippingPayer === "satici" ? "satıcı" : "alıcı"})</dd>
+                  <dd className="font-bold">{formatPrice(fees.shippingFee)} ({shippingPayer === "satici" ? "satıcı" : "alıcı"})</dd>
                 </div>
               </>
             )}
-            <div className="flex justify-between border-t border-line pt-2 font-semibold">
+            <div className="flex items-baseline justify-between border-t-2 border-[var(--mag-border)] pt-2 font-extrabold">
               <dt>Alıcının toplam ödeyeceği</dt>
-              <dd className="font-mono text-price">{formatPrice(fees.buyerTotal)}</dd>
+              <dd className="mag-price text-base text-price">{formatPrice(fees.buyerTotal)}</dd>
             </div>
           </dl>
         )}
 
-        <div className="space-y-1.5 border-t border-line pt-3 text-[11px] leading-relaxed text-muted">
+        <div className="space-y-1.5 border-t-2 border-line pt-3 text-xs leading-relaxed text-muted">
           <p>✓ Habersiz statü değişikliği veya sürpriz ek kesinti yok.</p>
           <p>✓ Sabit manga paket kargosu sayesinde şube desi sürprizi yaşanmaz.</p>
           <p>✓ Satıcı hatasında alıcı güvencesi de %100 iade edilir.</p>

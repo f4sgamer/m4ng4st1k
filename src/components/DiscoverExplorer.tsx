@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { CuratedSeries } from "@/db/queries";
 import { formatPrice } from "@/lib/text";
 import { Cover } from "./Cover";
+import { PageBand, PageHero } from "./PageBand";
 
 type StatusFilter = "all" | "completed" | "ongoing" | "oneshot";
 type SortMode = "popular" | "newest" | "total_asc" | "avg_asc" | "short" | "long";
@@ -13,7 +14,7 @@ const BUDGET_PRESETS = [
   { id: "u500", label: "500 TL altı", min: null, max: 500 },
   { id: "500-1000", label: "500 – 1.000 TL", min: 500, max: 1000 },
   { id: "1000-2500", label: "1.000 – 2.500 TL", min: 1000, max: 2500 },
-  { id: "2500+", label: "2.500 TL ve üzeri", min: 2500, max: null },
+  { id: "2500+", label: "2.500 TL+", min: 2500, max: null },
 ] as const;
 
 const fmtSync = (iso: string | null | undefined) => {
@@ -29,11 +30,7 @@ const fmtSync = (iso: string | null | undefined) => {
   }).format(d);
 };
 
-/**
- * İnteraktif Keşfet & Fiyat Aralığına Göre Seri Önerici:
- * - Mağazalardan her 6 saatte bir otomatik taranan canlı katalogla beslenir; yeni mangalar otomatik eklenir.
- * - Türkiye'de gerçekten tamamlanmış seriler, devam eden seriler ve tek ciltlik tam öyküler ayrılır.
- */
+/** İnteraktif Keşfet & Fiyat Aralığına Göre Seri Önerici — Sarı dergi başlık bandı + keskin kapak ızgarası. */
 export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries[]; lastSync?: string | null }) {
   const [status, setStatus] = useState<StatusFilter>("completed");
   const [preset, setPreset] = useState<string>("any");
@@ -94,37 +91,35 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
   }, [catalog, status, genre, minTl, maxTl, sort]);
 
   return (
-    <section className="space-y-5">
-      <div className="glass-strong space-y-4 p-4 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-2.5 py-0.5 font-bold text-emerald-800 dark:text-emerald-300">
-                <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
-                Canlı katalog · {catalog.length} seri
-              </span>
-              {syncLabel && (
-                <span className="text-muted">Son otomatik güncelleme: {syncLabel}</span>
-              )}
-            </div>
-            <h1 className="page-title">Keşfet &amp; Bütçene Göre Seri Bul</h1>
-            <p className="mt-1 text-xs text-muted sm:text-sm">
-              Yeni çıkan mangalar mağazalardan otomatik eklenir; tamamlanmış ve devam eden serileri bütçene göre filtrele.
-            </p>
-          </div>
-          <Link href="/oneri-botu" className="btn-primary px-4 py-2 text-xs">
-            ✨ Manga Öneri Botu’nu dene →
+    <>
+      <PageHero
+        tone="yl"
+        crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Keşfet" }]}
+        eyebrow={
+          <>
+            <span className="mag-badge mag-badge-ink">
+              <span className="size-2 rounded-full bg-[var(--mag-yellow)]" aria-hidden />
+              Canlı katalog · {catalog.length} seri
+            </span>
+            {syncLabel && <span className="text-xs font-bold opacity-80">Son güncelleme: {syncLabel}</span>}
+          </>
+        }
+        title="Keşfet & Bütçene Göre Seri Bul"
+        subtitle="Yeni çıkan mangalar mağazalardan otomatik eklenir; tamamlanmış ve devam eden serileri toplam set bütçene göre filtrele."
+        actions={
+          <Link href="/oneri-botu" className="btn-primary text-xs">
+            Öneri Botu&apos;nu aç →
           </Link>
-        </div>
-
-        {/* 1. Seri Durumu Ayrımı */}
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Seri yayın durumu">
+        }
+      >
+        {/* 1. Seri Durumu Sekmeleri */}
+        <div className="mag-tabs pt-1" role="tablist" aria-label="Seri yayın durumu">
           {(
             [
-              ["completed", `Tamamlanmış Seriler (${counts.completed})`],
-              ["ongoing", `Devam Eden Seriler (${counts.ongoing})`],
-              ["oneshot", `Tek Ciltlik Tam Hikayeler (${counts.oneshot})`],
-              ["all", `Tüm Seriler (${counts.all})`],
+              ["completed", `Tamamlanmış (${counts.completed})`],
+              ["ongoing", `Devam Eden (${counts.ongoing})`],
+              ["oneshot", `Tek Cilt (${counts.oneshot})`],
+              ["all", `Tümü (${counts.all})`],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -140,17 +135,17 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
           ))}
         </div>
 
-        {/* 2. Fiyat Aralığına Göre Seri Önerici */}
-        <div className="rounded-2xl border border-line bg-bg/50 p-3.5 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-ink">Toplam seri fiyat aralığı (TL)</span>
-            <div className="flex items-center gap-2 text-xs">
+        {/* 2. Bütçe & Tür Kontrol Paneli */}
+        <div className="mag-panel space-y-3.5 p-3.5 sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <span className="text-xs font-extrabold uppercase tracking-wide">Toplam seri fiyat aralığı (TL)</span>
+            <div className="w-full sm:w-auto">
               <label className="sr-only" htmlFor="kesfet-sirala">Sırala</label>
               <select
                 id="kesfet-sirala"
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortMode)}
-                className="rounded-full border border-line bg-bg px-3 py-1 text-xs font-semibold"
+                className="mag-select w-full cursor-pointer sm:w-auto"
               >
                 <option value="popular">En popüler</option>
                 <option value="newest">En yeni eklenenler</option>
@@ -162,18 +157,21 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
             </div>
           </div>
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            {BUDGET_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => applyPreset(p.id)}
-                className={`glass-btn rounded-full px-3 py-1 text-xs ${preset === p.id ? "glass-btn-active" : ""}`}
-              >
-                {p.label}
-              </button>
-            ))}
-            <div className="ml-auto flex items-center gap-1.5 text-xs">
+          <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center">
+            <div className="mag-tabs md:flex-wrap">
+              {BUDGET_PRESETS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => applyPreset(p.id)}
+                  className={`tab min-h-9 text-xs ${preset === p.id ? "tab-on" : ""}`}
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 md:ml-auto md:flex md:items-center">
               <input
                 type="number"
                 min={0}
@@ -182,9 +180,8 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
                 onChange={(e) => { setMinTl(e.target.value); setPreset("custom"); }}
                 placeholder="Min TL"
                 aria-label="En az bütçe TL"
-                className="w-20 rounded-full border border-line bg-bg px-3 py-1 text-xs"
+                className="mag-input w-full md:w-28"
               />
-              <span className="text-muted">–</span>
               <input
                 type="number"
                 min={0}
@@ -193,95 +190,88 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
                 onChange={(e) => { setMaxTl(e.target.value); setPreset("custom"); }}
                 placeholder="Max TL"
                 aria-label="En fazla bütçe TL"
-                className="w-20 rounded-full border border-line bg-bg px-3 py-1 text-xs"
+                className="mag-input w-full md:w-28"
               />
             </div>
           </div>
 
           {/* 3. Tür Filtreleri */}
-          <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto border-t border-line pt-2.5">
+          <div className="mag-tabs border-t-2 border-line pt-3">
             {genres.map((g) => (
               <button
                 key={g}
                 type="button"
                 onClick={() => { setGenre(g); setShown(24); }}
-                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  genre === g
-                    ? "bg-accent text-on-accent font-semibold"
-                    : "glass-btn py-1 text-muted hover:text-ink"
-                }`}
+                className={`tab min-h-9 text-xs ${genre === g ? "tab-on" : ""}`}
               >
                 {g}
               </button>
             ))}
           </div>
         </div>
-      </div>
+      </PageHero>
 
-      {/* Sonuç Başlığı */}
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm text-muted">
-          <b className="text-ink">{filtered.length}</b> seri kriterlerine uyuyor
-          {status === "completed" && " · Yalnızca Türkiye’de tüm ciltleri tamamlanmış seriler ve tek ciltlik tam öyküler"}
-          {status === "ongoing" && " · Türkiye’de yeni ciltleri çıkmaya devam eden seriler"}
+      <PageBand tone="wh" innerClassName="space-y-6">
+        <p className="text-sm font-medium text-muted">
+          <b className="font-extrabold text-ink">{filtered.length}</b> seri kriterlerine uyuyor
+          {status === "completed" && " · Türkiye'de tamamlanmış seriler ve tek ciltlik tam öyküler"}
+          {status === "ongoing" && " · Türkiye'de yeni ciltleri çıkmaya devam eden seriler"}
         </p>
-      </div>
 
-      {!filtered.length ? (
-        <div className="glass p-8 text-center text-sm text-muted">
-          Bu fiyat aralığı ve tür kombinasyonunda seri bulunamadı. Bütçe aralığını genişletmeyi dene.
-        </div>
-      ) : (
-        <>
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {filtered.slice(0, shown).map((s) => (
-              <li key={s.id}>
-                <Link href={`/seri/${s.slug}`} prefetch={false} className="glass-card group flex h-full flex-col p-2.5">
-                  <div className="relative overflow-hidden rounded-xl">
-                    <Cover title={s.title} url={s.coverUrl} small sizes="(max-width: 640px) 45vw, 190px" />
-                    <span
-                      className={`absolute top-1.5 left-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold shadow-xs ${
-                        s.completed
-                          ? "bg-[#15803d] text-white"
-                          : "bg-amber-400/95 text-stone-950"
-                      }`}
-                    >
-                      {s.completed ? (s.volumes === 1 ? "Tek Cilt · Tam" : "Tamamlandı") : "Devam Ediyor"}
+        {!filtered.length ? (
+          <div className="mag-panel p-8 text-center text-sm text-muted">
+            Bu fiyat aralığı ve tür kombinasyonunda seri bulunamadı. Bütçe aralığını genişletmeyi dene.
+          </div>
+        ) : (
+          <>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+              {filtered.slice(0, shown).map((s) => (
+                <li key={s.id}>
+                  <Link href={`/seri/${s.slug}`} prefetch={false} className="mag-it group h-full">
+                    <div className="mag-cv">
+                      <Cover
+                        title={s.title}
+                        url={s.coverUrl}
+                        fillContainer
+                        small
+                        sizes="(max-width: 640px) 46vw, 190px"
+                      />
+                      <span
+                        className={`mag-badge absolute top-0 right-0 z-10 border-0 ${
+                          s.completed ? "mag-badge-ok" : "mag-badge-preorder"
+                        }`}
+                      >
+                        {s.completed ? (s.volumes === 1 ? "Tek Cilt" : "Tamamlandı") : "Devam"}
+                      </span>
+                    </div>
+                    <h3 className="line-clamp-2">{s.title}</h3>
+                    <span className="mag-sm truncate">
+                      {s.publisher} · {s.volumes} cilt
+                      {s.jpVolumes && !s.completed && s.jpVolumes > s.volumes ? ` (JP ${s.jpVolumes})` : ""}
                     </span>
-                  </div>
-                  <p className="mt-2 line-clamp-2 px-0.5 text-sm leading-snug font-semibold group-hover:text-accent2">
-                    {s.title}
-                  </p>
-                  <p className="px-0.5 text-xs text-muted">
-                    {s.publisher} · {s.volumes} cilt
-                    {s.jpVolumes && !s.completed && s.jpVolumes > s.volumes ? ` (Orijinal ${s.jpVolumes})` : ""}
-                  </p>
-                  <div className="mt-auto px-0.5 pt-2">
-                    <p className="font-mono text-sm font-bold text-price">
-                      {s.volumes === 1 ? formatPrice(s.totalCost) : `Toplam ${formatPrice(s.totalCost)}`}
-                    </p>
+                    <span className="mag-pr text-[1.28rem]">{formatPrice(s.totalCost)}</span>
                     {s.volumes > 1 && (
-                      <p className="text-[11px] text-muted">Ort. {formatPrice(s.avgPrice)} / cilt</p>
+                      <span className="mag-sm text-xs">Cilt başı {formatPrice(s.avgPrice)}</span>
                     )}
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  </Link>
+                </li>
+              ))}
+            </ul>
 
-          {shown < filtered.length && (
-            <div className="flex justify-center pt-2">
-              <button
-                type="button"
-                onClick={() => setShown((n) => n + 24)}
-                className="glass-btn rounded-full px-6 py-2 text-xs"
-              >
-                Daha fazla seri göster ({filtered.length - shown} kaldı)
-              </button>
-            </div>
-          )}
-        </>
-      )}
-    </section>
+            {shown < filtered.length && (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShown((n) => n + 24)}
+                  className="btn-primary px-6 text-sm"
+                >
+                  Daha fazla seri göster ({filtered.length - shown} kaldı)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </PageBand>
+    </>
   );
 }

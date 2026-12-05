@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { sql } from "drizzle-orm";
-import { rows } from "@/db/client";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { PageBand, PageHero } from "@/components/PageBand";
+import { rows } from "@/db/client";
 import { volumeName } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +18,20 @@ export default async function ScanPage() {
     SELECT v.isbn, s.title, v.number, v.label FROM volumes v JOIN series s ON s.id = v.series_id
     WHERE v.isbn IS NOT NULL ORDER BY s.popularity DESC, v.number LIMIT 3`);
   return (
-    <div className="max-w-3xl">
-      <h1 className="page-title">Barkod (ISBN) tara</h1>
-      <p className="mt-1 mb-6 text-muted">
-        Kitapçıda ya da fuarda elindeki manganın arka kapağındaki ISBN barkodunu okut: rafında zaten var mı gör, internetin en ucuz fiyatıyla anında karşılaştır veya tek dokunuşla kitaplığına ekle.
-      </p>
-      <BarcodeScanner sampleIsbns={samples.map((x) => ({ isbn: x.isbn, label: volumeName(x.title, x.number, x.label) }))} />
-    </div>
+    <>
+      <PageHero
+        tone="bot"
+        crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Barkod (ISBN) Tara" }]}
+        eyebrow={<span className="mag-badge mag-badge-preorder">FUAR &amp; KİTAPÇI ASİSTANI</span>}
+        title="Barkod (ISBN) tara"
+        subtitle="Kitapçıda ya da fuarda elindeki manganın arka kapağındaki ISBN barkodunu okut: rafında zaten var mı gör, internetin en ucuz fiyatıyla anında karşılaştır veya tek dokunuşla kitaplığına ekle."
+      />
+
+      <PageBand tone="wh">
+        <div className="mx-auto max-w-3xl">
+          <BarcodeScanner sampleIsbns={samples.map((x) => ({ isbn: x.isbn, label: volumeName(x.title, x.number, x.label) }))} />
+        </div>
+      </PageBand>
+    </>
   );
 }

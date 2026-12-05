@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cover } from "@/components/Cover";
 import { ListingActions } from "@/components/ListingActions";
+import { PageBand, PageHero } from "@/components/PageBand";
 import { currentUser } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
 import { acceptedOfferForBuyer, getMarketListingBySlug, sellerReviews } from "@/lib/market";
@@ -60,164 +61,166 @@ export default async function MarketListingDetailPage({ params }: Props) {
   ];
 
   return (
-    <div className="space-y-6">
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      <nav aria-label="Konum" className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-        <Link href="/" className="hover:text-accent2">Ana sayfa</Link>
-        <span>/</span>
-        <Link href="/ikinci-el" className="hover:text-accent2">İkinci El Pazarı</Link>
-        {item.seriesSlug && item.seriesTitle && (
+      <PageHero
+        tone="yl"
+        crumbs={[
+          { label: "Ana sayfa", href: "/" },
+          { label: "İkinci El Pazarı", href: "/ikinci-el" },
+          ...(item.seriesSlug && item.seriesTitle
+            ? [{ label: item.seriesTitle, href: `/seri/${item.seriesSlug}` }]
+            : []),
+        ]}
+        eyebrow={
           <>
-            <span>/</span>
-            <Link href={`/seri/${item.seriesSlug}`} className="hover:text-accent2">{item.seriesTitle}</Link>
+            <span className="mag-badge mag-badge-ink">{CONDITIONS[item.condition]?.label ?? item.condition}</span>
+            <span className="mag-badge mag-badge-muted">{DELIVERY_MODES[item.deliveryMode as DeliveryMode]?.label}</span>
+            {item.isSet && <span className="mag-badge mag-badge-new">{item.volumeCount} Cilt Set</span>}
           </>
-        )}
-      </nav>
+        }
+        title={item.title}
+        subtitle={`${item.city}${item.district ? ` / ${item.district}` : ""}${item.publisher ? ` · ${item.publisher}` : ""}${item.volumeSpec ? ` · ${item.volumeSpec}` : ""}`}
+      />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start">
-        {/* Sol Sütun: Fotoğraflar & Açıklama */}
-        <div className="space-y-5">
-          <section className="glass p-4 sm:p-6">
-            {item.photos.length > 0 ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {item.photos.map((url, i) => (
-                  <a
-                    key={url}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`block overflow-hidden rounded-2xl border border-line bg-bg ${i === 0 && item.photos.length % 2 === 1 ? "sm:col-span-2" : ""}`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={url} alt={`${item.title} fotoğraf ${i + 1}`} className="max-h-[28rem] w-full object-contain" />
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center rounded-2xl bg-bg/60 p-8 text-center">
-                <div className="w-40 overflow-hidden rounded-xl shadow">
-                  <Cover title={item.seriesTitle ?? item.title} url={item.fallbackCover} sizes="180px" />
+      <PageBand tone="wh">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start">
+          {/* Sol Sütun: Fotoğraflar & Açıklama */}
+          <div className="space-y-5">
+            <section className="mag-panel p-4 sm:p-5">
+              {item.photos.length > 0 ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {item.photos.map((url, i) => (
+                    <a
+                      key={url}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`block overflow-hidden border-[2.5px] border-[var(--mag-border)] bg-bg ${i === 0 && item.photos.length % 2 === 1 ? "sm:col-span-2" : ""}`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt={`${item.title} fotoğraf ${i + 1}`} className="max-h-[28rem] w-full object-contain" />
+                    </a>
+                  ))}
                 </div>
-                <p className="mt-3 text-xs text-muted">Satıcı henüz gerçek fotoğraf eklememiş (katalog kapağı gösteriliyor).</p>
-              </div>
-            )}
-          </section>
-
-          <section className="glass p-5 sm:p-6">
-            <div className="flex flex-wrap gap-2">
-              <span className="glass-pill px-3 py-0.5 text-xs font-bold">{CONDITIONS[item.condition]?.label ?? item.condition}</span>
-              <span className="glass-pill px-3 py-0.5 text-xs font-medium">{DELIVERY_MODES[item.deliveryMode as DeliveryMode]?.label}</span>
-              {item.isSet && <span className="glass-pill px-3 py-0.5 text-xs font-semibold text-accent2">{item.volumeCount} Cilt Set</span>}
-              {item.conditionTags.map((t) => (
-                <span key={t} className="rounded-full bg-bg px-3 py-0.5 text-xs text-muted">✓ {t}</span>
-              ))}
-            </div>
-
-            <h1 className="mt-3 font-display text-2xl leading-snug font-bold sm:text-3xl">{item.title}</h1>
-            <p className="mt-1 text-sm text-muted">
-              {item.city}{item.district ? ` / ${item.district}` : ""}
-              {item.publisher ? ` · ${item.publisher}` : ""}
-              {item.volumeSpec ? ` · ${item.volumeSpec}` : ""}
-            </p>
-
-            <div className="mt-5 whitespace-pre-line border-t border-line pt-4 text-sm leading-relaxed text-ink">
-              {item.description}
-            </div>
-
-            {item.seriesSlug && item.seriesTitle && (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-bg/60 p-4 text-xs">
-                <div>
-                  <p className="font-semibold text-ink">Sıfır fiyatlarla karşılaştır</p>
-                  <p className="mt-0.5 text-muted">
-                    {item.retailPrice
-                      ? `${item.seriesTitle} şu an mağazalarda en ucuz ${formatPrice(item.retailPrice)}${item.retailStore ? ` (${item.retailStore})` : ""}.`
-                      : `${item.seriesTitle} serisinin tüm mağaza fiyatlarını gör.`}
-                  </p>
-                </div>
-                <Link
-                  href={item.volumeSlug ? `/manga/${item.volumeSlug}` : `/seri/${item.seriesSlug}`}
-                  className="glass-pill px-4 py-1.5 font-semibold text-accent2"
-                >
-                  Sıfır fiyatlara bak →
-                </Link>
-              </div>
-            )}
-          </section>
-        </div>
-
-        {/* Sağ Sütun: Fiyat, Satın Al / Teklif Ver, Satıcı Kartı */}
-        <div className="space-y-5">
-          <section className="glass-strong p-5 sm:p-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="font-mono text-3xl font-bold text-price">{formatPrice(item.price)}</p>
-              {savingsPct >= 5 && (
-                <span className="rounded-full bg-[#15803d] px-3 py-0.5 text-xs font-bold text-white">
-                  Sıfırından {formatPrice(savings)} (-%{savingsPct}) ucuz
-                </span>
-              )}
-            </div>
-            <p className="mt-1 text-xs text-muted">
-              Satıcı komisyonu yalnızca %5 (elden %0) · Alıcı güvencesi iade halinde %100 geri ödenir.
-            </p>
-
-            <div className="mt-5">
-              <ListingActions
-                listingId={item.id}
-                slug={item.slug}
-                price={item.price}
-                acceptedOfferPrice={acceptedOfferPrice}
-                volumeCount={item.volumeCount}
-                deliveryMode={item.deliveryMode}
-                shippingPayer={item.shippingPayer}
-                status={item.status}
-                isLoggedIn={Boolean(user)}
-                isOwner={user?.id === item.sellerId}
-              />
-            </div>
-          </section>
-
-          {/* Satıcı Güven Kartı */}
-          <section className="glass p-5">
-            <p className="text-xs font-semibold text-muted">Satıcı</p>
-            <div className="mt-1 flex items-center justify-between gap-2">
-              <p className="font-display text-lg font-bold">{item.sellerName}</p>
-              {item.sellerRating ? (
-                <span className="glass-pill px-3 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-300">
-                  ★ {item.sellerRating} ({item.sellerReviewCount})
-                </span>
               ) : (
-                <span className="text-xs text-muted">Yeni satıcı</span>
+                <div className="flex flex-col items-center justify-center border-2 border-dashed border-[var(--mag-border)] bg-bg p-8 text-center">
+                  <div className="mag-cv w-40">
+                    <Cover title={item.seriesTitle ?? item.title} url={item.fallbackCover} fillContainer sizes="180px" />
+                  </div>
+                  <p className="mt-3 text-xs font-medium text-muted">Satıcı henüz gerçek fotoğraf eklememiş (katalog kapağı gösteriliyor).</p>
+                </div>
               )}
-            </div>
-            <p className="mt-1 text-xs text-muted">Konum: {item.city}{item.district ? ` / ${item.district}` : ""}</p>
-            {item.sellerHandle && item.sellerShelfPublic && (
-              <Link href={`/raf/${item.sellerHandle}`} className="book-a mt-2 inline-block text-xs">
-                Satıcının Mangastik kitaplığını gör (/raf/{item.sellerHandle}) →
-              </Link>
-            )}
+            </section>
 
-            {reviews.length > 0 && (
-              <ul className="mt-4 space-y-2 border-t border-line pt-3 text-xs">
-                {reviews.map((r) => (
-                  <li key={r.id} className="rounded-xl bg-bg/50 p-2.5">
-                    <div className="flex justify-between">
-                      <span className="font-semibold">{r.reviewerName}</span>
-                      <span className="text-amber-500">{"★".repeat(r.rating)}</span>
-                    </div>
-                    {r.comment && <p className="mt-1 text-muted">{r.comment}</p>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+            <section className="mag-panel p-5 sm:p-6">
+              {item.conditionTags.length > 0 && (
+                <div className="mb-4 flex flex-wrap gap-1.5">
+                  {item.conditionTags.map((t) => (
+                    <span key={t} className="mag-badge mag-badge-ok">✓ {t}</span>
+                  ))}
+                </div>
+              )}
 
-          <Link href="/ikinci-el/komisyonlar" className="glass block p-4 text-xs transition hover:border-accent2">
-            <p className="font-semibold text-ink">Şeffaf Ücretler ve Alıcı Güvencesi</p>
-            <p className="mt-0.5 text-muted">Mangastik ücret hesaplayıcısını ve %100 iade güvencesini incele →</p>
-          </Link>
+              <div className="whitespace-pre-line text-sm leading-relaxed text-ink">
+                {item.description}
+              </div>
+
+              {item.seriesSlug && item.seriesTitle && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] p-4 text-xs text-[var(--mag-yl-ink)]">
+                  <div>
+                    <p className="font-extrabold">Sıfır fiyatlarla karşılaştır</p>
+                    <p className="mt-0.5 opacity-90">
+                      {item.retailPrice
+                        ? `${item.seriesTitle} şu an mağazalarda en ucuz ${formatPrice(item.retailPrice)}${item.retailStore ? ` (${item.retailStore})` : ""}.`
+                        : `${item.seriesTitle} serisinin tüm mağaza fiyatlarını gör.`}
+                    </p>
+                  </div>
+                  <Link
+                    href={item.volumeSlug ? `/manga/${item.volumeSlug}` : `/seri/${item.seriesSlug}`}
+                    className="btn-primary text-xs"
+                  >
+                    Sıfır fiyatlara bak →
+                  </Link>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Sağ Sütun: Fiyat, Satın Al / Teklif Ver, Satıcı Kartı */}
+          <div className="space-y-5">
+            <section className="mag-panel-hard p-5 sm:p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="mag-price text-3xl text-price sm:text-4xl">{formatPrice(item.price)}</p>
+                {savingsPct >= 5 && (
+                  <span className="mag-badge mag-badge-drop">
+                    Sıfırından {formatPrice(savings)} (-%{savingsPct}) ucuz
+                  </span>
+                )}
+              </div>
+              <p className="mt-1.5 text-xs text-muted">
+                Satıcı komisyonu yalnızca %5 (elden %0) · Alıcı güvencesi iade halinde %100 geri ödenir.
+              </p>
+
+              <div className="mt-5">
+                <ListingActions
+                  listingId={item.id}
+                  slug={item.slug}
+                  price={item.price}
+                  acceptedOfferPrice={acceptedOfferPrice}
+                  volumeCount={item.volumeCount}
+                  deliveryMode={item.deliveryMode}
+                  shippingPayer={item.shippingPayer}
+                  status={item.status}
+                  isLoggedIn={Boolean(user)}
+                  isOwner={user?.id === item.sellerId}
+                />
+              </div>
+            </section>
+
+            {/* Satıcı Güven Kartı */}
+            <section className="mag-panel p-5">
+              <p className="text-xs font-extrabold tracking-wide text-muted uppercase">Satıcı</p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <p className="font-display text-lg">{item.sellerName}</p>
+                {item.sellerRating ? (
+                  <span className="mag-badge mag-badge-preorder">
+                    ★ {item.sellerRating} ({item.sellerReviewCount})
+                  </span>
+                ) : (
+                  <span className="mag-badge mag-badge-muted">Yeni satıcı</span>
+                )}
+              </div>
+              <p className="mt-1 text-xs font-medium text-muted">Konum: {item.city}{item.district ? ` / ${item.district}` : ""}</p>
+              {item.sellerHandle && item.sellerShelfPublic && (
+                <Link href={`/raf/${item.sellerHandle}`} className="book-a mt-2 inline-block text-xs">
+                  Satıcının Mangastik kitaplığını gör (/raf/{item.sellerHandle}) →
+                </Link>
+              )}
+
+              {reviews.length > 0 && (
+                <ul className="mt-4 space-y-2 border-t-2 border-line pt-3 text-xs">
+                  {reviews.map((r) => (
+                    <li key={r.id} className="border-2 border-line bg-bg p-2.5">
+                      <div className="flex justify-between">
+                        <span className="font-extrabold">{r.reviewerName}</span>
+                        <span className="font-bold text-accent2">{"★".repeat(r.rating)}</span>
+                      </div>
+                      {r.comment && <p className="mt-1 text-muted">{r.comment}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <Link href="/ikinci-el/komisyonlar" className="glass-card block p-4 text-xs">
+              <p className="font-extrabold text-ink">Şeffaf Ücretler ve Alıcı Güvencesi</p>
+              <p className="mt-0.5 text-muted">Mangastik ücret hesaplayıcısını ve %100 iade güvencesini incele →</p>
+            </Link>
+          </div>
         </div>
-      </div>
-    </div>
+      </PageBand>
+    </>
   );
 }

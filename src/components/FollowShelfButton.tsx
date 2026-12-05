@@ -21,7 +21,7 @@ export function FollowShelfButton({
 
   if (isOwner) {
     return (
-      <span className="glass-pill inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-muted">
+      <span className="mag-badge mag-badge-muted px-3 py-2 text-xs">
         {count} takipçi · Kendi rafın
       </span>
     );
@@ -31,7 +31,7 @@ export function FollowShelfButton({
     return (
       <Link
         href={`/giris?don=${encodeURIComponent(`/raf/${handle}`)}`}
-        className="glass-btn rounded-full px-4 py-1.5 text-xs"
+        className="btn-primary text-xs"
       >
         + Kitaplığı takip et ({count})
       </Link>
@@ -64,7 +64,7 @@ export function FollowShelfButton({
       disabled={busy}
       onClick={toggle}
       aria-pressed={following}
-      className={`glass-btn rounded-full px-4 py-1.5 text-xs ${following ? "glass-btn-active" : ""}`}
+      className={`glass-btn text-xs ${following ? "glass-btn-active" : ""}`}
     >
       {following ? `Takip ediliyor ✓ (${count})` : `+ Kitaplığı takip et (${count})`}
     </button>

@@ -98,94 +98,88 @@ export function HeaderSearch() {
 
   return (
     <div ref={wrapRef} className="relative flex items-center">
-      {!expanded ? (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          aria-label="Arama aç"
-          aria-expanded={false}
-          className="mag-theme-btn"
-        >
-          <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <span className="hidden lg:inline">Ara</span>
-        </button>
-      ) : (
-        <form
-          action="/ara"
-          role="search"
-          onSubmit={() => setExpanded(false)}
-          className="mag-sf flex w-64 items-center sm:w-80 lg:w-96"
-        >
-          <input
-            ref={inputRef}
-            name="q"
-            type="search"
-            value={q}
-            maxLength={100}
-            autoComplete="off"
-            aria-label="Manga ara"
-            placeholder="Seri, cilt, yazar veya ISBN"
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              if (!showList) return;
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setActive((a) => (a + 1) % rows.length);
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setActive((a) => (a <= 0 ? rows.length - 1 : a - 1));
-              } else if (e.key === "Enter" && active >= 0 && rows[active]) {
-                e.preventDefault();
-                setExpanded(false);
-                router.push(rows[active].href);
-              }
-            }}
-            style={{ height: 38, fontSize: 14, padding: "0 10px" }}
-          />
-          <button type="submit" style={{ padding: "0 14px", fontSize: 13 }}>
-            Ara
-          </button>
-          <button
-            type="button"
-            onClick={() => setExpanded(false)}
-            aria-label="Aramayı kapat"
-            style={{ padding: "0 10px", fontSize: 13, borderLeft: "2px solid rgba(255,255,255,0.22)" }}
-          >
-            ✕
-          </button>
-        </form>
-      )}
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        aria-label={expanded ? "Aramayı kapat" : "Arama aç"}
+        aria-expanded={expanded}
+        className="mag-theme-btn"
+      >
+        <svg viewBox="0 0 24 24" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <span className="hidden lg:inline">Ara</span>
+      </button>
 
-      {showList && (
-        <ul
-          role="listbox"
-          className="glass-strong absolute top-full right-0 z-50 mt-2 max-h-96 w-80 overflow-y-auto p-1 text-ink shadow-2xl sm:w-96"
-        >
-          {rows.map((r, i) => (
-            <li key={r.key} role="option" aria-selected={i === active}>
-              <Link
-                href={r.href}
-                onClick={() => setExpanded(false)}
-                className={`flex items-baseline justify-between gap-3 px-3 py-2 text-sm transition-colors ${
-                  i === active ? "bg-accent text-on-accent font-bold" : "hover:bg-black/8 dark:hover:bg-white/10"
-                }`}
-              >
-                <span className="min-w-0 truncate">
-                  <span className="block truncate font-bold">{r.label}</span>
-                  <span className={`block truncate text-xs ${i === active ? "opacity-85" : "text-muted"}`}>{r.sub}</span>
-                </span>
-                {r.price && (
-                  <span className={`shrink-0 font-display text-xs ${i === active ? "text-on-accent" : "text-price"}`}>
-                    {r.price}
-                  </span>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {expanded && (
+        <div className="mag-panel-hard absolute top-full right-0 z-50 mt-2 w-80 p-2.5 text-ink sm:w-96">
+          <form
+            action="/ara"
+            role="search"
+            onSubmit={() => setExpanded(false)}
+            className="mag-sf flex w-full items-center"
+          >
+            <input
+              ref={inputRef}
+              name="q"
+              type="search"
+              value={q}
+              maxLength={100}
+              autoComplete="off"
+              aria-label="Manga ara"
+              placeholder="Seri, cilt, yazar veya ISBN"
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (!showList) return;
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setActive((a) => (a + 1) % rows.length);
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setActive((a) => (a <= 0 ? rows.length - 1 : a - 1));
+                } else if (e.key === "Enter" && active >= 0 && rows[active]) {
+                  e.preventDefault();
+                  setExpanded(false);
+                  router.push(rows[active].href);
+                }
+              }}
+              style={{ height: 42, fontSize: 15, padding: "0 12px" }}
+            />
+            <button type="submit" style={{ padding: "0 16px", fontSize: 14 }}>
+              Ara
+            </button>
+          </form>
+
+          {showList && (
+            <ul
+              role="listbox"
+              className="mt-2 max-h-80 divide-y divide-line overflow-y-auto border-t-2 border-[var(--mag-border)] pt-1"
+            >
+              {rows.map((r, i) => (
+                <li key={r.key} role="option" aria-selected={i === active}>
+                  <Link
+                    href={r.href}
+                    onClick={() => setExpanded(false)}
+                    className={`flex min-h-11 items-baseline justify-between gap-3 px-2.5 py-2 text-sm transition-colors ${
+                      i === active ? "bg-accent text-on-accent font-bold" : "hover:bg-black/8 dark:hover:bg-white/10"
+                    }`}
+                  >
+                    <span className="min-w-0 truncate">
+                      <span className="block truncate font-bold">{r.label}</span>
+                      <span className={`block truncate text-xs ${i === active ? "opacity-85" : "text-muted"}`}>{r.sub}</span>
+                    </span>
+                    {r.price && (
+                      <span className={`shrink-0 font-display text-xs ${i === active ? "text-on-accent" : "text-price"}`}>
+                        {r.price}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </div>
   );

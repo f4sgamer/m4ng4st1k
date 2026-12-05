@@ -54,47 +54,51 @@ export function MarketDashboard({ data }: DashProps) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => setTab("ilanlar")} className={`tab ${tab === "ilanlar" ? "tab-on" : ""}`}>
+        <nav className="mag-tabs md:flex-wrap">
+          <button type="button" onClick={() => setTab("ilanlar")} className={`tab text-xs sm:text-sm ${tab === "ilanlar" ? "tab-on" : ""}`}>
             İlanlarım ({data.myListings.length})
           </button>
-          <button type="button" onClick={() => setTab("teklifler")} className={`tab ${tab === "teklifler" ? "tab-on" : ""}`}>
+          <button type="button" onClick={() => setTab("teklifler")} className={`tab text-xs sm:text-sm ${tab === "teklifler" ? "tab-on" : ""}`}>
             Teklifler {pendingOffers > 0 ? `(${pendingOffers} yeni)` : ""}
           </button>
-          <button type="button" onClick={() => setTab("satislar")} className={`tab ${tab === "satislar" ? "tab-on" : ""}`}>
+          <button type="button" onClick={() => setTab("satislar")} className={`tab text-xs sm:text-sm ${tab === "satislar" ? "tab-on" : ""}`}>
             Satışlarım ({data.sales.length})
           </button>
-          <button type="button" onClick={() => setTab("alislar")} className={`tab ${tab === "alislar" ? "tab-on" : ""}`}>
+          <button type="button" onClick={() => setTab("alislar")} className={`tab text-xs sm:text-sm ${tab === "alislar" ? "tab-on" : ""}`}>
             Aldıklarım ({data.purchases.length})
           </button>
         </nav>
-        <Link href="/ikinci-el/sat" className="btn-primary px-4 py-1.5 text-xs">
+        <Link href="/ikinci-el/sat" className="btn-primary text-xs">
           + Yeni İlan Ver
         </Link>
       </div>
 
-      {msg && <p className="glass px-4 py-2.5 text-xs font-semibold text-accent2">{msg}</p>}
+      {msg && (
+        <p className="border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-yl-bg)] px-4 py-2.5 text-xs font-extrabold text-[var(--mag-yl-ink)]">
+          {msg}
+        </p>
+      )}
 
       {tab === "ilanlar" && (
         <div className="space-y-3">
           {!data.myListings.length ? (
-            <div className="glass p-8 text-center text-sm text-muted">
+            <div className="mag-panel p-8 text-center text-sm text-muted">
               Henüz ilan oluşturmadın. <Link href="/ikinci-el/sat" className="book-a">30 saniyede ilk ilanını ver →</Link>
             </div>
           ) : (
             data.myListings.map((l) => (
-              <div key={l.id} className="glass flex flex-wrap items-center justify-between gap-4 p-4">
+              <div key={l.id} className="mag-panel flex flex-wrap items-center justify-between gap-4 p-4">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className={`rounded-full px-2.5 py-0.5 font-bold ${l.status === "active" ? "bg-emerald-600/15 text-emerald-700 dark:text-emerald-300" : "bg-bg text-muted"}`}>
+                    <span className={`mag-badge ${l.status === "active" ? "mag-badge-ok" : "mag-badge-muted"}`}>
                       {l.status === "active" ? "Yayında" : l.status === "reserved" ? "Rezerve" : "Satıldı"}
                     </span>
-                    <span className="text-muted">{CONDITIONS[l.condition as MarketCondition]?.short ?? l.condition} · {l.city}</span>
+                    <span className="font-semibold text-muted">{CONDITIONS[l.condition as MarketCondition]?.short ?? l.condition} · {l.city}</span>
                   </div>
-                  <Link href={`/ikinci-el/${l.slug}`} className="mt-1 block truncate font-semibold hover:text-accent2">
+                  <Link href={`/ikinci-el/${l.slug}`} className="mt-1.5 block truncate font-extrabold hover:underline">
                     {l.title}
                   </Link>
-                  <p className="font-mono text-base font-bold text-price">{formatPrice(l.price)}</p>
+                  <p className="mag-price mt-0.5 text-lg text-price">{formatPrice(l.price)}</p>
                 </div>
                 <div className="flex flex-wrap gap-2 text-xs">
                   {l.status === "active" && (
@@ -102,7 +106,7 @@ export function MarketDashboard({ data }: DashProps) {
                       type="button"
                       disabled={!!busy}
                       onClick={() => callApi("/api/pazar/ilan", { action: "sold", listingId: l.id }, "İlan satıldı olarak işaretlendi.")}
-                      className="glass-pill cursor-pointer px-3 py-1 font-semibold"
+                      className="glass-btn text-xs"
                     >
                       Satıldı işaretle
                     </button>
@@ -112,7 +116,7 @@ export function MarketDashboard({ data }: DashProps) {
                       type="button"
                       disabled={!!busy}
                       onClick={() => callApi("/api/pazar/ilan", { action: "active", listingId: l.id }, "İlan yeniden yayına alındı.")}
-                      className="glass-pill cursor-pointer px-3 py-1 font-semibold"
+                      className="glass-btn text-xs"
                     >
                       Yeniden yayınla
                     </button>
@@ -121,7 +125,7 @@ export function MarketDashboard({ data }: DashProps) {
                     type="button"
                     disabled={!!busy}
                     onClick={() => callApi("/api/pazar/ilan", { action: "removed", listingId: l.id }, "İlan kaldırıldı.")}
-                    className="cursor-pointer rounded-full bg-red-600/12 px-3 py-1 font-semibold text-red-700 dark:text-red-300"
+                    className="glass-btn glass-btn-danger text-xs"
                   >
                     Kaldır
                   </button>
@@ -135,27 +139,27 @@ export function MarketDashboard({ data }: DashProps) {
       {tab === "teklifler" && (
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="space-y-3">
-            <h2 className="font-display text-lg font-semibold">Gelen Teklifler ({data.incomingOffers.length})</h2>
-            {!data.incomingOffers.length && <p className="glass p-5 text-xs text-muted">Henüz gelen teklif yok.</p>}
+            <h2 className="font-display text-lg">Gelen Teklifler ({data.incomingOffers.length})</h2>
+            {!data.incomingOffers.length && <p className="mag-panel p-5 text-xs text-muted">Henüz gelen teklif yok.</p>}
             {data.incomingOffers.map((o) => (
-              <div key={o.id} className="glass space-y-2 p-4 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold">{o.buyerName}</span>
-                  <span className="rounded-full bg-bg px-2.5 py-0.5 font-semibold">{o.status}</span>
+              <div key={o.id} className="mag-panel space-y-2 p-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold">{o.buyerName}</span>
+                  <span className="mag-badge mag-badge-muted">{o.status}</span>
                 </div>
-                <Link href={`/ikinci-el/${o.listingSlug}`} className="block font-semibold text-sm hover:text-accent2">{o.listingTitle}</Link>
+                <Link href={`/ikinci-el/${o.listingSlug}`} className="block text-sm font-extrabold hover:underline">{o.listingTitle}</Link>
                 <p>
-                  Teklif: <b className="font-mono text-base text-price">{formatPrice(o.offerPrice)}</b>{" "}
+                  Teklif: <span className="mag-price text-lg text-price">{formatPrice(o.offerPrice)}</span>{" "}
                   <span className="text-muted">(liste: {formatPrice(o.listingPrice)})</span>
                 </p>
-                {o.message && <p className="rounded-xl bg-bg/60 p-2 text-muted">&ldquo;{o.message}&rdquo;</p>}
+                {o.message && <p className="border-l-4 border-[var(--mag-border)] bg-bg p-2.5 text-muted">&ldquo;{o.message}&rdquo;</p>}
                 {o.status === "pending" && (
-                  <div className="flex gap-2 pt-1">
+                  <div className="flex flex-wrap gap-2 pt-1">
                     <button
                       type="button"
                       disabled={!!busy}
                       onClick={() => callApi("/api/pazar/teklif", { action: "accepted", offerId: o.id }, "Teklif kabul edildi!")}
-                      className="btn-primary px-4 py-1 text-xs"
+                      className="btn-primary text-xs"
                     >
                       Kabul et
                     </button>
@@ -163,7 +167,7 @@ export function MarketDashboard({ data }: DashProps) {
                       type="button"
                       disabled={!!busy}
                       onClick={() => callApi("/api/pazar/teklif", { action: "rejected", offerId: o.id }, "Teklif reddedildi.")}
-                      className="glass-pill cursor-pointer px-4 py-1 text-xs font-semibold"
+                      className="glass-btn text-xs"
                     >
                       Reddet
                     </button>
@@ -174,19 +178,19 @@ export function MarketDashboard({ data }: DashProps) {
           </section>
 
           <section className="space-y-3">
-            <h2 className="font-display text-lg font-semibold">Verdiğim Teklifler ({data.myOffers.length})</h2>
-            {!data.myOffers.length && <p className="glass p-5 text-xs text-muted">Henüz teklif göndermedin.</p>}
+            <h2 className="font-display text-lg">Verdiğim Teklifler ({data.myOffers.length})</h2>
+            {!data.myOffers.length && <p className="mag-panel p-5 text-xs text-muted">Henüz teklif göndermedin.</p>}
             {data.myOffers.map((o) => (
-              <div key={o.id} className="glass space-y-2 p-4 text-xs">
-                <div className="flex items-center justify-between">
-                  <Link href={`/ikinci-el/${o.listingSlug}`} className="font-semibold text-sm hover:text-accent2">{o.listingTitle}</Link>
-                  <span className="rounded-full bg-bg px-2.5 py-0.5 font-semibold">{o.status}</span>
+              <div key={o.id} className="mag-panel space-y-2 p-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <Link href={`/ikinci-el/${o.listingSlug}`} className="text-sm font-extrabold hover:underline">{o.listingTitle}</Link>
+                  <span className="mag-badge mag-badge-muted">{o.status}</span>
                 </div>
                 <p>
-                  Teklifin: <b className="font-mono text-base text-price">{formatPrice(o.offerPrice)}</b>
+                  Teklifin: <span className="mag-price text-lg text-price">{formatPrice(o.offerPrice)}</span>
                 </p>
                 {o.status === "accepted" && (
-                  <Link href={`/ikinci-el/${o.listingSlug}`} className="btn-primary inline-flex px-4 py-1.5 text-xs">
+                  <Link href={`/ikinci-el/${o.listingSlug}`} className="btn-primary inline-flex text-xs">
                     Kabul edilen fiyattan satın al →
                   </Link>
                 )}
@@ -195,7 +199,7 @@ export function MarketDashboard({ data }: DashProps) {
                     type="button"
                     disabled={!!busy}
                     onClick={() => callApi("/api/pazar/teklif", { action: "cancelled", offerId: o.id }, "Teklif iptal edildi.")}
-                    className="glass-pill cursor-pointer px-3 py-1 text-xs"
+                    className="glass-btn text-xs"
                   >
                     Geri çek
                   </button>
@@ -208,30 +212,30 @@ export function MarketDashboard({ data }: DashProps) {
 
       {tab === "satislar" && (
         <div className="space-y-3">
-          {!data.sales.length && <p className="glass p-6 text-center text-xs text-muted">Henüz satış siparişin yok.</p>}
+          {!data.sales.length && <p className="mag-panel p-6 text-center text-xs text-muted">Henüz satış siparişin yok.</p>}
           {data.sales.map((o) => {
             const tr = trackingByOrder[o.id] ?? { carrier: "Yurtiçi Kargo", code: "" };
             return (
-              <div key={o.id} className="glass space-y-2.5 p-4 text-xs">
+              <div key={o.id} className="mag-panel space-y-2.5 p-4 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono font-bold">{o.orderCode} · Alıcı: {o.buyerName}</span>
-                  <span className="glass-pill px-3 py-0.5 font-semibold">{ORDER_STATUS_LABELS[o.status] ?? o.status}</span>
+                  <span className="mag-badge mag-badge-info">{ORDER_STATUS_LABELS[o.status] ?? o.status}</span>
                 </div>
-                <Link href={`/ikinci-el/${o.listingSlug}`} className="block text-sm font-semibold hover:text-accent2">{o.listingTitle}</Link>
+                <Link href={`/ikinci-el/${o.listingSlug}`} className="block text-sm font-extrabold hover:underline">{o.listingTitle}</Link>
                 <p>
-                  Net kazancın: <b className="font-mono text-base text-drop">{formatPrice(Math.max(0, o.itemPrice - o.sellerCommission))}</b>{" "}
+                  Net kazancın: <span className="mag-price text-lg text-drop">{formatPrice(Math.max(0, o.itemPrice - o.sellerCommission))}</span>{" "}
                   <span className="text-muted">({o.sellerCommission > 0 ? `komisyon -${formatPrice(o.sellerCommission)}` : "%0 komisyon"})</span> · Teslimat: <b>{o.deliveryMethod === "elden" ? "Elden" : "Kargo"}</b>
                 </p>
-                {o.shippingAddress && <p className="rounded-xl bg-bg/60 p-2.5 text-muted"><b>Adres:</b> {o.shippingAddress}</p>}
+                {o.shippingAddress && <p className="border-2 border-line bg-bg p-2.5 text-muted"><b>Adres:</b> {o.shippingAddress}</p>}
                 {o.buyerNote && <p className="text-muted">Alıcı notu: {o.buyerNote}</p>}
-                {o.trackingCode && <p className="font-mono text-accent2">Kargo: {o.shippingCarrier} — {o.trackingCode}</p>}
+                {o.trackingCode && <p className="font-mono font-bold text-accent2">Kargo: {o.shippingCarrier} — {o.trackingCode}</p>}
 
                 {o.status === "awaiting_shipment" && o.deliveryMethod === "kargo" && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <div className="grid gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center">
                     <select
                       value={tr.carrier}
                       onChange={(e) => setTrackingByOrder((p) => ({ ...p, [o.id]: { ...tr, carrier: e.target.value } }))}
-                      className="line-input text-xs"
+                      className="mag-select w-full sm:w-auto"
                     >
                       <option>Yurtiçi Kargo</option>
                       <option>Aras Kargo</option>
@@ -244,13 +248,13 @@ export function MarketDashboard({ data }: DashProps) {
                       value={tr.code}
                       onChange={(e) => setTrackingByOrder((p) => ({ ...p, [o.id]: { ...tr, code: e.target.value } }))}
                       placeholder="Kargo takip numarası"
-                      className="line-input flex-1 font-mono text-xs"
+                      className="mag-input w-full font-mono sm:flex-1"
                     />
                     <button
                       type="button"
                       disabled={!!busy}
                       onClick={() => callApi("/api/pazar/siparis", { action: "ship", orderId: o.id, carrier: tr.carrier, tracking: tr.code }, "Kargo bilgisi kaydedildi.")}
-                      className="btn-primary px-4 py-1.5 text-xs"
+                      className="btn-primary text-xs"
                     >
                       Kargoya verdim
                     </button>
@@ -264,21 +268,21 @@ export function MarketDashboard({ data }: DashProps) {
 
       {tab === "alislar" && (
         <div className="space-y-3">
-          {!data.purchases.length && <p className="glass p-6 text-center text-xs text-muted">Henüz ikinci el siparişin yok.</p>}
+          {!data.purchases.length && <p className="mag-panel p-6 text-center text-xs text-muted">Henüz ikinci el siparişin yok.</p>}
           {data.purchases.map((o) => {
             const rv = reviewByOrder[o.id] ?? { rating: 5, comment: "" };
             return (
-              <div key={o.id} className="glass space-y-2.5 p-4 text-xs">
+              <div key={o.id} className="mag-panel space-y-2.5 p-4 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono font-bold">{o.orderCode} · Satıcı: {o.sellerName}</span>
-                  <span className="glass-pill px-3 py-0.5 font-semibold">{ORDER_STATUS_LABELS[o.status] ?? o.status}</span>
+                  <span className="mag-badge mag-badge-info">{ORDER_STATUS_LABELS[o.status] ?? o.status}</span>
                 </div>
-                <Link href={`/ikinci-el/${o.listingSlug}`} className="block text-sm font-semibold hover:text-accent2">{o.listingTitle}</Link>
+                <Link href={`/ikinci-el/${o.listingSlug}`} className="block text-sm font-extrabold hover:underline">{o.listingTitle}</Link>
                 <p>
-                  Toplam: <b className="font-mono text-base text-price">{formatPrice(o.totalPaid)}</b>{" "}
+                  Toplam: <span className="mag-price text-lg text-price">{formatPrice(o.totalPaid)}</span>{" "}
                   <span className="text-muted">(Ürün {formatPrice(o.itemPrice)} + Güvence {formatPrice(o.buyerProtectionFee)}{o.shippingFee > 0 ? ` + Kargo ${formatPrice(o.shippingFee)}` : ""})</span>
                 </p>
-                {o.trackingCode && <p className="font-mono text-accent2">Takip: {o.shippingCarrier} — {o.trackingCode}</p>}
+                {o.trackingCode && <p className="font-mono font-bold text-accent2">Takip: {o.shippingCarrier} — {o.trackingCode}</p>}
 
                 {(o.status === "awaiting_shipment" || o.status === "shipped") && (
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -286,7 +290,7 @@ export function MarketDashboard({ data }: DashProps) {
                       type="button"
                       disabled={!!busy}
                       onClick={() => callApi("/api/pazar/siparis", { action: "complete", orderId: o.id }, "Teslimat onaylandı, işlem tamamlandı!")}
-                      className="btn-primary px-4 py-1.5 text-xs"
+                      className="btn-primary text-xs"
                     >
                       Sorunsuz teslim aldım ✓
                     </button>
@@ -294,7 +298,7 @@ export function MarketDashboard({ data }: DashProps) {
                       type="button"
                       disabled={!!busy}
                       onClick={() => callApi("/api/pazar/siparis", { action: "dispute", orderId: o.id }, "İade/sorun kaydı açıldı. Satıcı hatasında güvence bedelin de %100 iade edilir.")}
-                      className="glass-pill cursor-pointer px-4 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300"
+                      className="glass-btn glass-btn-danger text-xs"
                     >
                       Sorun bildir / İade talep et
                     </button>
@@ -303,7 +307,7 @@ export function MarketDashboard({ data }: DashProps) {
                         type="button"
                         disabled={!!busy}
                         onClick={() => callApi("/api/pazar/siparis", { action: "cancel", orderId: o.id }, "Sipariş iptal edildi.")}
-                        className="glass-pill cursor-pointer px-3 py-1.5 text-xs"
+                        className="glass-btn text-xs"
                       >
                         İptal et
                       </button>
@@ -312,15 +316,15 @@ export function MarketDashboard({ data }: DashProps) {
                 )}
 
                 {o.status === "completed" && !o.hasReview && (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
-                    <span className="font-semibold">Satıcıyı puanla:</span>
-                    <div className="flex gap-0.5">
+                  <div className="flex flex-wrap items-center gap-2 border-t-2 border-line pt-3">
+                    <span className="font-extrabold">Satıcıyı puanla:</span>
+                    <div className="flex gap-1">
                       {[1, 2, 3, 4, 5].map((st) => (
                         <button
                           key={st}
                           type="button"
                           onClick={() => setReviewByOrder((p) => ({ ...p, [o.id]: { ...rv, rating: st } }))}
-                          className={`cursor-pointer text-base ${rv.rating >= st ? "text-amber-500" : "text-muted/35"}`}
+                          className={`min-h-9 min-w-8 cursor-pointer text-lg ${rv.rating >= st ? "text-[var(--mag-cover-bg)] dark:text-[var(--mag-yellow)]" : "text-muted/35"}`}
                         >
                           ★
                         </button>
@@ -331,13 +335,13 @@ export function MarketDashboard({ data }: DashProps) {
                       value={rv.comment}
                       onChange={(e) => setReviewByOrder((p) => ({ ...p, [o.id]: { ...rv, comment: e.target.value } }))}
                       placeholder="Paketleme ve kondisyon nasıldı?"
-                      className="line-input flex-1 text-xs"
+                      className="mag-input w-full sm:flex-1"
                     />
                     <button
                       type="button"
                       disabled={!!busy}
                       onClick={() => callApi("/api/pazar/siparis", { action: "review", orderId: o.id, rating: rv.rating, comment: rv.comment }, "Değerlendirmen kaydedildi!")}
-                      className="btn-primary px-4 py-1 text-xs"
+                      className="btn-primary text-xs"
                     >
                       Gönder
                     </button>

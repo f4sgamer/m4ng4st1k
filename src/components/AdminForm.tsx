@@ -10,8 +10,21 @@ export function AdminForm({ action, submit, values, plain, children, className }
     <form action={run} className={className ?? "inline-flex flex-wrap items-end gap-3"}>
       {Object.entries(values ?? {}).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
-      <button disabled={pending} className={`cursor-pointer text-sm disabled:opacity-50 ${plain ? "underline underline-offset-4 hover:text-accent" : "bg-accent px-4 py-2 font-semibold text-on-accent"}`}>{pending ? "…" : submit}</button>
-      {(st.error ?? st.ok) && <span role="status" className={`text-sm ${st.error ? "text-[#e0594d]" : "text-drop"}`}>{st.error ?? st.ok}</span>}
+      <button
+        disabled={pending}
+        className={`cursor-pointer disabled:opacity-50 ${
+          plain
+            ? "book-a min-h-9 px-1 text-sm"
+            : "btn-primary text-sm"
+        }`}
+      >
+        {pending ? "…" : submit}
+      </button>
+      {(st.error ?? st.ok) && (
+        <span role="status" className={`text-sm font-bold ${st.error ? "text-price" : "text-drop"}`}>
+          {st.error ?? st.ok}
+        </span>
+      )}
     </form>
   );
 }

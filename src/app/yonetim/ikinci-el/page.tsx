@@ -30,80 +30,102 @@ export default async function AdminMarketPage() {
 
   return (
     <div className="space-y-8">
-      <section className="glass p-5">
-        <h2 className="font-display text-lg font-semibold">Mangastik İkinci El Pazaryeri Moderasyonu</h2>
-        <p className="mt-1 text-sm text-muted">
-          Yayındaki ilan: <b className="text-ink">{listings.filter((l) => l.status === "active").length}</b> ·
-          Toplam sipariş: <b className="text-ink">{orders.length}</b> ·
-          İncelemedeki itiraz: <b className="text-price">{orders.filter((o) => o.status === "disputed").length}</b>
-        </p>
+      <section className="mag-panel p-5">
+        <h2 className="mag-section-h2">Mangastik İkinci El Pazaryeri Moderasyonu</h2>
+        <dl className="mt-4 grid grid-cols-3 gap-3 border-t-2 border-line pt-4">
+          <div>
+            <dt className="text-xs font-bold text-muted">Yayındaki ilan</dt>
+            <dd className="mt-0.5 font-display text-2xl text-ink">{listings.filter((l) => l.status === "active").length}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-bold text-muted">Toplam sipariş</dt>
+            <dd className="mt-0.5 font-display text-2xl text-ink">{orders.length}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-bold text-muted">İncelemedeki itiraz</dt>
+            <dd className="mt-0.5 font-display text-2xl text-price">{orders.filter((o) => o.status === "disputed").length}</dd>
+          </div>
+        </dl>
       </section>
 
-      <section className="overflow-x-auto">
-        <h2 className="mb-3 font-display text-lg font-semibold">Siparişler ve İade Talepleri</h2>
-        <table className="adm">
-          <thead>
-            <tr>
-              <th>Kod</th>
-              <th>İlan</th>
-              <th>Alıcı / Satıcı</th>
-              <th>Tutar + Güvence</th>
-              <th>Durum</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((o) => (
-              <tr key={o.id}>
-                <td className="font-mono font-semibold">{o.orderCode}</td>
-                <td>{o.title}</td>
-                <td className="text-xs">{o.buyer} ← {o.seller}</td>
-                <td className="font-mono text-xs">{formatPrice(o.itemPrice)} + {formatPrice(o.buyerProtectionFee)}</td>
-                <td className="text-xs">{ORDER_STATUS_LABELS[o.status] ?? o.status}</td>
-                <td>
-                  {o.status === "disputed" && (
-                    <AdminForm action={refundDisputedOrder} submit="%100 İade Onayla" plain values={{ id: o.id }} />
-                  )}
-                </td>
+      <section className="space-y-3">
+        <h2 className="mag-section-h2">Siparişler ve İade Talepleri</h2>
+        <div className="mag-panel overflow-x-auto p-4">
+          <table className="adm">
+            <thead>
+              <tr>
+                <th>Kod</th>
+                <th>İlan</th>
+                <th>Alıcı / Satıcı</th>
+                <th>Tutar + Güvence</th>
+                <th>Durum</th>
+                <th />
               </tr>
-            ))}
-            {!orders.length && (
-              <tr><td colSpan={6} className="py-5 text-center text-muted">Henüz sipariş yok.</td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {orders.map((o) => (
+                <tr key={o.id}>
+                  <td className="font-mono font-bold">{o.orderCode}</td>
+                  <td className="font-semibold">{o.title}</td>
+                  <td className="text-xs text-muted">{o.buyer} ← {o.seller}</td>
+                  <td className="whitespace-nowrap">
+                    <span className="mag-price text-sm text-ink">{formatPrice(o.itemPrice)}</span>{" "}
+                    <span className="text-xs font-bold text-muted">+ {formatPrice(o.buyerProtectionFee)}</span>
+                  </td>
+                  <td>
+                    <span className={`mag-badge ${o.status === "disputed" ? "mag-badge-new" : o.status === "completed" ? "mag-badge-ok" : "mag-badge-yl"}`}>
+                      {ORDER_STATUS_LABELS[o.status] ?? o.status}
+                    </span>
+                  </td>
+                  <td>
+                    {o.status === "disputed" && (
+                      <AdminForm action={refundDisputedOrder} submit="%100 İade Onayla" plain values={{ id: o.id }} />
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {!orders.length && (
+                <tr><td colSpan={6} className="py-5 text-center text-muted">Henüz sipariş yok.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
 
-      <section className="overflow-x-auto">
-        <h2 className="mb-3 font-display text-lg font-semibold">Üye İlanları</h2>
-        <table className="adm">
-          <thead>
-            <tr>
-              <th>İlan</th>
-              <th>Satıcı</th>
-              <th>Durum</th>
-              <th>Fiyat</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {listings.map((l) => (
-              <tr key={l.id}>
-                <td>
-                  <Link href={`/ikinci-el/${l.slug}`} className="font-medium underline">{l.title}</Link>
-                  <span className="ml-2 text-xs text-muted">{CONDITIONS[l.condition as MarketCondition]?.short} · {l.city}</span>
-                </td>
-                <td className="text-xs">{l.seller}</td>
-                <td className="text-xs">{l.status}</td>
-                <td className="font-mono">{formatPrice(l.price)}</td>
-                <td><AdminForm action={removeMarketListing} submit="Kaldır" plain values={{ id: l.id }} /></td>
+      <section className="space-y-3">
+        <h2 className="mag-section-h2">Üye İlanları</h2>
+        <div className="mag-panel overflow-x-auto p-4">
+          <table className="adm">
+            <thead>
+              <tr>
+                <th>İlan</th>
+                <th>Satıcı</th>
+                <th>Durum</th>
+                <th>Fiyat</th>
+                <th />
               </tr>
-            ))}
-            {!listings.length && (
-              <tr><td colSpan={5} className="py-5 text-center text-muted">Henüz üye ilanı yok.</td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {listings.map((l) => (
+                <tr key={l.id}>
+                  <td>
+                    <Link href={`/ikinci-el/${l.slug}`} className="font-bold underline underline-offset-2 hover:text-accent2">{l.title}</Link>
+                    <span className="ml-2 text-xs text-muted">{CONDITIONS[l.condition as MarketCondition]?.short} · {l.city}</span>
+                  </td>
+                  <td className="text-xs text-muted">{l.seller}</td>
+                  <td>
+                    <span className={`mag-badge ${l.status === "active" ? "mag-badge-ok" : "mag-badge-muted"}`}>{l.status}</span>
+                  </td>
+                  <td className="mag-price text-sm text-price">{formatPrice(l.price)}</td>
+                  <td><AdminForm action={removeMarketListing} submit="Kaldır" plain values={{ id: l.id }} /></td>
+                </tr>
+              ))}
+              {!listings.length && (
+                <tr><td colSpan={5} className="py-5 text-center text-muted">Henüz üye ilanı yok.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   );

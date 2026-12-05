@@ -5,6 +5,7 @@ import { getNewsBySlug, relatedMangaForNews } from "@/db/queries";
 import { AdBanner } from "@/components/AdBanner";
 import { Cover } from "@/components/Cover";
 import { MangaCard } from "@/components/MangaCard";
+import { PageBand, PageHero } from "@/components/PageBand";
 import { getAdSettings } from "@/lib/ads";
 import { SITE_URL } from "@/lib/config";
 import { formatPrice } from "@/lib/text";
@@ -74,40 +75,41 @@ export default async function NewsDetailPage({ params }: Props) {
     .filter(Boolean);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      <nav aria-label="Konum" className="flex items-center gap-1.5 text-xs text-muted">
-        <Link href="/" className="hover:text-accent2">Ana sayfa</Link>
-        <span>/</span>
-        <Link href="/haberler" className="hover:text-accent2">Manga Haberleri</Link>
-      </nav>
+      <PageHero
+        tone="gn"
+        crumbs={[
+          { label: "Ana sayfa", href: "/" },
+          { label: "Manga Haberleri", href: "/haberler" },
+        ]}
+        eyebrow={
+          <>
+            <span className="mag-badge mag-badge-ink">{item.source}</span>
+            <time dateTime={item.publishedAt} className="text-xs font-bold opacity-85">{published}</time>
+          </>
+        }
+        title={item.title}
+      />
 
-      <article className="glass-strong overflow-hidden">
-        {item.imageUrl && (
-          <div className="aspect-[16/9] w-full overflow-hidden bg-bg">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={item.imageUrl}
-              alt={item.title}
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover"
-            />
-          </div>
-        )}
+      <PageBand tone="wh">
+        <article className="mx-auto max-w-3xl space-y-6">
+          {item.imageUrl && (
+            <div className="aspect-[16/9] w-full overflow-hidden border-[3px] border-[var(--mag-border)] bg-bg">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={item.imageUrl}
+                alt={item.title}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            </div>
+          )}
 
-        <div className="p-5 sm:p-8">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span className="glass-pill px-3 py-0.5 font-semibold text-accent2">{item.source}</span>
-            <time dateTime={item.publishedAt}>{published}</time>
-          </div>
-
-          <h1 className="mt-3 font-display text-2xl leading-tight font-bold sm:text-3xl">{item.title}</h1>
-
-          {/* Haberin en can alıcı öne çıkan bölümü */}
           {item.highlight && (
-            <blockquote className="mt-5 rounded-2xl border border-amber-600/25 border-l-4 border-l-accent2 bg-amber-500/8 p-4 text-sm leading-relaxed font-semibold text-ink sm:text-base">
-              <span className="mb-1 block text-[11px] font-bold tracking-wide text-accent2 uppercase">
+            <blockquote className="border-[2.5px] border-[var(--mag-border)] border-l-[6px] border-l-[var(--mag-cover-bg)] bg-[var(--mag-yl-bg)] p-4 text-sm leading-relaxed font-bold text-[var(--mag-yl-ink)] sm:p-5 sm:text-base">
+              <span className="mb-1 block text-[11px] font-extrabold tracking-wide uppercase opacity-80">
                 Öne çıkan detay
               </span>
               {item.highlight}
@@ -115,88 +117,90 @@ export default async function NewsDetailPage({ params }: Props) {
           )}
 
           {paragraphs.length > 0 && (
-            <div className="mt-5 space-y-3.5 text-sm leading-relaxed text-muted sm:text-base">
+            <div className="space-y-4 text-[15.5px] leading-[1.75] text-ink/90 sm:text-[17px]">
               {paragraphs.map((p, i) => (
                 <p key={i}>{p}</p>
               ))}
             </div>
           )}
 
-          <div className="mt-6 rounded-2xl border border-line bg-bg/55 p-4">
-            <p className="text-xs text-muted">
+          <div className="mag-panel p-4 sm:p-5">
+            <p className="text-xs font-medium text-muted sm:text-sm">
               Haberin tam metni, görselleri ve tüm detayları için kaynak sayfaya geçebilirsin:
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
+            <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
               <a
                 href={`/haber-git/${item.id}`}
                 target="_blank"
                 rel="sponsored nofollow noopener"
-                className="btn-primary px-6 py-2.5 text-sm"
+                className="btn-primary w-full text-sm sm:w-auto"
               >
                 Haberin devamını {item.source} üzerinde oku ↗
               </a>
-              <Link href="/haberler" className="glass-btn rounded-full px-4 py-2 text-xs">
+              <Link href="/haberler" className="glass-btn w-full text-xs sm:w-auto">
                 ‹ Tüm haberler
               </Link>
             </div>
           </div>
-        </div>
-      </article>
 
-      {ads.enabled && ads.adsenseClient && ads.slotNews && (
-        <AdBanner client={ads.adsenseClient} slot={ads.slotNews} />
-      )}
+          {ads.enabled && ads.adsenseClient && ads.slotNews && (
+            <AdBanner client={ads.adsenseClient} slot={ads.slotNews} />
+          )}
+        </article>
+      </PageBand>
 
-      {/* Haberle İlgili Mangalar & Güncel En Ucuz Ciltleri */}
+      {/* Haberle İlgili Mangalar — Sarı Kâğıt Bandı */}
       {related.series.length > 0 && (
-        <section className="glass space-y-5 p-5 sm:p-6" aria-labelledby="ilgili-mangalar">
+        <PageBand tone="yl" ariaLabelledBy="ilgili-mangalar" innerClassName="space-y-6">
           <div>
-            <p className="text-xs font-bold tracking-wide text-accent2 uppercase">Haberde geçen mangalar</p>
-            <h2 id="ilgili-mangalar" className="mt-0.5 font-display text-xl font-bold sm:text-2xl">
-              İlgili seriler ve Türkiye’deki en ucuz fiyatları
+            <p className="text-xs font-extrabold tracking-wide uppercase opacity-80">Haberde geçen mangalar</p>
+            <h2 id="ilgili-mangalar" className="mag-section-h2 mt-1">
+              İlgili seriler ve Türkiye&apos;deki en ucuz fiyatları
             </h2>
           </div>
 
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-4 sm:grid-cols-2">
             {related.series.map((rs) => (
               <li key={rs.id}>
                 <Link
                   href={`/seri/${rs.slug}`}
                   prefetch={false}
-                  className="glass-card group flex items-center gap-3.5 p-3"
+                  className="glass-card group flex items-center gap-3.5 p-3.5"
                 >
-                  <div className="w-14 shrink-0 overflow-hidden rounded-lg">
-                    <Cover title={rs.title} url={rs.coverUrl} small sizes="56px" />
+                  <div className="mag-cv w-14 shrink-0 !border-2">
+                    <Cover title={rs.title} url={rs.coverUrl} fillContainer small sizes="56px" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-base font-bold text-ink group-hover:text-accent2">
+                    <p className="line-clamp-2 font-display text-base leading-snug text-ink group-hover:underline">
                       {rs.title}
                     </p>
-                    <p className="truncate text-xs text-muted">
+                    <p className="mt-0.5 truncate text-xs font-medium text-muted">
                       {rs.publisher} · {rs.volumes} cilt
                     </p>
-                    <p className="mt-1 font-mono text-sm font-bold text-price">
-                      {rs.minPrice !== null ? `${formatPrice(rs.minPrice)}'den başlayan fiyatlar` : "Stok takibinde"}
+                    <p className="mag-price mt-1 text-base text-price">
+                      {rs.minPrice !== null ? `${formatPrice(rs.minPrice)}~` : "Stok takibinde"}
                     </p>
                   </div>
-                  <span className="glass-btn shrink-0 rounded-full px-3 py-1 text-xs">Seriye git ›</span>
+                  <span aria-hidden className="shrink-0 font-extrabold text-accent2">›</span>
                 </Link>
               </li>
             ))}
           </ul>
 
           {related.volumes.length > 0 && (
-            <div className="border-t border-line pt-4">
-              <p className="mb-3 text-xs font-semibold text-muted">Hemen karşılaştırabileceğin ilgili ciltler</p>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
+            <div className="border-t-2 border-current/25 pt-5">
+              <p className="mb-3.5 text-xs font-extrabold tracking-wide uppercase opacity-85">
+                Hemen karşılaştırabileceğin ilgili ciltler
+              </p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
                 {related.volumes.map((v) => (
                   <MangaCard key={v.id} v={v} />
                 ))}
               </div>
             </div>
           )}
-        </section>
+        </PageBand>
       )}
-    </div>
+    </>
   );
 }

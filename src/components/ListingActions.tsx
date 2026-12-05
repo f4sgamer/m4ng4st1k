@@ -46,7 +46,7 @@ export function ListingActions({
 
   if (status !== "active") {
     return (
-      <div className="rounded-2xl border border-line bg-bg/60 p-4 text-sm font-semibold text-muted">
+      <div className="border-2 border-[var(--mag-border)] bg-bg p-4 text-sm font-bold text-muted">
         {status === "sold" ? "Bu ilan satıldı." : "Bu ilan şu anda başka bir alıcı için rezerve durumda."}
       </div>
     );
@@ -54,9 +54,9 @@ export function ListingActions({
 
   if (isOwner) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-bg/60 p-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--mag-border)] bg-bg p-4 text-sm">
         <span className="text-muted">Bu senin ilanın. Teklifleri ve durumunu panelden yönetebilirsin.</span>
-        <Link href="/ikinci-el/panel" className="btn-primary px-4 py-1.5 text-xs">
+        <Link href="/ikinci-el/panel" className="btn-primary text-xs">
           İlanlarım &amp; Teklifler →
         </Link>
       </div>
@@ -66,7 +66,7 @@ export function ListingActions({
   if (!isLoggedIn) {
     return (
       <div className="space-y-3">
-        <Link href={`/giris?don=${encodeURIComponent(`/ikinci-el/${slug}`)}`} className="btn-primary w-full py-3 text-sm">
+        <Link href={`/giris?don=${encodeURIComponent(`/ikinci-el/${slug}`)}`} className="btn-primary w-full text-sm">
           Satın almak veya teklif vermek için giriş yap →
         </Link>
         <p className="text-center text-xs text-muted">
@@ -131,12 +131,11 @@ export function ListingActions({
   return (
     <div className="space-y-4">
       {acceptedOfferPrice && (
-        <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+        <div className="border-l-4 border-[var(--c-drop)] bg-[var(--mag-gn-bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--mag-gn-ink)]">
           Kabul edilen teklifin aktif: <b>{formatPrice(acceptedOfferPrice)}</b> (liste fiyatı {formatPrice(price)} yerine)!
         </div>
       )}
 
-      {/* Teslimat Seçimi & Şeffaf Ücret Özeti */}
       {deliveryMode === "ikisi" && (
         <div className="flex gap-2">
           <button
@@ -151,94 +150,94 @@ export function ListingActions({
             onClick={() => setMethod("elden")}
             className={`tab flex-1 text-xs ${method === "elden" ? "tab-on" : ""}`}
           >
-            Elden Teslim (%0 ücret)
+            Elden Teslim (%0)
           </button>
         </div>
       )}
 
-      <dl className="space-y-1.5 rounded-2xl border border-line bg-bg/55 p-3.5 text-xs">
+      <dl className="space-y-1.5 border-2 border-[var(--mag-border)] bg-bg p-3.5 text-xs">
         <div className="flex justify-between">
           <dt className="text-muted">Ürün bedeli</dt>
-          <dd className="font-mono font-semibold">{formatPrice(fees.itemPrice)}</dd>
+          <dd className="font-bold">{formatPrice(fees.itemPrice)}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-muted">Alıcı güvencesi {method === "elden" ? "(elden %0)" : "(%4,9 + 4,90 TL · tavan 79 TL)"}</dt>
-          <dd className="font-mono">{formatPrice(fees.buyerProtectionFee)}</dd>
+          <dt className="text-muted">Alıcı güvencesi {method === "elden" ? "(elden %0)" : "(%4,9 + 4,90 · tavan 79 TL)"}</dt>
+          <dd className="font-bold">{formatPrice(fees.buyerProtectionFee)}</dd>
         </div>
         {method === "kargo" && (
           <div className="flex justify-between">
             <dt className="text-muted">{fees.shippingLabel}</dt>
-            <dd className="font-mono">
+            <dd className="font-bold">
               {shippingPayer === "satici" ? <span className="text-drop">Ücretsiz (satıcı öder)</span> : formatPrice(fees.shippingFee)}
             </dd>
           </div>
         )}
-        <div className="flex justify-between border-t border-line pt-2 text-sm font-bold">
+        <div className="flex items-baseline justify-between border-t-2 border-[var(--mag-border)] pt-2 text-sm font-extrabold">
           <dt>Toplam</dt>
-          <dd className="font-mono text-price">{formatPrice(fees.buyerTotal)}</dd>
+          <dd className="mag-price text-lg text-price">{formatPrice(fees.buyerTotal)}</dd>
         </div>
       </dl>
 
       <div className="grid gap-2.5 sm:grid-cols-2">
-        <button type="button" onClick={() => setMode(mode === "buy" ? "none" : "buy")} className="btn-primary py-3 text-sm">
+        <button type="button" onClick={() => setMode(mode === "buy" ? "none" : "buy")} className="btn-primary text-sm">
           {method === "elden" ? "Elden teslim talep et" : "Güvenle sipariş ver"}
         </button>
-        <button type="button" onClick={() => setMode(mode === "offer" ? "none" : "offer")} className="glass-pill cursor-pointer py-3 text-sm font-semibold">
+        <button type="button" onClick={() => setMode(mode === "offer" ? "none" : "offer")} className="glass-btn text-sm">
           Teklif ver (Pazarlık)
         </button>
       </div>
 
       {feedback?.ok && (
-        <p className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+        <p className="border-l-4 border-[var(--c-drop)] bg-[var(--mag-gn-bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--mag-gn-ink)]">
           {feedback.ok}
         </p>
       )}
       {feedback?.err && (
-        <p className="rounded-2xl border border-red-500/35 bg-red-500/10 px-4 py-2.5 text-xs font-semibold text-red-700 dark:text-red-300">
+        <p className="border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--mag-pk-ink)]">
           {feedback.err}
         </p>
       )}
 
       {mode === "buy" && (
-        <form onSubmit={placeOrder} className="space-y-3 rounded-2xl border border-line bg-bg/75 p-4">
-          <p className="text-xs font-semibold text-ink">
+        <form onSubmit={placeOrder} className="space-y-3 border-2 border-[var(--mag-border)] bg-bg p-4">
+          <p className="text-xs font-extrabold text-ink">
             {method === "elden"
               ? "Elden teslim rezervasyonu — komisyon ve kargo 0 TL"
               : "Mangastik Güvenceli Sipariş — Satıcı hatasında güvence ücreti de %100 iade"}
           </p>
           {method === "kargo" && (
             <label className="block">
-              <span className="block text-xs text-muted">Teslimat adresi</span>
+              <span className="mb-1 block text-xs font-bold text-muted">Teslimat adresi</span>
               <textarea
                 required
                 rows={2}
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Ad Soyad, açık adres, ilçe/il ve telefon…"
-                className="mt-1 w-full rounded-xl border border-line bg-bg p-2.5 text-xs"
+                className="mag-input w-full"
               />
             </label>
           )}
           <label className="block">
-            <span className="block text-xs text-muted">Satıcıya not (isteğe bağlı)</span>
+            <span className="mb-1 block text-xs font-bold text-muted">Satıcıya not (isteğe bağlı)</span>
             <input
               type="text"
               maxLength={300}
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder={method === "elden" ? "Buluşma zamanı / ilçe tercihi…" : "Kargo veya paketleme notu…"}
-              className="line-input mt-1 w-full text-xs"
+              className="mag-input w-full"
             />
           </label>
-          <button type="submit" disabled={busy} className="btn-primary w-full py-2.5 text-xs disabled:opacity-50">
+          <button type="submit" disabled={busy} className="btn-primary w-full text-xs disabled:opacity-50">
             {busy ? "İşleniyor…" : `Siparişi Onayla (${formatPrice(fees.buyerTotal)})`}
           </button>
         </form>
       )}
 
       {mode === "offer" && (
-        <form onSubmit={sendOffer} className="space-y-3 rounded-2xl border border-line bg-bg/75 p-4">
-          <p className="text-xs font-semibold text-ink">Sistem içi teklif gönder (özel ilan açmaya gerek yok!)</p>
+        <form onSubmit={sendOffer} className="space-y-3 border-2 border-[var(--mag-border)] bg-bg p-4">
+          <p className="text-xs font-extrabold text-ink">Sistem içi teklif gönder (özel ilan açmaya gerek yok!)</p>
           <div className="flex flex-wrap gap-1.5">
             {[0.9, 0.85, 0.8].map((r) => {
               const tl = Math.max(20, Math.round((price * r) / 100));
@@ -247,7 +246,7 @@ export function ListingActions({
                   key={r}
                   type="button"
                   onClick={() => setOfferTl(String(tl))}
-                  className="glass-pill cursor-pointer px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                  className="glass-btn min-h-9 px-2.5 text-xs"
                 >
                   -%{Math.round((1 - r) * 100)} ({tl} TL)
                 </button>
@@ -263,7 +262,7 @@ export function ListingActions({
               value={offerTl}
               onChange={(e) => setOfferTl(e.target.value)}
               placeholder="Teklifin (TL)"
-              className="line-input font-mono text-sm"
+              className="mag-input w-full"
             />
             <input
               type="text"
@@ -271,10 +270,10 @@ export function ListingActions({
               value={offerMsg}
               onChange={(e) => setOfferMsg(e.target.value)}
               placeholder="Kısa mesaj (isteğe bağlı)"
-              className="line-input text-xs"
+              className="mag-input w-full"
             />
           </div>
-          <button type="submit" disabled={busy} className="btn-primary w-full py-2.5 text-xs disabled:opacity-50">
+          <button type="submit" disabled={busy} className="btn-primary w-full text-xs disabled:opacity-50">
             {busy ? "Gönderiliyor…" : "Teklifi Gönder"}
           </button>
         </form>

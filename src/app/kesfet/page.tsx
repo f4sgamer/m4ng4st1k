@@ -4,6 +4,7 @@ import { curatedShelves } from "@/db/queries";
 import { AdBanner } from "@/components/AdBanner";
 import { DiscoverExplorer } from "@/components/DiscoverExplorer";
 import { MangaCard } from "@/components/MangaCard";
+import { PageBand } from "@/components/PageBand";
 import { getAdSettings } from "@/lib/ads";
 
 export const dynamic = "force-dynamic";
@@ -18,31 +19,36 @@ export default async function DiscoverPage() {
   const [{ all, drops, lastSync }, ads] = await Promise.all([curatedShelves(), getAdSettings()]);
 
   return (
-    <div className="space-y-12">
+    <>
       <DiscoverExplorer catalog={all} lastSync={lastSync} />
 
+      {/* Ana sayfadaki pembe kâğıt indirim bölümüyle birebir uyumlu şerit */}
       {drops.length > 0 && (
-        <section>
-          <div className="mb-4 flex items-baseline justify-between gap-4">
-            <div>
-              <h2 className="page-title">Gerçek indirimdeki ciltler</h2>
-              <p className="mt-0.5 text-xs text-muted sm:text-sm">
-                Fiyat geçmişi takibimize göre son dönemde gerçekten fiyatı düşen manga ciltleri.
-              </p>
+        <section className="mag-sec mag-pk border-t-[3px] border-[var(--mag-border)]" aria-labelledby="kesfet-indirimler">
+          <div className="mag-in">
+            <div className="mag-hd">
+              <div>
+                <h2 id="kesfet-indirimler">Gerçek indirimdeki ciltler</h2>
+                <p className="mag-sm mt-1">
+                  Fiyat geçmişi takibimize göre son dönemde gerçekten fiyatı düşen manga ciltleri.
+                </p>
+              </div>
+              <Link href="/ara?dip=1">Tümünü gör</Link>
             </div>
-            <Link href="/ara?dip=1" className="shrink-0 text-xs font-semibold text-accent2 hover:underline sm:text-sm">
-              Tümünü gör →
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
-            {drops.map((v, i) => <MangaCard key={v.id} v={v} eager={i < 6} />)}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+              {drops.map((v, i) => (
+                <MangaCard key={v.id} v={v} eager={i < 6} />
+              ))}
+            </div>
           </div>
         </section>
       )}
 
       {ads.enabled && ads.adsenseClient && ads.slotCatalog && (
-        <AdBanner client={ads.adsenseClient} slot={ads.slotCatalog} />
+        <PageBand tone="wh" className="!py-6">
+          <AdBanner client={ads.adsenseClient} slot={ads.slotCatalog} />
+        </PageBand>
       )}
-    </div>
+    </>
   );
 }

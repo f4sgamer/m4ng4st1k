@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getSeries } from "@/db/queries";
+import { PageBand, PageHero } from "@/components/PageBand";
 import { SellWizard } from "@/components/SellWizard";
+import { getSeries } from "@/db/queries";
 import { requireUser } from "@/lib/auth";
 import { seriesVolumesForSell, userShelfForSell } from "@/lib/market";
 
@@ -40,24 +41,26 @@ export default async function SellPage({ searchParams }: Props) {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs text-muted">
-            <Link href="/ikinci-el" className="hover:text-accent2">‹ İkinci El Pazarına dön</Link>
-          </p>
-          <h1 className="page-title mt-1">30 Saniyede Manga Sat</h1>
-          <p className="mt-1 text-sm text-muted">
-            Güvenli kargoda satıcı komisyonu yalnızca <b>%5</b> (tavan 125 TL), elden teslimde <b>%0</b>. Katalogdan seç, ISBN gir veya
-            kitaplığından tek tıkla aktar.
-          </p>
-        </div>
-        <Link href="/ikinci-el/komisyonlar" className="glass-pill px-4 py-1.5 text-xs font-semibold">
-          Ücret hesaplayıcı →
-        </Link>
-      </div>
+    <>
+      <PageHero
+        tone="yl"
+        crumbs={[
+          { label: "Ana sayfa", href: "/" },
+          { label: "İkinci El Pazarı", href: "/ikinci-el" },
+          { label: "Manga Sat" },
+        ]}
+        title="30 Saniyede Manga Sat"
+        subtitle="Güvenli kargoda satıcı komisyonu yalnızca %5 (tavan 125 TL), elden teslimde %0. Katalogdan seç, ISBN gir veya kitaplığından tek tıkla aktar."
+        actions={
+          <Link href="/ikinci-el/komisyonlar" className="glass-btn text-xs">
+            Ücret hesaplayıcı →
+          </Link>
+        }
+      />
 
-      <SellWizard shelfPicks={shelfPicks} initialSeries={initialSeries} initialVolumes={initialVolumes} />
-    </div>
+      <PageBand tone="wh">
+        <SellWizard shelfPicks={shelfPicks} initialSeries={initialSeries} initialVolumes={initialVolumes} />
+      </PageBand>
+    </>
   );
 }

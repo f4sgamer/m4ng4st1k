@@ -20,19 +20,32 @@ export function OfflineFairSync({ items }: { items: FairEntry[] }) {
 
   if (!items.length) return null;
   return (
-    <div className="mt-4">
-      <button type="button" onClick={() => setOpen(!open)} className="cursor-pointer border border-line bg-card px-3 py-1.5 text-sm hover:border-accent">
-        {open ? "Fuar listesini gizle" : `Çevrimdışı fuar listesi (${items.length} eksik)`}
-      </button>
-      {savedAt && <span className="ml-3 text-xs text-muted">Cihaza kaydedildi ({savedAt})</span>}
+    <div className="mt-4 border-t-2 border-line pt-3.5">
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => setOpen(!open)} className="glass-btn text-xs">
+          {open ? "Fuar listesini gizle" : `Çevrimdışı fuar listesi (${items.length} eksik)`}
+        </button>
+        {savedAt && <span className="text-xs font-semibold text-muted">Cihaza kaydedildi ({savedAt})</span>}
+      </div>
       {open && (
-        <div className="mt-3 max-h-80 overflow-y-auto border border-line bg-card p-4 text-sm">
-          <p className="mb-2 text-xs text-muted">İnternetin çekmediği kitapçıda veya fuarda fiyat kıyaslamak için bu liste tarayıcında saklanır.</p>
+        <div className="mt-3 max-h-80 overflow-y-auto border-2 border-[var(--mag-border)] bg-bg p-4 text-sm">
+          <p className="mb-2.5 text-xs font-medium text-muted">
+            İnternetin çekmediği kitapçıda veya fuarda fiyat kıyaslamak için bu liste tarayıcında saklanır.
+          </p>
           <ul className="divide-y divide-line">
             {items.map((x) => (
-              <li key={x.slug} className="flex justify-between gap-4 py-1.5">
-                <span className="font-medium">{x.series} {x.label ?? x.number}. Cilt</span>
-                <span className="shrink-0 text-muted">{x.price !== null ? `${formatPrice(x.price)} (${x.store})` : "Stokta yok"}</span>
+              <li key={x.slug} className="flex items-baseline justify-between gap-4 py-2">
+                <span className="font-bold">{x.series} {x.label ?? x.number}. Cilt</span>
+                <span className="shrink-0 text-right text-xs">
+                  {x.price !== null ? (
+                    <>
+                      <span className="mag-price text-sm text-price">{formatPrice(x.price)}</span>
+                      {x.store && <span className="ml-1 text-muted">({x.store})</span>}
+                    </>
+                  ) : (
+                    <span className="text-muted">Stokta yok</span>
+                  )}
+                </span>
               </li>
             ))}
           </ul>

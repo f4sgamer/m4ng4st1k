@@ -467,24 +467,24 @@ export function PersonalNotebook({
       role="dialog"
       aria-modal="true"
       aria-label={`${book.title} özel not defteri`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-0 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="glass-strong flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden">
+      <div className="flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-[var(--c-card-solid)] text-ink sm:h-auto sm:max-h-[92dvh] sm:border-[3px] sm:border-[var(--mag-border)]">
         {/* Üst Başlık Çubuğu */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b-[2.5px] border-[var(--mag-border)] bg-[var(--mag-yl-bg)] px-3.5 py-3 text-[var(--mag-yl-ink)] sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="w-10 shrink-0 overflow-hidden rounded-lg shadow-sm">
-              <Cover title={book.name} url={book.coverUrl} sizes="48px" small />
+            <div className="mag-cv w-10 shrink-0 !border-2">
+              <Cover title={book.name} url={book.coverUrl} fillContainer sizes="48px" small />
             </div>
             <div className="min-w-0">
-              <h2 className="truncate font-display text-lg font-bold sm:text-xl">{book.title}</h2>
-              <p className="truncate text-xs text-muted">
+              <h2 className="truncate font-display text-lg sm:text-xl">{book.title}</h2>
+              <p className="truncate text-xs font-semibold opacity-85">
                 {book.author ? `${book.author} · ` : ""}{book.publisher} · {book.volumes} cilt rafında
                 {" · "}
-                <Link href={`/seri/${book.slug}`} className="book-a" onClick={onClose}>
+                <Link href={`/seri/${book.slug}`} className="font-extrabold underline decoration-2 underline-offset-2" onClick={onClose}>
                   Seri sayfası ↗
                 </Link>
               </p>
@@ -493,7 +493,7 @@ export function PersonalNotebook({
 
           <div className="flex flex-wrap items-center gap-2">
             {/* 1-5 Yıldız Puanı */}
-            <div className="glass-pill flex items-center gap-0.5 px-2.5 py-1" aria-label="Puan">
+            <div className="flex min-h-10 items-center gap-0.5 border-2 border-[var(--mag-border)] bg-[var(--c-card-solid)] px-2.5 py-1 text-ink" aria-label="Puan">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
@@ -503,8 +503,8 @@ export function PersonalNotebook({
                     setRating((cur) => (cur === star ? null : star));
                     setDirty(true);
                   }}
-                  className={`text-base leading-none transition ${
-                    (rating ?? 0) >= star ? "text-amber-500" : "text-muted/35"
+                  className={`px-0.5 text-lg leading-none transition ${
+                    (rating ?? 0) >= star ? "text-[var(--mag-cover-bg)] dark:text-[var(--mag-yellow)]" : "text-muted/35"
                   } ${readOnly ? "cursor-default" : "cursor-pointer hover:scale-110"}`}
                   aria-label={`${star} yıldız`}
                 >
@@ -518,7 +518,7 @@ export function PersonalNotebook({
                 type="button"
                 disabled={saving}
                 onClick={save}
-                className="btn-primary px-4 py-1.5 text-xs disabled:opacity-50"
+                className="btn-primary min-h-10 px-4 text-xs disabled:opacity-50"
               >
                 {saving ? "Kaydediliyor…" : dirty ? "Kaydet *" : "Kaydet"}
               </button>
@@ -527,7 +527,7 @@ export function PersonalNotebook({
             <button
               type="button"
               onClick={onClose}
-              className="glass-pill px-3 py-1.5 text-xs font-semibold"
+              className="glass-btn min-h-10 px-3 text-xs"
               aria-label="Not defterini kapat"
             >
               Kapat ✕
@@ -537,24 +537,24 @@ export function PersonalNotebook({
 
         {/* Düzenleme Araç Çubuğu */}
         {!readOnly && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-bg/40 px-4 py-2.5 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--mag-border)] bg-bg px-3.5 py-2.5 sm:px-5">
             <div className="relative flex flex-wrap items-center gap-2">
-              <button type="button" onClick={addText} className="glass-pill px-3.5 py-1.5 text-xs font-semibold">
-                + Yazı ekle
+              <button type="button" onClick={addText} className="glass-btn min-h-10 px-3 text-xs">
+                + Yazı
               </button>
               <button
                 type="button"
                 onClick={() => setStickerOpen((o) => !o)}
-                className="glass-pill px-3.5 py-1.5 text-xs font-semibold"
+                className="glass-btn min-h-10 px-3 text-xs"
               >
                 + Çıkartma
               </button>
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="glass-pill px-3.5 py-1.5 text-xs font-semibold"
+                className="glass-btn min-h-10 px-3 text-xs"
               >
-                + Görsel çıkartma
+                + Görsel
               </button>
               <input
                 ref={fileRef}
@@ -565,14 +565,14 @@ export function PersonalNotebook({
               />
 
               {stickerOpen && (
-                <div className="glass-strong absolute top-full left-0 z-30 mt-2 grid w-64 grid-cols-5 gap-2 p-3">
+                <div className="mag-panel-hard absolute top-full left-0 z-30 mt-2 grid w-64 grid-cols-5 gap-2 p-3">
                   {BUILTIN_STICKERS.map((st) => (
                     <button
                       key={st}
                       type="button"
                       onClick={() => addSticker(st)}
                       title={STICKER_LABELS[st]}
-                      className="flex aspect-square cursor-pointer items-center justify-center rounded-xl p-1.5 hover:bg-bg/80"
+                      className="flex aspect-square cursor-pointer items-center justify-center border border-transparent p-1.5 hover:border-[var(--mag-border)] hover:bg-bg"
                     >
                       <StickerSvg id={st} />
                     </button>
@@ -581,9 +581,9 @@ export function PersonalNotebook({
               )}
             </div>
 
-            {/* Kâğıt Tonu Seçici */}
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-muted">Kâğıt:</span>
+            {/* Kâğıt Tonu Seçici (renk noktaları) */}
+            <div className="flex items-center gap-2 text-xs">
+              <span className="font-bold text-muted">Kâğıt:</span>
               {(Object.keys(PAPER_TONES) as PaperTone[]).map((k) => (
                 <button
                   key={k}
@@ -593,8 +593,8 @@ export function PersonalNotebook({
                     setDirty(true);
                   }}
                   title={PAPER_TONES[k].label}
-                  className={`h-6 w-6 cursor-pointer rounded-full border-2 transition ${
-                    paperTone === k ? "scale-110 border-accent2" : "border-line"
+                  className={`h-7 w-7 cursor-pointer rounded-full border-2 transition ${
+                    paperTone === k ? "scale-110 border-[var(--mag-cover-bg)]" : "border-[var(--mag-border)]"
                   }`}
                   style={{ background: PAPER_TONES[k].bg }}
                   aria-label={PAPER_TONES[k].label}
@@ -606,15 +606,15 @@ export function PersonalNotebook({
 
         {/* Seçili Öğe Biçimlendirme Çubuğu */}
         {!readOnly && selected && (
-          <div className="flex flex-wrap items-center gap-2.5 border-b border-line bg-bg/65 px-4 py-2 text-xs sm:px-6">
+          <div className="no-scrollbar flex items-center gap-2.5 overflow-x-auto border-b-2 border-[var(--mag-border)] bg-card px-3.5 py-2 text-xs sm:flex-wrap sm:overflow-visible sm:px-5">
             {selected.type === "text" && (
               <>
-                <label className="flex items-center gap-1.5">
-                  <span className="text-muted">Font:</span>
+                <label className="flex shrink-0 items-center gap-1.5">
+                  <span className="font-bold text-muted">Font:</span>
                   <select
                     value={selected.font}
                     onChange={(e) => updateItem(selected.id, { font: e.target.value as NoteFont })}
-                    className="rounded-full border border-line bg-bg px-2.5 py-1 text-xs"
+                    className="mag-select !min-h-9 !py-0"
                   >
                     {(Object.keys(NOTE_FONTS) as NoteFont[]).map((f) => (
                       <option key={f} value={f}>
@@ -624,28 +624,28 @@ export function PersonalNotebook({
                   </select>
                 </label>
 
-                <label className="flex items-center gap-1">
-                  <span className="text-muted">Yazı:</span>
+                <label className="flex shrink-0 items-center gap-1.5">
+                  <span className="font-bold text-muted">Yazı:</span>
                   <input
                     type="range"
                     min={10}
                     max={64}
                     value={selected.fontSize}
                     onChange={(e) => updateItem(selected.id, { fontSize: Number(e.target.value) })}
-                    className="w-16 accent-amber-700"
+                    className="w-20 accent-[var(--mag-cover-bg)]"
                   />
-                  <span className="w-8 font-mono">{selected.fontSize}px</span>
+                  <span className="w-8 font-mono font-bold">{selected.fontSize}px</span>
                 </label>
 
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1.5">
                   {NOTE_COLORS.map((c) => (
                     <button
                       key={c.id}
                       type="button"
                       title={c.label}
                       onClick={() => updateItem(selected.id, { color: c.id })}
-                      className={`h-5 w-5 cursor-pointer rounded-full border ${
-                        selected.color === c.id ? "scale-115 border-2 border-accent2" : "border-line"
+                      className={`h-6 w-6 cursor-pointer rounded-full border-2 ${
+                        selected.color === c.id ? "scale-110 border-[var(--mag-cover-bg)]" : "border-[var(--mag-border)]"
                       }`}
                       style={{ background: c.id }}
                       aria-label={c.label}
@@ -656,12 +656,12 @@ export function PersonalNotebook({
             )}
 
             {/* Büyüt / Küçült Kontrolleri */}
-            <div className="flex items-center gap-1">
-              <span className="text-muted">Boyut:</span>
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="font-bold text-muted">Boyut:</span>
               <button
                 type="button"
                 onClick={() => scaleItem(selected.id, -5)}
-                className="glass-btn h-6 w-6 rounded-full p-0 text-xs"
+                className="glass-btn h-9 min-h-9 w-9 p-0 text-sm"
                 title="Küçült"
                 aria-label="Küçült"
               >
@@ -673,27 +673,27 @@ export function PersonalNotebook({
                 max={selected.type === "text" ? 96 : selected.type === "sticker" ? 55 : 80}
                 value={Math.round(selected.w)}
                 onChange={(e) => updateItem(selected.id, { w: Number(e.target.value) })}
-                className="w-16 accent-amber-700"
+                className="w-20 accent-[var(--mag-cover-bg)]"
               />
               <button
                 type="button"
                 onClick={() => scaleItem(selected.id, 5)}
-                className="glass-btn h-6 w-6 rounded-full p-0 text-xs"
+                className="glass-btn h-9 min-h-9 w-9 p-0 text-sm"
                 title="Büyüt"
                 aria-label="Büyüt"
               >
                 +
               </button>
-              <span className="w-8 font-mono">%{Math.round(selected.w)}</span>
+              <span className="w-8 font-mono font-bold">%{Math.round(selected.w)}</span>
             </div>
 
             {/* 360° Çevirme Kontrolleri */}
-            <div className="flex items-center gap-1">
-              <span className="text-muted">Döndür:</span>
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="font-bold text-muted">Döndür:</span>
               <button
                 type="button"
                 onClick={() => updateItem(selected.id, { rotation: (((selected.rotation ?? 0) - 45) % 360 + 360) % 360 })}
-                className="glass-btn rounded-full px-2 py-0.5 text-[11px]"
+                className="glass-btn min-h-9 px-2.5 text-[11px]"
                 title="45° sola döndür"
               >
                 ↺ -45°
@@ -704,13 +704,13 @@ export function PersonalNotebook({
                 max={360}
                 value={((Math.round(selected.rotation ?? 0) % 360) + 360) % 360}
                 onChange={(e) => updateItem(selected.id, { rotation: Number(e.target.value) })}
-                className="w-20 accent-amber-700"
+                className="w-20 accent-[var(--mag-cover-bg)]"
               />
-              <span className="w-9 font-mono">{((Math.round(selected.rotation ?? 0) % 360) + 360) % 360}°</span>
+              <span className="w-9 font-mono font-bold">{((Math.round(selected.rotation ?? 0) % 360) + 360) % 360}°</span>
               <button
                 type="button"
                 onClick={() => updateItem(selected.id, { rotation: ((selected.rotation ?? 0) + 45) % 360 })}
-                className="glass-btn rounded-full px-2 py-0.5 text-[11px]"
+                className="glass-btn min-h-9 px-2.5 text-[11px]"
                 title="45° sağa döndür"
               >
                 ↻ +45°
@@ -719,7 +719,7 @@ export function PersonalNotebook({
                 <button
                   type="button"
                   onClick={() => updateItem(selected.id, { rotation: 0 })}
-                  className="glass-btn rounded-full px-2 py-0.5 text-[11px]"
+                  className="glass-btn min-h-9 px-2.5 text-[11px]"
                   title="Açıyı sıfırla"
                 >
                   0°
@@ -728,11 +728,11 @@ export function PersonalNotebook({
             </div>
 
             {/* Katman, Çoğalt ve Sil */}
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => bringLayer(selected.id, "front")}
-                className="glass-btn rounded-full px-2.5 py-0.5 text-[11px]"
+                className="glass-btn min-h-9 px-2.5 text-[11px]"
                 title="En öne al"
               >
                 Öne Al
@@ -740,7 +740,7 @@ export function PersonalNotebook({
               <button
                 type="button"
                 onClick={() => bringLayer(selected.id, "back")}
-                className="glass-btn rounded-full px-2.5 py-0.5 text-[11px]"
+                className="glass-btn min-h-9 px-2.5 text-[11px]"
                 title="En arkaya gönder"
               >
                 Arkaya
@@ -748,7 +748,7 @@ export function PersonalNotebook({
               <button
                 type="button"
                 onClick={() => duplicateItem(selected.id)}
-                className="glass-btn rounded-full px-2.5 py-0.5 text-[11px]"
+                className="glass-btn min-h-9 px-2.5 text-[11px]"
                 title="Öğeyi çoğalt"
               >
                 Çoğalt
@@ -756,7 +756,7 @@ export function PersonalNotebook({
               <button
                 type="button"
                 onClick={() => removeItem(selected.id)}
-                className="glass-btn glass-btn-danger rounded-full px-3 py-0.5 text-[11px]"
+                className="glass-btn glass-btn-danger min-h-9 px-3 text-[11px]"
               >
                 Sil
               </button>
@@ -765,9 +765,9 @@ export function PersonalNotebook({
         )}
 
         {/* Not Defteri Sayfası (Serbest Tuval) */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {msg && (
-            <p className="mb-3 rounded-full border border-line bg-bg/70 px-4 py-1.5 text-center text-xs font-medium text-accent2">
+            <p className="mb-3 border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] px-4 py-2 text-center text-xs font-extrabold text-[var(--mag-yl-ink)]">
               {msg}
             </p>
           )}
@@ -778,28 +778,28 @@ export function PersonalNotebook({
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
             onClick={() => setSelectedId(null)}
-            className="relative mx-auto min-h-[26rem] w-full max-w-4xl overflow-hidden rounded-2xl border border-line shadow-inner sm:aspect-[16/10]"
+            className="relative mx-auto min-h-[22rem] w-full max-w-4xl touch-none overflow-hidden border-[3px] border-[var(--mag-border)] sm:aspect-[16/10] sm:min-h-[26rem]"
             style={{
               backgroundColor: tone.bg,
               color: tone.fg,
-              backgroundImage: `linear-gradient(90deg, transparent 3.2rem, rgba(185,28,28,0.16) 3.2rem, rgba(185,28,28,0.16) 3.3rem, transparent 3.3rem), repeating-linear-gradient(to bottom, transparent 0 1.95rem, ${tone.line} 1.95rem 2rem)`,
+              backgroundImage: `linear-gradient(90deg, transparent 3.2rem, rgba(225,0,45,0.22) 3.2rem, rgba(225,0,45,0.22) 3.32rem, transparent 3.32rem), repeating-linear-gradient(to bottom, transparent 0 1.95rem, ${tone.line} 1.95rem 2rem)`,
             }}
           >
             {loading && (
-              <div className="grid h-full min-h-[26rem] place-items-center text-sm opacity-60">
+              <div className="grid h-full min-h-[22rem] place-items-center text-sm font-bold opacity-60">
                 Not defteri açılıyor…
               </div>
             )}
 
             {!loading && items.length === 0 && (
-              <div className="pointer-events-none grid h-full min-h-[26rem] place-items-center p-8 text-center">
+              <div className="pointer-events-none grid h-full min-h-[22rem] place-items-center p-8 text-center">
                 <div className="max-w-sm">
-                  <p className="font-display text-xl font-semibold opacity-80">
+                  <p className="font-display text-xl opacity-85">
                     {readOnly ? "Bu seri için henüz not bırakılmamış" : "Bu kitabın özel not defteri boş"}
                   </p>
                   {!readOnly && (
-                    <p className="mt-2 text-xs leading-relaxed opacity-65">
-                      Yukarıdan <b>+ Yazı ekle</b>, <b>+ Çıkartma</b> veya <b>+ Görsel çıkartma</b> diyerek sayfanın dilediğin yerine notlarını yerleştir, büyütüp küçült ve 360° çevir.
+                    <p className="mt-2 text-xs leading-relaxed opacity-75">
+                      Yukarıdan <b>+ Yazı</b>, <b>+ Çıkartma</b> veya <b>+ Görsel</b> diyerek sayfanın dilediğin yerine notlarını yerleştir, büyütüp küçült ve 360° çevir.
                     </p>
                   )}
                 </div>
@@ -830,33 +830,32 @@ export function PersonalNotebook({
                     }}
                     className={`absolute select-none ${
                       isSel
-                        ? "z-20 rounded-xl ring-2 ring-amber-600/80 ring-offset-2 ring-offset-transparent"
+                        ? "z-20 ring-2 ring-[var(--mag-cover-bg)] ring-offset-2 ring-offset-transparent"
                         : "z-10"
                     }`}
                   >
                     {/* Üst 360° Serbest Döndürme Tutamacı */}
                     {isSel && (
-                      <div className="absolute -top-9 left-1/2 flex -translate-x-1/2 flex-col items-center">
+                      <div className="absolute -top-11 left-1/2 flex -translate-x-1/2 flex-col items-center">
                         <button
                           type="button"
                           aria-label="360 derece döndür"
                           title="Tut ve 360° çevir"
                           onPointerDown={(e) => startDrag(e, it, "rotate")}
-                          className="flex h-6 w-6 cursor-grab items-center justify-center rounded-full border-2 border-white bg-stone-900 text-[11px] font-bold text-amber-300 shadow active:cursor-grabbing"
+                          className="flex h-9 w-9 cursor-grab items-center justify-center border-2 border-[var(--mag-border)] bg-[var(--mag-yellow)] text-sm font-extrabold text-[#15152b] active:cursor-grabbing"
                         >
                           ↻
                         </button>
-                        <span className="h-3 w-0.5 bg-amber-600/80" aria-hidden />
+                        <span className="h-2.5 w-0.5 bg-[var(--mag-cover-bg)]" aria-hidden />
                       </div>
                     )}
 
-                    {/* Sürükleme tutamacı (yazıda üst kulakçık, çıkartma/görselde öğenin kendisi) */}
                     {it.type === "text" ? (
                       <div className="relative">
                         {!readOnly && (
                           <div
                             onPointerDown={(e) => startDrag(e, it, "move")}
-                            className={`mb-0.5 inline-flex cursor-grab items-center gap-1 rounded-full bg-stone-900/75 px-2 py-0.5 text-[10px] font-semibold text-white active:cursor-grabbing ${
+                            className={`mb-0.5 inline-flex min-h-7 cursor-grab items-center gap-1 bg-[var(--c-accent)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--c-on-accent)] active:cursor-grabbing ${
                               isSel ? "opacity-100" : "opacity-0 hover:opacity-100"
                             }`}
                           >
@@ -881,7 +880,7 @@ export function PersonalNotebook({
                             onFocus={() => setSelectedId(it.id)}
                             rows={Math.max(2, it.content.split("\n").length)}
                             aria-label="Not metni"
-                            className="w-full resize-none rounded-lg bg-transparent px-1 py-0.5 leading-snug outline-none focus:bg-black/5"
+                            className="w-full resize-none bg-transparent px-1 py-0.5 leading-snug outline-none focus:bg-black/5"
                             style={{
                               fontFamily: NOTE_FONTS[it.font].css,
                               fontSize: `${it.fontSize}px`,
@@ -900,7 +899,7 @@ export function PersonalNotebook({
                     ) : (
                       <div
                         onPointerDown={(e) => startDrag(e, it, "move")}
-                        className={`overflow-hidden rounded-xl border-2 border-white/80 shadow-md ${
+                        className={`overflow-hidden border-[3px] border-[var(--mag-border)] bg-white ${
                           readOnly ? "" : "cursor-grab active:cursor-grabbing"
                         }`}
                       >
@@ -916,7 +915,7 @@ export function PersonalNotebook({
                         aria-label="Boyutu değiştir"
                         title="Tut ve büyüt / küçült"
                         onPointerDown={(e) => startDrag(e, it, "resize")}
-                        className="absolute -right-2.5 -bottom-2.5 flex h-6 w-6 cursor-nwse-resize items-center justify-center rounded-full border-2 border-white bg-amber-700 text-[10px] font-bold text-white shadow"
+                        className="absolute -right-4 -bottom-4 flex h-9 w-9 cursor-nwse-resize items-center justify-center border-2 border-[var(--mag-border)] bg-[var(--mag-cover-bg)] text-sm font-extrabold text-white"
                       >
                         ⤢
                       </button>

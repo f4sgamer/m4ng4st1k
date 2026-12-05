@@ -158,11 +158,11 @@ export function BookActions({ volumeId, slug, best, api }: { volumeId: number; s
             <span className="self-center text-sm font-semibold">TL</span>
             <button className="alarm-ok cursor-pointer">Kaydet</button>
             {spec && (
-              <button type="button" className="glass-btn glass-btn-danger py-1.5 text-xs" onClick={async () => { if (await setAlert(volumeId, null)) setOpen(false); }}>
+              <button type="button" className="glass-btn glass-btn-danger min-h-11 text-xs" onClick={async () => { if (await setAlert(volumeId, null)) setOpen(false); }}>
                 Kaldır
               </button>
             )}
-            <button type="button" className="glass-btn py-1.5 text-xs" onClick={() => setOpen(false)}>Vazgeç</button>
+            <button type="button" className="glass-btn min-h-11 text-xs" onClick={() => setOpen(false)}>Vazgeç</button>
           </div>
           {bad && <p role="alert" className="mt-2">Geçerli bir tutar yaz, örneğin 149,90</p>}
         </form>

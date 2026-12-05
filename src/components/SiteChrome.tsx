@@ -46,7 +46,7 @@ function ChromeInner({
               </Link>
             )}
 
-            <nav aria-label="Ana menü">
+            <nav aria-label="Ana menü" className={isHome ? undefined : "mag-bar-sub-nav"}>
               {NAV_LINKS.map((item) => {
                 const active = !isHome && (pathname === item.href || pathname.startsWith(`${item.href}/`));
                 return (
@@ -78,11 +78,11 @@ function ChromeInner({
         </div>
       </header>
 
-      <main className={isHome ? "flex-1" : "wrap flex-1 py-5 md:py-9"}>
+      <main className="flex-1">
         {children}
       </main>
 
-      <footer className={`mag-ft ${isHome ? "" : "mt-14"}`}>
+      <footer className="mag-ft">
         <div className="mag-in">
           <nav aria-label="Alt menü">
             <Link href="/manga">Seriler</Link>

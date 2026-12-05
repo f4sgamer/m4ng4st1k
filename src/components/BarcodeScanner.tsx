@@ -133,84 +133,105 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
 
   return (
     <div className="space-y-6">
-      <div className="border border-line bg-card p-5">
+      <div className="mag-panel p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={camOn ? stopCamera : startCamera}
-            className="cursor-pointer bg-accent px-5 py-2.5 font-semibold text-on-accent hover:opacity-85">
+          <button type="button" onClick={camOn ? stopCamera : startCamera} className="btn-primary text-sm">
             {camOn ? "Kamerayı kapat" : "Kamerayla barkod tara"}
           </button>
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
-            <input type="checkbox" checked={batch} onChange={(e) => setBatch(e.target.checked)} className="size-4 accent-(--c-accent)" />
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-medium">
+            <input type="checkbox" checked={batch} onChange={(e) => setBatch(e.target.checked)} className="size-4 shrink-0 accent-(--c-accent)" />
             <span>Toplu tarama modu (okutulanı anında kitaplığıma ekle)</span>
           </label>
         </div>
+
         {camHint && <p className="mt-3 text-sm text-muted">{camHint}</p>}
+
         {camOn && (
-          <div className="relative mt-4 max-w-md overflow-hidden border-2 border-accent bg-black">
+          <div className="relative mt-4 w-full max-w-md overflow-hidden border-[3px] border-[var(--mag-border)] bg-black">
             <video ref={videoRef} playsInline muted className="aspect-video w-full object-cover" />
-            <div className="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 -translate-y-1/2 bg-[#ffdc00]" />
+            <div className="pointer-events-none absolute inset-x-8 top-1/2 h-1 -translate-y-1/2 bg-[var(--mag-yellow)]" />
           </div>
         )}
-        <form onSubmit={(e) => { e.preventDefault(); void lookup(code); }} className="mt-4 flex max-w-md gap-2">
-          <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" maxLength={20}
-            placeholder="ISBN-13 (ör. 978605...)" aria-label="ISBN-13 barkodu"
-            className="min-w-0 flex-1 border border-line bg-bg px-3 py-2 text-base" />
-          <button disabled={loading} className="cursor-pointer bg-accent px-5 py-2 font-semibold text-on-accent hover:opacity-85 disabled:opacity-60">
+
+        <form onSubmit={(e) => { e.preventDefault(); void lookup(code); }} className="mag-sf mt-4 max-w-lg">
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            inputMode="numeric"
+            maxLength={20}
+            placeholder="ISBN-13 (ör. 978605...)"
+            aria-label="ISBN-13 barkodu"
+          />
+          <button disabled={loading} type="submit">
             {loading ? "Aranıyor…" : "Sorgula"}
           </button>
         </form>
+
         {sampleIsbns.length > 0 && (
-          <p className="mt-3 text-xs text-muted">
-            Hızlı dene:{" "}
-            {sampleIsbns.map((s, i) => (
-              <span key={s.isbn}>
-                {i > 0 && " · "}
-                <button type="button" onClick={() => { setCode(s.isbn); void lookup(s.isbn); }} className="cursor-pointer underline hover:text-accent">
-                  {s.label} ({s.isbn})
+          <div className="mt-4 space-y-2">
+            <p className="text-xs font-extrabold tracking-wide text-muted uppercase">Hızlı dene:</p>
+            <div className="flex flex-wrap gap-2">
+              {sampleIsbns.map((s) => (
+                <button
+                  key={s.isbn}
+                  type="button"
+                  onClick={() => { setCode(s.isbn); void lookup(s.isbn); }}
+                  className="glass-btn min-h-9 px-3 text-xs"
+                >
+                  <span>{s.label}</span>
+                  <span className="font-mono text-[11px] opacity-75">({s.isbn})</span>
                 </button>
-              </span>
-            ))}
-          </p>
+              ))}
+            </div>
+          </div>
         )}
       </div>
 
-      {error && <p role="alert" className="border-l-4 border-[#c90d18] bg-card px-4 py-3 text-sm">{error}</p>}
+      {error && (
+        <p role="alert" className="border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
+          {error}
+        </p>
+      )}
 
       {result && !result.found && (
-        <div className="border border-line bg-card p-5">
-          <p className="font-semibold">ISBN {result.isbn} katalogda bulunamadı.</p>
-          <p className="mt-1 text-sm text-muted">Seri adını <Link href="/ara" className="underline">arama sayfasında</Link> arayarak kontrol edebilirsin.</p>
+        <div className="mag-panel p-5">
+          <p className="font-extrabold">ISBN {result.isbn} katalogda bulunamadı.</p>
+          <p className="mt-1 text-sm text-muted">
+            Seri adını <Link href="/ara" className="book-a">arama sayfasında</Link> arayarak kontrol edebilirsin.
+          </p>
         </div>
       )}
 
       {result?.found && result.volume && (
-        <section className="border-2 border-ink bg-card p-5">
+        <section className="mag-panel-hard p-5">
           {result.status?.owned && (
-            <p className="mb-4 bg-[#ffdc00] px-3 py-2 text-sm font-bold text-[#111]">
+            <p className="mb-4 border-2 border-[#15152b] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-extrabold text-[#15152b]">
               BU CİLT RAFINDA ZATEN VAR! Çift almanı engelledik.
             </p>
           )}
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-xs text-muted">ISBN {result.isbn} · {result.volume.publisher}</p>
-              <h2 className="mt-1 font-display text-2xl font-bold">
+              <p className="font-mono text-xs font-bold text-muted">ISBN {result.isbn} · {result.volume.publisher}</p>
+              <h2 className="mt-1 font-display text-2xl">
                 <Link href={`/manga/${result.volume.slug}`} className="hover:underline">
                   {volumeName(result.volume.seriesTitle, result.volume.number, result.volume.label)}
                 </Link>
               </h2>
               {result.volume.price !== null ? (
-                <p className="mt-2">
-                  <span className="text-sm text-muted">İnternette en ucuz: </span>
-                  <b className="font-display text-3xl text-price">{formatPrice(result.volume.price)}</b>
-                  <span className="ml-2 text-sm text-muted">({result.volume.store})</span>
+                <div className="mt-2.5 flex flex-wrap items-baseline gap-2">
+                  <span className="text-sm font-medium text-muted">İnternette en ucuz:</span>
+                  <span className="mag-price text-3xl text-price">{formatPrice(result.volume.price)}</span>
+                  <span className="text-sm font-semibold text-muted">({result.volume.store})</span>
                   {(result.volume.realDropPct ?? 0) >= 5 && (
-                    <span className="ml-2 rounded-full bg-[#15803d] px-2 py-0.5 text-xs font-bold text-white">
+                    <span className="mag-badge mag-badge-drop">
                       Gerçek İndirim -%{result.volume.realDropPct}
                     </span>
                   )}
-                </p>
+                </div>
               ) : (
-                <p className="mt-2 font-semibold text-muted">{result.volume.oop ? "Baskısı tükenmiş olabilir — stokta yok" : "İnternette şu an stokta yok"}</p>
+                <p className="mt-2 font-bold text-muted">
+                  {result.volume.oop ? "Baskısı tükenmiş olabilir — stokta yok" : "İnternette şu an stokta yok"}
+                </p>
               )}
             </div>
             <div className="flex flex-wrap gap-2 text-sm">
@@ -243,12 +264,23 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
               <Link href={`/manga/${result.volume.slug}`} className="glass-btn">Cilt sayfası →</Link>
             </div>
           </div>
+
           {result.offers && result.offers.length > 0 && (
-            <ul className="mt-4 divide-y divide-line border-t border-line text-sm">
+            <ul className="mt-5 border-t-2 border-[var(--mag-border)] text-sm">
               {result.offers.map((o) => (
-                <li key={o.id} className={`flex justify-between py-2 ${o.inStock ? "" : "opacity-50"}`}>
-                  <span>{o.store} {!o.inStock && "(Stokta yok)"}</span>
-                  <a href={`/git/${o.id}`} target="_blank" rel="sponsored nofollow noopener" className="font-semibold hover:underline">
+                <li
+                  key={o.id}
+                  className={`flex items-center justify-between gap-3 border-b-2 border-[var(--mag-border)] py-3 ${o.inStock ? "" : "opacity-55"}`}
+                >
+                  <span className="font-bold">
+                    {o.store} {!o.inStock && <span className="font-normal text-muted">(Stokta yok)</span>}
+                  </span>
+                  <a
+                    href={`/git/${o.id}`}
+                    target="_blank"
+                    rel="sponsored nofollow noopener"
+                    className="mag-price text-base text-price hover:underline"
+                  >
                     {formatPrice(o.price)} →
                   </a>
                 </li>
@@ -260,12 +292,14 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
 
       {history.length > 0 && (
         <section>
-          <h2 className="mb-2 text-lg font-semibold">Bu oturumda tarananlar ({history.length})</h2>
-          <ul className="divide-y divide-line border-t border-line text-sm">
+          <h2 className="mag-section-h2 mb-3">Bu oturumda tarananlar ({history.length})</h2>
+          <ul className="border-t-2 border-[var(--mag-border)] text-sm">
             {history.map((h) => (
-              <li key={h.isbn} className="flex justify-between py-2">
-                <span>{h.name} <span className="text-muted">({h.isbn})</span></span>
-                {h.added && <span className="font-semibold text-drop">Kitaplığa eklendi</span>}
+              <li key={h.isbn} className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--mag-border)] py-2.5">
+                <span className="font-bold">
+                  {h.name} <span className="font-mono text-xs font-normal text-muted">({h.isbn})</span>
+                </span>
+                {h.added && <span className="mag-badge mag-badge-ok">Kitaplığa eklendi</span>}
               </li>
             ))}
           </ul>

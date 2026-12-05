@@ -76,7 +76,7 @@ export function SearchForm({
       <form
         action="/ara"
         role="search"
-        className={isCover ? "mag-sf" : "glass-pill flex w-full items-center p-1"}
+        className="mag-sf"
         onSubmit={() => setOpen(false)}
       >
         <input
@@ -102,21 +102,17 @@ export function SearchForm({
               router.push(rows[active].href);
             }
           }}
-          className={
-            isCover
-              ? undefined
-              : `min-w-0 flex-1 bg-transparent px-3.5 text-ink placeholder:text-muted focus:outline-none ${big ? "py-2.5 text-base" : "py-1.5 text-sm"}`
-          }
+          style={!big && !isCover ? { height: 44 } : undefined}
         />
         {sort && <input type="hidden" name="sirala" value={sort} />}
-        <button type="submit" className={isCover ? undefined : "btn-primary shrink-0 px-4 py-1.5 text-sm"}>
+        <button type="submit">
           Ara
         </button>
       </form>
       {showList && (
         <ul
           role="listbox"
-          className="glass-strong absolute inset-x-0 top-full z-50 mt-1.5 max-h-96 overflow-y-auto p-1 text-ink shadow-xl"
+          className="mag-panel-hard absolute inset-x-0 top-full z-50 mt-1.5 max-h-96 divide-y divide-line overflow-y-auto p-1 text-ink"
         >
           {rows.map((r, i) => (
             <li key={r.key} role="option" aria-selected={i === active}>

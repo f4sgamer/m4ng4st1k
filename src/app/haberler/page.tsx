@@ -3,6 +3,7 @@ import Link from "next/link";
 import { listNews, listNewsSources } from "@/db/queries";
 import { AdBanner } from "@/components/AdBanner";
 import { Cover } from "@/components/Cover";
+import { PageBand, PageHero } from "@/components/PageBand";
 import { getAdSettings } from "@/lib/ads";
 import { SITE_URL } from "@/lib/config";
 import { formatPrice } from "@/lib/text";
@@ -63,34 +64,32 @@ export default async function NewsPage({ searchParams }: Props) {
   };
 
   return (
-    <div className="space-y-6">
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb).replace(/</g, "\\u003c") }} />
 
-      <section className="glass-strong space-y-4 p-5 sm:p-7">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/15 px-2.5 py-0.5 font-bold text-emerald-800 dark:text-emerald-300">
-                <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
-                Her saat otomatik güncellenir · {totalAll} Türkçe haber
-              </span>
-            </div>
-            <h1 className="page-title">Türkçe Manga Haberleri</h1>
-            <p className="mt-1 max-w-2xl text-xs text-muted sm:text-sm">
-              Yeni baskılar, seri duyuruları ve anime uyarlamaları Türkçe kaynaklardan saatlik derlenir; haberde geçen mangaların en ucuz fiyatları kartın hemen altında yer alır.
-            </p>
-          </div>
+      {/* YEŞİL KÂĞIT BAŞLIK BANDI (Ana sayfa haberler şeridiyle 1:1 uyumlu) */}
+      <PageHero
+        tone="gn"
+        crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Manga Haberleri" }]}
+        eyebrow={
+          <span className="mag-badge mag-badge-ink">
+            <span className="size-2 rounded-full bg-[var(--mag-yellow)]" aria-hidden />
+            Her saat otomatik güncellenir · {totalAll} Türkçe haber
+          </span>
+        }
+        title="Türkçe Manga Haberleri"
+        subtitle="Yeni baskılar, seri duyuruları ve anime uyarlamaları Türkçe kaynaklardan saatlik derlenir; haberde geçen mangaların en ucuz fiyatları kartın hemen altında yer alır."
+        actions={
           <Link
             href={href({ sayfa: 1, mangali: !onlyWithManga })}
-            className={`glass-btn rounded-full px-4 py-1.5 text-xs ${onlyWithManga ? "glass-btn-active" : ""}`}
+            className={`glass-btn text-xs ${onlyWithManga ? "glass-btn-active" : ""}`}
           >
             {onlyWithManga ? "✓ Sadece mangası eşleşenler" : "Sadece mangası katalogda olanlar"}
           </Link>
-        </div>
-
-        {/* Kaynak filtreleri */}
+        }
+      >
         {sources.length > 1 && (
-          <nav aria-label="Haber kaynakları" className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-line pt-3">
+          <nav aria-label="Haber kaynakları" className="mag-tabs pt-1">
             <Link href={href({ sayfa: 1, kaynak: null })} className={`tab text-xs ${!source ? "tab-on" : ""}`}>
               Tümü ({totalAll})
             </Link>
@@ -105,117 +104,130 @@ export default async function NewsPage({ searchParams }: Props) {
             ))}
           </nav>
         )}
-      </section>
+      </PageHero>
 
-      {!items.length ? (
-        <div className="glass p-10 text-center text-sm text-muted">
-          Bu filtreye uyan Türkçe manga haberi bulunamadı.
-          {(source || onlyWithManga) && (
-            <p className="mt-3">
-              <Link href="/haberler" className="glass-btn rounded-full px-4 py-1.5 text-xs">Tüm haberleri göster</Link>
-            </p>
-          )}
-        </div>
-      ) : (
-        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((n) => (
-            <li key={n.id}>
-              <article className="glass-card flex h-full flex-col overflow-hidden">
-                {n.imageUrl && (
-                  <Link href={`/haberler/${n.slug}`} prefetch={false} className="block aspect-[16/9] overflow-hidden bg-bg">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={n.imageUrl}
-                      alt={n.title}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]"
-                    />
-                  </Link>
-                )}
-                <div className="flex flex-1 flex-col p-4 sm:p-5">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-accent2">{n.source}</span>
-                    <time dateTime={n.publishedAt} className="text-muted">{fmtDate(n.publishedAt)}</time>
-                  </div>
-
-                  <h2 className="mt-2 font-display text-lg leading-snug font-semibold">
-                    <Link href={`/haberler/${n.slug}`} prefetch={false} className="hover:text-accent2">
-                      {n.title}
-                    </Link>
-                  </h2>
-
-                  {n.highlight && (
-                    <p className="mt-2.5 rounded-xl border-l-2 border-accent2 bg-bg/55 px-3 py-2 text-xs leading-relaxed font-medium text-ink">
-                      {n.highlight}
-                    </p>
-                  )}
-
-                  {n.summary && (
-                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted">{n.summary}</p>
-                  )}
-
-                  {/* Haberle ilgili katalog mangası — kapaklı & fiyatlı hızlı kart */}
-                  {n.seriesSlug && n.seriesTitle && (
+      <PageBand tone="wh" innerClassName="space-y-8">
+        {!items.length ? (
+          <div className="mag-panel p-10 text-center">
+            <p className="text-sm text-muted">Bu filtreye uyan Türkçe manga haberi bulunamadı.</p>
+            {(source || onlyWithManga) && (
+              <Link href="/haberler" className="btn-primary mt-4 text-xs">
+                Tüm haberleri göster
+              </Link>
+            )}
+          </div>
+        ) : (
+          <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {items.map((n) => (
+              <li key={n.id}>
+                <article className="glass-card flex h-full flex-col overflow-hidden">
+                  {n.imageUrl && (
                     <Link
-                      href={`/seri/${n.seriesSlug}`}
+                      href={`/haberler/${n.slug}`}
                       prefetch={false}
-                      className="mt-3 flex items-center gap-2.5 rounded-xl border border-line bg-bg/55 p-2 transition-colors hover:border-accent2 hover:bg-bg"
+                      className="block aspect-[16/9] overflow-hidden border-b-[2.5px] border-[var(--mag-border)] bg-bg"
                     >
-                      <div className="w-9 shrink-0 overflow-hidden rounded-md">
-                        <Cover title={n.seriesTitle} url={n.seriesCoverUrl} small sizes="36px" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-bold tracking-wide text-accent2 uppercase">İlgili Manga</p>
-                        <p className="truncate text-xs font-bold text-ink">{n.seriesTitle}</p>
-                        <p className="text-[11px] text-muted">
-                          {n.seriesVolumes ? `${n.seriesVolumes} cilt` : "Seri"}
-                          {n.seriesMinPrice !== null ? ` · ${formatPrice(n.seriesMinPrice)}~` : ""}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-xs font-bold text-accent2">Fiyatlar ›</span>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={n.imageUrl}
+                        alt={n.title}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover transition duration-300 hover:scale-[1.03]"
+                      />
                     </Link>
                   )}
+                  <div className="flex flex-1 flex-col p-4 sm:p-5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="mag-badge mag-badge-ok">{n.source}</span>
+                      <time dateTime={n.publishedAt} className="font-semibold text-muted">{fmtDate(n.publishedAt)}</time>
+                    </div>
 
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3.5 text-xs">
-                    <Link href={`/haberler/${n.slug}`} prefetch={false} className="font-semibold text-accent2 hover:underline">
-                      Haberi &amp; ilgili mangaları gör →
-                    </Link>
-                    <a
-                      href={`/haber-git/${n.id}`}
-                      target="_blank"
-                      rel="sponsored nofollow noopener"
-                      className="glass-btn rounded-full px-3 py-1 text-[11px]"
-                    >
-                      Devamı ({n.source}) ↗
-                    </a>
+                    <h2 className="mt-2.5 font-display text-lg leading-snug">
+                      <Link href={`/haberler/${n.slug}`} prefetch={false} className="hover:underline">
+                        {n.title}
+                      </Link>
+                    </h2>
+
+                    {n.highlight && (
+                      <p className="mt-3 border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-gn-bg)] px-3 py-2 text-xs leading-relaxed font-semibold text-[var(--mag-gn-ink)]">
+                        {n.highlight}
+                      </p>
+                    )}
+
+                    {n.summary && (
+                      <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-muted">{n.summary}</p>
+                    )}
+
+                    {/* Haberle ilgili katalog mangası */}
+                    {n.seriesSlug && n.seriesTitle && (
+                      <Link
+                        href={`/seri/${n.seriesSlug}`}
+                        prefetch={false}
+                        className="mt-3.5 flex items-center gap-3 border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] p-2.5 text-[var(--mag-yl-ink)] transition-opacity hover:opacity-90"
+                      >
+                        <div className="mag-cv w-10 shrink-0 !border-2">
+                          <Cover title={n.seriesTitle} url={n.seriesCoverUrl} fillContainer small sizes="40px" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[10px] font-extrabold tracking-wide uppercase opacity-80">İlgili Manga</p>
+                          <p className="truncate text-xs font-extrabold">{n.seriesTitle}</p>
+                          <p className="text-[11px] font-bold opacity-85">
+                            {n.seriesVolumes ? `${n.seriesVolumes} cilt` : "Seri"}
+                            {n.seriesMinPrice !== null ? (
+                              <>
+                                {" · "}
+                                <span className="mag-price text-xs">{formatPrice(n.seriesMinPrice)}~</span>
+                              </>
+                            ) : null}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-xs font-extrabold">Fiyatlar ›</span>
+                      </Link>
+                    )}
+
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t-2 border-line pt-3.5 text-xs">
+                      <Link href={`/haberler/${n.slug}`} prefetch={false} className="book-a">
+                        Haberi oku →
+                      </Link>
+                      <a
+                        href={`/haber-git/${n.id}`}
+                        target="_blank"
+                        rel="sponsored nofollow noopener"
+                        className="glass-btn min-h-9 px-3 py-1 text-xs"
+                      >
+                        {n.source} ↗
+                      </a>
+                    </div>
                   </div>
-                </div>
-              </article>
-            </li>
-          ))}
-        </ul>
-      )}
+                </article>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {ads.enabled && ads.adsenseClient && ads.slotNews && (
-        <AdBanner client={ads.adsenseClient} slot={ads.slotNews} />
-      )}
+        {ads.enabled && ads.adsenseClient && ads.slotNews && (
+          <AdBanner client={ads.adsenseClient} slot={ads.slotNews} />
+        )}
 
-      {totalPages > 1 && (
-        <nav aria-label="Sayfalar" className="flex items-center justify-center gap-3 pt-2 text-sm">
-          {page > 1 && (
-            <Link href={href({ sayfa: page - 1 })} className="glass-btn rounded-full px-4 py-1.5 text-xs">
-              ‹ Önceki
-            </Link>
-          )}
-          <span className="text-muted">Sayfa {page} / {totalPages}</span>
-          {page < totalPages && (
-            <Link href={href({ sayfa: page + 1 })} className="glass-btn rounded-full px-4 py-1.5 text-xs">
-              Sonraki ›
-            </Link>
-          )}
-        </nav>
-      )}
-    </div>
+        {totalPages > 1 && (
+          <nav aria-label="Sayfalar" className="flex items-center justify-center gap-3 pt-2 text-sm">
+            {page > 1 && (
+              <Link href={href({ sayfa: page - 1 })} className="glass-btn px-4 text-xs">
+                ‹ Önceki
+              </Link>
+            )}
+            <span className="mag-badge mag-badge-muted px-3 py-2 text-xs font-extrabold">
+              {page} / {totalPages}
+            </span>
+            {page < totalPages && (
+              <Link href={href({ sayfa: page + 1 })} className="glass-btn px-4 text-xs">
+                Sonraki ›
+              </Link>
+            )}
+          </nav>
+        )}
+      </PageBand>
+    </>
   );
 }

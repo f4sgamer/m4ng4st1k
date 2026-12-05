@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listPublishers } from "@/db/queries";
 import { Cover } from "@/components/Cover";
+import { PageBand, PageHero } from "@/components/PageBand";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -12,27 +13,41 @@ export const metadata: Metadata = {
 
 export default async function Publishers() {
   const list = await listPublishers();
+  const totalSeries = list.reduce((n, p) => n + p.series, 0);
+  const totalVolumes = list.reduce((n, p) => n + p.volumes, 0);
+
   return (
     <>
-      <h1 className="page-title">Yayınevleri</h1>
-      <p className="mt-1 mb-8 text-sm text-muted">{list.length} yayınevi · {list.reduce((n, p) => n + p.series, 0)} seri</p>
-      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {list.map((p) => (
-          <li key={p.slug}>
-            <Link href={`/yayinevi/${p.slug}`} prefetch={false} className="glass-card group block overflow-hidden">
-              <div className="pub-shelf" aria-hidden>
-                {(p.covers.length ? p.covers : [null]).map((c, i) => (
-                  <div key={i}><Cover title={p.name} url={c} sizes="80px" small /></div>
-                ))}
-              </div>
-              <div className="p-4">
-                <h2 className="font-display text-lg font-semibold group-hover:text-accent2">{p.name}</h2>
-                <p className="text-xs text-muted">{p.series} seri · {p.volumes} cilt</p>
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <PageHero
+        tone="yl"
+        crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Yayınevleri" }]}
+        title="Yayınevleri"
+        subtitle={`${list.length} yayınevi · ${totalSeries} seri · ${totalVolumes} cilt`}
+      />
+
+      <PageBand tone="wh">
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          {list.map((p) => (
+            <li key={p.slug}>
+              <Link href={`/yayinevi/${p.slug}`} prefetch={false} className="glass-card group block h-full overflow-hidden">
+                <div className="pub-shelf" aria-hidden>
+                  {(p.covers.length ? p.covers : [null]).map((c, i) => (
+                    <div key={i}>
+                      <Cover title={p.name} url={c} sizes="80px" small />
+                    </div>
+                  ))}
+                </div>
+                <div className="p-4">
+                  <h2 className="font-display text-lg group-hover:underline">{p.name}</h2>
+                  <p className="mag-sm mt-1">
+                    {p.series} seri · {p.volumes} cilt
+                  </p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </PageBand>
     </>
   );
 }

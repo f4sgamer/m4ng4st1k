@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSeries, getVolume, newsForSeries, seriesVolumes } from "@/db/queries";
 import { AdBanner } from "@/components/AdBanner";
+import { PageBand } from "@/components/PageBand";
 import { VolumeDetailView } from "@/components/VolumeDetailView";
 import { getAdSettings } from "@/lib/ads";
 import { currentUser } from "@/lib/auth";
@@ -15,6 +16,17 @@ import { autoSummary } from "@/lib/shelf";
 import { formatPrice, volumeName } from "@/lib/text";
 
 type Props = { params: Promise<{ slug: string }> };
+
+function shortDayMonth(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Europe/Istanbul",
+  }).format(d);
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const v = await getVolume((await params).slug);
@@ -100,76 +112,77 @@ export default async function VolumePage({ params }: Props) {
       />
 
       {SHOW_SECONDHAND && (
-        <section className="glass mt-10 p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <PageBand tone="yl" ariaLabel={`${s.title} ikinci el ilanları`}>
+          <div className="mag-hd">
             <div>
-              <h2 className="font-display text-xl font-semibold">{s.title} ikinci el ilanları</h2>
-              <p className="mt-0.5 text-xs text-muted">
-                Üyelerimizden şeffaf ve güvenceli ikinci el {s.title} ciltleri
-              </p>
+              <h2>{s.title} ikinci el</h2>
+              <p className="mag-sm mt-1">Üyelerimizden şeffaf ve güvenceli ikinci el ciltler</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/ikinci-el/sat?seri=${s.slug}`} className="btn-primary px-4 py-1.5 text-xs">
-                Elinde varsa hemen sat →
+              <Link href={`/ikinci-el/sat?seri=${s.slug}`} className="btn-primary !border-none text-xs">
+                Elinde varsa sat →
               </Link>
-              <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="glass-pill px-3.5 py-1.5 text-xs font-semibold">
+              <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="glass-btn text-xs">
                 Tüm ikinci eller
               </Link>
             </div>
           </div>
 
           {used.length > 0 ? (
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {used.map((u) => (
                 <li key={u.id}>
                   <Link href={`/ikinci-el/${u.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="rounded-full bg-bg px-2.5 py-0.5 font-semibold">{CONDITIONS[u.condition]?.short ?? u.condition}</span>
-                      <span className="truncate text-muted">{u.city}</span>
+                      <span className="mag-badge mag-badge-muted">{CONDITIONS[u.condition]?.short ?? u.condition}</span>
+                      <span className="truncate font-bold text-muted">{u.city}</span>
                     </div>
-                    <p className="mt-2 line-clamp-2 text-sm font-semibold">{u.title}</p>
-                    <div className="mt-auto flex items-baseline justify-between pt-2">
-                      <p className="font-mono text-base font-bold text-price">{formatPrice(u.price)}</p>
-                      <span className="text-[11px] text-muted">{u.sellerName}</span>
+                    <p className="mt-2.5 line-clamp-2 text-sm font-extrabold">{u.title}</p>
+                    <div className="mt-auto flex items-baseline justify-between pt-3">
+                      <p className="mag-price text-xl text-price">{formatPrice(u.price)}</p>
+                      <span className="text-xs text-muted">{u.sellerName}</span>
                     </div>
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-xs text-muted">
-              Bu seri için henüz ikinci el ilan açılmamış.
-            </p>
+            <p className="mag-sm font-semibold">Bu seri için henüz ikinci el ilan açılmamış.</p>
           )}
+        </PageBand>
+      )}
+
+      {/* Seri ile İlgili Manga Haberleri — Ana sayfa yeşil kâğıt şeridiyle 1:1 uyumlu */}
+      {relatedNews.length > 0 && (
+        <section className="mag-sec mag-gn border-t-[3px] border-[var(--mag-border)]" aria-labelledby="cilt-haberleri">
+          <div className="mag-in">
+            <div className="mag-hd">
+              <h2 id="cilt-haberleri">{s.title} haberleri</h2>
+              <Link href="/haberler">Tüm haberler</Link>
+            </div>
+            <ul className="mag-toc mag-toc-grid mag-nw">
+              {relatedNews.map((n) => (
+                <li key={n.id}>
+                  <Link href={`/haberler/${n.slug}`} prefetch={false}>
+                    <span className="mag-sm">
+                      <b>{shortDayMonth(n.publishedAt)}</b>
+                    </span>
+                    <span>
+                      <b>{n.title}</b>
+                      <span className="mag-sm">{n.source}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
       )}
 
-      {/* Seri ile İlgili Manga Haberleri */}
-      {relatedNews.length > 0 && (
-        <section className="mt-10">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-xl font-semibold">{s.title} haberleri</h2>
-            <Link href="/haberler" className="text-sm font-medium text-accent2 hover:underline">
-              Tüm haberler →
-            </Link>
-          </div>
-          <ul className="grid gap-3 md:grid-cols-3">
-            {relatedNews.map((n) => (
-              <li key={n.id}>
-                <Link href={`/haberler/${n.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
-                  <p className="text-xs font-semibold text-accent2">{n.source}</p>
-                  <p className="mt-1 line-clamp-2 text-sm font-semibold">{n.title}</p>
-                  {n.summary && <p className="mt-1.5 line-clamp-2 text-xs text-muted">{n.summary}</p>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       {ads.enabled && ads.adsenseClient && ads.slotCatalog && (
-        <div className="mt-10">
+        <PageBand tone="wh" className="!py-6">
           <AdBanner client={ads.adsenseClient} slot={ads.slotCatalog} />
-        </div>
+        </PageBand>
       )}
     </>
   );

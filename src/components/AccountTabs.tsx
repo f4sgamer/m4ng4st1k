@@ -10,12 +10,11 @@ const TABS = [
 ] as const;
 
 export const AccountTabs = ({ at }: { at: string }) => (
-  <nav aria-label="Hesabım" className="mb-6 flex flex-wrap gap-1.5">
+  <nav aria-label="Hesabım" className="mag-tabs md:flex-wrap">
     {TABS.map(([h, t]) => (
-      <Link key={h} href={h} aria-current={h === at ? "page" : undefined} className={`tab ${h === at ? "tab-on" : ""}`}>
+      <Link key={h} href={h} aria-current={h === at ? "page" : undefined} className={`tab text-xs sm:text-sm ${h === at ? "tab-on" : ""}`}>
         {t}
       </Link>
     ))}
   </nav>
 );
-

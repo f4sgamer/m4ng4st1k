@@ -64,7 +64,7 @@ export function AccountMenu({ user }: { user: UserBrief | null }) {
       {open && (
         <div
           role="menu"
-          className="glass-strong absolute top-full right-0 z-50 mt-2 w-72 overflow-hidden p-2 text-ink shadow-2xl"
+          className="mag-panel-hard absolute top-full right-0 z-50 mt-2 w-72 overflow-hidden p-2 text-ink"
         >
           <div className="border-b-2 border-line px-3 py-2.5">
             <p className="truncate text-xs font-extrabold text-ink">
@@ -110,7 +110,7 @@ export function AccountMenu({ user }: { user: UserBrief | null }) {
             <form action={logout}>
               <button
                 type="submit"
-                className="flex w-full cursor-pointer items-center justify-center px-3 py-2 text-xs font-bold text-muted transition-colors hover:bg-red-600/14 hover:text-red-700 dark:hover:text-red-300"
+                className="flex w-full cursor-pointer items-center justify-center px-3 py-2 text-xs font-bold text-muted transition-colors hover:bg-[var(--gbtn-danger-bg)] hover:text-price"
               >
                 Çıkış yap
               </button>

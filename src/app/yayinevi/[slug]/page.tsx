@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listPublishers, shelfSeries } from "@/db/queries";
 import { SeriesCatalog } from "@/components/SeriesCatalog";
@@ -36,11 +35,16 @@ export default async function PublisherPage({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb).replace(/</g, "\\u003c") }} />
-      <SeriesCatalog shelves={shelves} title={p.name} intro={`${p.series} seri · ${p.volumes} cilt`}>
-        <p className="mb-1.5 text-sm text-muted">
-          <Link href="/yayinevi" className="hover:text-accent2">‹ Tüm yayınevleri</Link>
-        </p>
-      </SeriesCatalog>
+      <SeriesCatalog
+        shelves={shelves}
+        title={p.name}
+        intro={`${p.series} seri · ${p.volumes} cilt`}
+        crumbs={[
+          { label: "Ana sayfa", href: "/" },
+          { label: "Yayınevleri", href: "/yayinevi" },
+          { label: p.name },
+        ]}
+      />
     </>
   );
 }

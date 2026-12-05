@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountTabs } from "@/components/AccountTabs";
 import { MarketDashboard } from "@/components/MarketDashboard";
+import { PageBand, PageHero } from "@/components/PageBand";
 import { requireUser } from "@/lib/auth";
 import { userMarketDashboard } from "@/lib/market";
 
@@ -13,20 +14,28 @@ export default async function MarketPanelPage() {
   const data = await userMarketDashboard(user.id);
 
   return (
-    <div className="space-y-6">
-      <AccountTabs at="/ikinci-el/panel" />
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="page-title">İkinci El Panelim</h1>
-          <p className="mt-1 text-sm text-muted">
-            Yayınladığın ilanlar, gelen/giden tekliflerin ve güvenli siparişlerinin tamamı tek ekranda.
-          </p>
-        </div>
-        <Link href="/ikinci-el" className="glass-pill px-4 py-1.5 text-xs font-semibold">
-          ‹ Pazara dön
-        </Link>
-      </div>
-      <MarketDashboard data={data} />
-    </div>
+    <>
+      <PageHero
+        tone="yl"
+        crumbs={[
+          { label: "Ana sayfa", href: "/" },
+          { label: "İkinci El Pazarı", href: "/ikinci-el" },
+          { label: "Panelim" },
+        ]}
+        title="İkinci El Panelim"
+        subtitle="Yayınladığın ilanlar, gelen/giden tekliflerin ve güvenli siparişlerinin tamamı tek ekranda."
+        actions={
+          <Link href="/ikinci-el" className="glass-btn text-xs">
+            ‹ Pazara dön
+          </Link>
+        }
+      >
+        <AccountTabs at="/ikinci-el/panel" />
+      </PageHero>
+
+      <PageBand tone="wh">
+        <MarketDashboard data={data} />
+      </PageBand>
+    </>
   );
 }

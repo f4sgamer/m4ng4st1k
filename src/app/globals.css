@@ -344,6 +344,11 @@
     align-items: center;
     gap: 22px;
   }
+  @media (max-width: 767px) {
+    .mag-bar nav.mag-bar-sub-nav {
+      display: none;
+    }
+  }
   .mag-bar nav a {
     display: inline-flex;
     align-items: center;
@@ -1011,9 +1016,233 @@
     .mag-toc .mag-pp { font-size: 16.5px; }
     .mag-bot .mag-in { grid-template-columns: minmax(0, 1fr); padding-top: 34px; padding-bottom: 34px; }
     .mag-find-sub { font-size: 15.5px; }
-    .mag-sf input { height: 46px; font-size: 15px; padding: 0 12px; }
+    .mag-sf input { height: 46px; font-size: 16px; padding: 0 12px; }
     .mag-sf button { padding: 0 18px; font-size: 15px; }
-    .mag-ft { padding-bottom: 104px; }
+    .mag-ft { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  }
+
+  /* 641px–767px aralığında MobileBar (md:hidden) altbilgiyi örtmesin */
+  @media (max-width: 767px) {
+    .mag-ft {
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* ============================================================
+     ALT SAYFA DERGİ PRİMİTİFLERİ (Haftalık Manga Dergisi)
+     ============================================================ */
+  .mag-subhero {
+    padding: 28px 0 30px;
+    border-bottom: 3px solid var(--mag-border);
+  }
+  .mag-subhero.mag-bot {
+    border-top: 0;
+    border-bottom-color: var(--mag-border);
+  }
+  .mag-subhero.mag-bot .mag-in,
+  .mag-band.mag-bot .mag-in {
+    display: block;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .mag-bot .tab {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+  .mag-bot .tab:hover {
+    background: rgba(255, 212, 0, 0.22);
+    color: #ffffff;
+    border-color: var(--mag-yellow);
+  }
+  .mag-bot .tab-on,
+  .mag-bot .tab-on:hover {
+    background: var(--mag-yellow);
+    color: #15152b;
+    border-color: var(--mag-yellow);
+  }
+  .mag-band {
+    padding: 32px 0 44px;
+  }
+  .mag-band + .mag-band,
+  .mag-band + .mag-sec,
+  .mag-sec + .mag-band {
+    border-top: 3px solid var(--mag-border);
+  }
+  .mag-crumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .mag-crumb a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .mag-page-h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(26px, 3.8cqw, 46px);
+    line-height: 1.08;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .mag-section-h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(20px, 2.5cqw, 30px);
+    line-height: 1.14;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  /* Keskin baskı panelleri (cam/bulanıklık/gölge karmaşası yok) */
+  .mag-panel {
+    background: var(--c-card);
+    color: var(--c-text);
+    border: 2.5px solid var(--mag-border);
+    border-radius: 0;
+  }
+  .mag-panel-hard {
+    background: var(--c-card-solid);
+    color: var(--c-text);
+    border: 3px solid var(--mag-border);
+    border-radius: 0;
+    box-shadow: 4px 4px 0 var(--mag-border);
+  }
+
+  /* Keskin dergi form elemanları (mobilde >= 16px → iOS auto-zoom önlenir) */
+  .mag-input,
+  .mag-select {
+    background: var(--mag-sf-bg);
+    color: var(--mag-sf-ink);
+    border: 2.5px solid var(--mag-border);
+    border-radius: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 16px;
+    font-weight: 500;
+    transition: border-color .15s ease;
+  }
+  .mag-input::placeholder {
+    color: var(--c-muted);
+  }
+  .mag-input:focus,
+  .mag-select:focus {
+    outline: none;
+    border-color: var(--c-accent2);
+  }
+  textarea.mag-input {
+    min-height: 96px;
+    padding: 10px 12px;
+  }
+  @media (min-width: 768px) {
+    .mag-input,
+    .mag-select {
+      min-height: 40px;
+      font-size: 14.5px;
+    }
+  }
+
+  /* Yatay kaydırmalı dergi sekme şeridi */
+  .mag-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .mag-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .mag-tabs > * {
+    flex-shrink: 0;
+  }
+
+  /* Keskin köşeli semantik dergi rozetleri */
+  .mag-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    border: 2px solid var(--mag-border);
+    border-radius: 0;
+    white-space: nowrap;
+  }
+  .mag-badge-preorder {
+    background: var(--mag-yellow);
+    color: #15152b;
+    border-color: #15152b;
+  }
+  .mag-badge-new {
+    background: var(--mag-cover-bg);
+    color: #ffffff;
+    border-color: var(--mag-cover-bg);
+  }
+  .mag-badge-drop {
+    background: var(--mag-pk-tag-bg);
+    color: var(--mag-pk-tag-ink);
+    border-color: var(--mag-pk-tag-bg);
+  }
+  .mag-badge-ok {
+    background: var(--mag-gn-bg);
+    color: var(--mag-gn-ink);
+    border-color: var(--mag-gn-ink);
+  }
+  .mag-badge-info {
+    background: var(--mag-bu-bg);
+    color: var(--mag-bu-ink);
+    border-color: var(--mag-bu-ink);
+  }
+  .mag-badge-yl {
+    background: var(--mag-yl-bg);
+    color: var(--mag-yl-ink);
+    border-color: var(--mag-yl-ink);
+  }
+  .mag-badge-ink {
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    border-color: var(--c-accent);
+  }
+  .mag-badge-muted {
+    background: var(--c-card-solid);
+    color: var(--c-muted);
+    border-color: var(--mag-border);
+  }
+
+  /* Mobil dergi alt çekmecesi (MobileBar z-45 üstünde) */
+  .mag-drawer {
+    background: var(--c-card-solid);
+    color: var(--c-text);
+    border-top: 3px solid var(--mag-border);
+    border-radius: 0;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  /* Fiyatlar için paylaşılan display sınıfı */
+  .mag-price {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  @container (max-width: 640px) {
+    .mag-subhero {
+      padding: 18px 0 22px;
+    }
+    .mag-band {
+      padding: 22px 0 32px;
+    }
   }
 
   /* ============================================================
@@ -1021,22 +1250,22 @@
      ============================================================ */
   .glass {
     background: var(--glass-bg);
-    border: 2px solid var(--glass-border);
-    box-shadow: var(--glass-shadow);
-    border-radius: 2px;
+    color: var(--c-text);
+    border: 2.5px solid var(--glass-border);
+    border-radius: 0;
   }
   .glass-strong {
     background: var(--glass-strong);
-    border: 2.5px solid var(--glass-border);
-    box-shadow: var(--glass-shadow);
-    border-radius: 2px;
+    color: var(--c-text);
+    border: 3px solid var(--glass-border);
+    border-radius: 0;
+    box-shadow: 4px 4px 0 rgba(21, 21, 43, 0.14);
   }
   .glass-pill {
     background: var(--pill-bg);
     color: var(--c-text);
-    border: 2.5px solid var(--pill-border);
-    box-shadow: var(--pill-shadow);
-    border-radius: 2px;
+    border: 2px solid var(--pill-border);
+    border-radius: 0;
     transition: border-color .15s ease, background-color .15s ease, color .15s ease;
   }
   .glass-pill:hover {
@@ -1047,24 +1276,23 @@
   /* Etkileşimli dergi butonları */
   .glass-btn {
     display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    min-height: 40px;
     background: var(--gbtn-bg);
     color: var(--c-text);
     border: 2px solid var(--gbtn-border);
-    box-shadow: var(--gbtn-shadow);
-    border-radius: 2px;
-    padding: .48rem .9rem;
+    border-radius: 0;
+    padding: .45rem .9rem;
     font-size: .84rem;
-    font-weight: 700;
+    font-weight: 800;
     cursor: pointer;
-    transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .14s ease, box-shadow .15s ease;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
   }
   .glass-btn:hover:not(:disabled) {
     background: var(--gbtn-hover-bg);
     color: var(--gbtn-hover-fg);
     border-color: var(--gbtn-hover-border);
-    transform: translate(-1px, -1px);
+    text-decoration: none;
   }
-  .glass-btn:active:not(:disabled) { transform: translate(0, 0); }
   .glass-btn:disabled { opacity: .45; cursor: not-allowed; }
 
   .glass-btn-active {
@@ -1091,10 +1319,10 @@
 
   .glass-card {
     background: var(--glass-bg);
+    color: var(--c-text);
     border: 2.5px solid var(--glass-border);
-    box-shadow: var(--glass-shadow);
-    border-radius: 2px;
-    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+    border-radius: 0;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
   }
   .glass-card:hover {
     transform: translate(-2px, -2px);
@@ -1103,19 +1331,19 @@
 
   .btn-primary {
     display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+    min-height: 42px;
     background: var(--btn-primary-bg); color: var(--c-on-accent);
-    border: 2px solid var(--btn-primary-border);
-    border-radius: 2px; font-weight: 800;
-    padding: .58rem 1.2rem; cursor: pointer;
-    transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .14s ease;
+    border: 2.5px solid var(--btn-primary-border);
+    border-radius: 0; font-weight: 800;
+    padding: .55rem 1.25rem; cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
   }
   .btn-primary:hover {
     background: var(--btn-primary-hover-bg);
     color: var(--btn-primary-hover-fg);
     border-color: var(--btn-primary-hover-bg);
-    transform: translate(-1px, -1px);
+    text-decoration: none;
   }
-  .btn-primary:active { transform: translate(0, 0); }
 
   /* En ucuz mağaza vurgusu */
   .stores li.store-best-glow,
@@ -1123,7 +1351,7 @@
     background: var(--best-bg);
     border-color: var(--best-border);
     border-width: 2.5px;
-    border-radius: 2px;
+    border-radius: 0;
   }
   .stores li.store-best-glow:hover,
   .store-best-glow:hover {
@@ -1139,7 +1367,7 @@
     box-shadow: 0 4px 0 rgba(21, 21, 43, 0.35);
   }
 
-  /* Otomatik kayan manga şeridi (gizli scrollbar) */
+  /* Otomatik kayan / yatay kaydırmalı şerit (gizli scrollbar) */
   .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 

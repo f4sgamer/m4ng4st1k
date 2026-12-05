@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CommissionCalculator } from "@/components/CommissionCalculator";
+import { PageBand, PageHero } from "@/components/PageBand";
 
 export const metadata: Metadata = {
   title: "İkinci El Ücretler ve Alıcı Güvencesi — Mangastik",
@@ -38,35 +39,38 @@ const PRINCIPLES = [
 
 export default function CommissionsPage() {
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-3xl">
-          <p className="text-xs text-muted">
-            <Link href="/ikinci-el" className="hover:text-accent2">‹ İkinci El Pazarına dön</Link>
-          </p>
-          <h1 className="page-title mt-1">Şeffaf Ücretler ve Alıcı Güvencesi</h1>
-          <p className="mt-1.5 text-sm text-muted">
-            İkinci el manga alım-satımında ne satıcıyı ne alıcıyı yoran, tüm kesintileri önceden kuruşu kuruşuna gösteren adil tarife.
-          </p>
-        </div>
-        <Link href="/ikinci-el/sat" className="btn-primary px-5 py-2.5 text-sm">
-          30 Saniyede İlan Ver →
-        </Link>
-      </div>
+    <>
+      <PageHero
+        tone="yl"
+        crumbs={[
+          { label: "Ana sayfa", href: "/" },
+          { label: "İkinci El Pazarı", href: "/ikinci-el" },
+          { label: "Ücretler & Güvence" },
+        ]}
+        title="Şeffaf Ücretler ve Alıcı Güvencesi"
+        subtitle="İkinci el manga alım-satımında ne satıcıyı ne alıcıyı yoran, tüm kesintileri önceden kuruşu kuruşuna gösteren adil tarife."
+        actions={
+          <Link href="/ikinci-el/sat" className="btn-primary text-sm">
+            30 Saniyede İlan Ver →
+          </Link>
+        }
+      />
 
-      <CommissionCalculator />
+      <PageBand tone="wh" innerClassName="space-y-10">
+        <CommissionCalculator />
 
-      <section className="space-y-4">
-        <h2 className="page-title">Mangastik Pazaryeri İlkeleri</h2>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {PRINCIPLES.map((p) => (
-            <article key={p.title} className="glass p-5">
-              <h3 className="font-display text-lg font-bold">{p.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{p.body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-    </div>
+        <section className="space-y-4">
+          <h2 className="mag-section-h2">Mangastik Pazaryeri İlkeleri</h2>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {PRINCIPLES.map((p) => (
+              <article key={p.title} className="mag-panel p-5">
+                <h3 className="font-display text-lg">{p.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{p.body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      </PageBand>
+    </>
   );
 }

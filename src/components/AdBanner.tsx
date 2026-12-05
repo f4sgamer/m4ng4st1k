@@ -40,7 +40,7 @@ export function AdBanner({
   return (
     <aside
       aria-label={label}
-      className={`rounded-2xl border border-line/60 bg-bg/40 px-3 py-2.5 text-center ${className}`}
+      className={`border-2 border-dashed border-[var(--mag-border)] bg-[var(--c-card)] px-3 py-2.5 text-center ${className}`}
     >
       <p className="mb-1.5 text-[10px] font-semibold tracking-wider text-muted uppercase">{label}</p>
       <div className="mx-auto min-h-[90px] w-full max-w-[970px] overflow-hidden">

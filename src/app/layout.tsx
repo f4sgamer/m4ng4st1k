@@ -89,7 +89,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteChrome user={userBrief} showSecondhand={SHOW_SECONDHAND} dateLabel={dateLabel}>
           {children}
         </SiteChrome>
-        <MobileBar user={userBrief} />
+        <MobileBar user={userBrief} showSecondhand={SHOW_SECONDHAND} />
       </body>
     </html>
   );

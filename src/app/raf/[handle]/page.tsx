@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { publicUserShelf } from "@/db/queries";
 import { FollowShelfButton } from "@/components/FollowShelfButton";
+import { PageBand, PageHero } from "@/components/PageBand";
 import { PersonalBookcase } from "@/components/PersonalBookcase";
 import { currentUser } from "@/lib/auth";
 import { buildPersonalShelves } from "@/lib/shelf";
@@ -28,31 +29,37 @@ export default async function PublicShelfPage({ params }: Props) {
   const intro = `${profile.seriesCount} seri · ${profile.totalOwned} cilt${profile.topPublisher ? ` · En çok ${profile.topPublisher}` : ""} · Tahmini değer ${formatPrice(profile.marketValue)}`;
 
   return (
-    <div className="space-y-5">
-      <div className="glass flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
-        <div>
-          <p className="text-xs font-semibold text-accent2">Herkese açık kişisel kitaplık</p>
-          <p className="mt-0.5 text-sm text-muted">
-            Kitap sırtlarına tıklayarak <b className="text-ink">@{profile.handle}</b> kullanıcısının özel not defterlerini görebilirsin.
-          </p>
-        </div>
-        <FollowShelfButton
-          handle={profile.handle}
-          initialFollowing={profile.isFollowing}
-          initialCount={profile.followerCount}
-          loggedIn={Boolean(user)}
-          isOwner={user?.id === profile.userId}
-        />
-      </div>
-
-      <PersonalBookcase
-        shelves={buildPersonalShelves(profile.shelves)}
+    <>
+      <PageHero
+        tone="yl"
+        crumbs={[{ label: "Ana sayfa", href: "/" }, { label: `@${profile.handle}` }]}
+        eyebrow={<span className="mag-badge mag-badge-ink">Herkese açık kişisel kitaplık</span>}
         title={`@${profile.handle} kitaplığı`}
-        intro={intro}
-        readOnly
-        publicHandle={profile.handle}
+        subtitle={
+          <>
+            {intro} — Kitap sırtlarına tıklayarak özel not defterlerini inceleyebilirsin.
+          </>
+        }
+        actions={
+          <FollowShelfButton
+            handle={profile.handle}
+            initialFollowing={profile.isFollowing}
+            initialCount={profile.followerCount}
+            loggedIn={Boolean(user)}
+            isOwner={user?.id === profile.userId}
+          />
+        }
       />
-    </div>
+
+      <PageBand tone="wh">
+        <PersonalBookcase
+          shelves={buildPersonalShelves(profile.shelves)}
+          title="Raflardaki seriler"
+          intro="Bir kitabın sırtına tıklayarak not defterini ve puanını incele"
+          readOnly
+          publicHandle={profile.handle}
+        />
+      </PageBand>
+    </>
   );
 }
-
