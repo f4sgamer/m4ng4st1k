@@ -44,9 +44,17 @@ function extractScannedCode(raw: string): { isbn?: string; mangaSlug?: string } 
   return digits ? { isbn: digits } : {};
 }
 
-export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; label: string }[] }) {
+export function BarcodeScanner({
+  sampleIsbns,
+  autoCamera = false,
+  initialIsbn = "",
+}: {
+  sampleIsbns: { isbn: string; label: string }[];
+  autoCamera?: boolean;
+  initialIsbn?: string;
+}) {
   const router = useRouter();
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(initialIsbn);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -67,6 +75,7 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
   const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const soundOnRef = useRef(soundOn);
+  const unmountedRef = useRef(false);
   const lastScanRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
 
   useEffect(() => {
@@ -143,12 +152,16 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
     setCamOn(false);
   }, []);
 
-  useEffect(() => () => {
-    stopCamera();
-    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
-    if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
-      void audioCtxRef.current.close().catch(() => {});
-    }
+  useEffect(() => {
+    unmountedRef.current = false;
+    return () => {
+      unmountedRef.current = true;
+      stopCamera();
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+      if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
+        void audioCtxRef.current.close().catch(() => {});
+      }
+    };
   }, [stopCamera]);
 
   /** Sonuç veya hata geldiğinde sayfayı yumuşakça ürün fiyatlarına doğru aşağı kaydırır. */
@@ -226,7 +239,8 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
     }
   }, [batch, mutate, router]);
 
-  const startCamera = async () => {
+  const startCamera = useCallback(async () => {
+    if (streamRef.current) return;
     setCamHint(null);
     unlockAudio();
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -239,6 +253,10 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      if (unmountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       setCamOn(true);
       requestAnimationFrame(() => {
@@ -282,7 +300,22 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
       setCamHint("Kamera izni verilmedi veya kamera başlatılamadı.");
       stopCamera();
     }
-  };
+  }, [lookup, playScanBeep, stopCamera, unlockAudio]);
+
+  const autoInitKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    const key = `${autoCamera ? "1" : "0"}:${initialIsbn}`;
+    if (autoInitKeyRef.current === key) return;
+    autoInitKeyRef.current = key;
+    if (initialIsbn) {
+      setCode(initialIsbn);
+      void lookup(initialIsbn);
+      return;
+    }
+    if (autoCamera) {
+      void startCamera();
+    }
+  }, [autoCamera, initialIsbn, lookup, startCamera]);
 
   return (
     <div ref={scannerTopRef} className="space-y-6 scroll-mt-20">

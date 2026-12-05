@@ -1365,7 +1365,7 @@
     border-color: var(--best-border);
   }
 
-  /* Mobil alt bar ortadaki dergi menü butonu */
+  /* Mobil alt bar ortadaki dergi arama butonu */
   .mob-fab-glow {
     background: var(--fab-bg);
     color: var(--fab-fg);

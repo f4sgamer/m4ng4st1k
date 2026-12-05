@@ -13,10 +13,18 @@ export const metadata: Metadata = {
   alternates: { canonical: "/tara" },
 };
 
-export default async function ScanPage() {
-  const samples = await rows<{ isbn: string; title: string; number: number; label: string | null }>(sql`
-    SELECT v.isbn, s.title, v.number, v.label FROM volumes v JOIN series s ON s.id = v.series_id
-    WHERE v.isbn IS NOT NULL ORDER BY s.popularity DESC, v.number LIMIT 3`);
+type Props = { searchParams: Promise<{ kamera?: string; isbn?: string }> };
+
+export default async function ScanPage({ searchParams }: Props) {
+  const [sp, samples] = await Promise.all([
+    searchParams,
+    rows<{ isbn: string; title: string; number: number; label: string | null }>(sql`
+      SELECT v.isbn, s.title, v.number, v.label FROM volumes v JOIN series s ON s.id = v.series_id
+      WHERE v.isbn IS NOT NULL ORDER BY s.popularity DESC, v.number LIMIT 3`),
+  ]);
+  const autoCamera = sp.kamera === "1" || sp.kamera === "true";
+  const initialIsbn = typeof sp.isbn === "string" ? sp.isbn.replace(/\D/g, "").slice(0, 13) : "";
+
   return (
     <>
       <PageHero
@@ -29,7 +37,11 @@ export default async function ScanPage() {
 
       <PageBand tone="wh">
         <div className="mx-auto max-w-3xl">
-          <BarcodeScanner sampleIsbns={samples.map((x) => ({ isbn: x.isbn, label: volumeName(x.title, x.number, x.label) }))} />
+          <BarcodeScanner
+            sampleIsbns={samples.map((x) => ({ isbn: x.isbn, label: volumeName(x.title, x.number, x.label) }))}
+            autoCamera={autoCamera}
+            initialIsbn={initialIsbn}
+          />
         </div>
       </PageBand>
     </>
