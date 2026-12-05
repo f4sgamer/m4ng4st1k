@@ -74,7 +74,11 @@ export function MarketplaceLinks({
               target="_blank"
               rel="sponsored nofollow noopener"
               onClick={() => trackDirectClick(item)}
-              aria-label={`${item.name} üzerinde ${subject} ara ve güncel fiyatı gör`}
+              aria-label={
+                item.directProduct
+                  ? `${item.name} üzerinde ${subject} ürün sayfasına git`
+                  : `${item.name} üzerinde ${subject} ara ve güncel fiyatı gör`
+              }
               className="glass-card flex min-h-14 h-full items-center justify-between gap-2.5 p-3"
             >
               <div className="flex min-w-0 items-center gap-2.5">
@@ -88,7 +92,7 @@ export function MarketplaceLinks({
                 aria-hidden
                 className="shrink-0 border-2 border-[var(--mag-border)] bg-bg px-2.5 py-1 text-[11px] font-extrabold text-accent2"
               >
-                Gör ↗
+                {item.directProduct ? "Ürüne git ↗" : "Gör ↗"}
               </span>
             </a>
           </li>

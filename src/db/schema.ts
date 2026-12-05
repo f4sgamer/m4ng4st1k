@@ -82,6 +82,8 @@ export const volumes = pgTable("volumes", {
   number: integer("number").notNull(),
   slug: text("slug").notNull().unique(),
   isbn: text("isbn").unique(),
+  /** Doğrulanmış Amazon.com.tr ürün kodu (10 haneli ASIN / ISBN-10). Varsa doğrudan /dp/{ASIN} sayfasına gider. */
+  amazonAsin: text("amazon_asin"),
   /** Birden çok cildi içeren baskılar için "25-26" gibi gösterim; yoksa number kullanılır. */
   label: text("label"),
   coverUrl: text("cover_url"),
@@ -95,7 +97,11 @@ export const volumes = pgTable("volumes", {
   /** Türkçe karakterleri sadeleştirilmiş arama metni (lib/text.ts içindeki fold). */
   searchText: text("search_text").notNull(),
   createdAt: createdAt(),
-}, (t) => [uniqueIndex("volumes_series_number_uq").on(t.seriesId, t.number), index("volumes_release_idx").on(t.releaseDate)]);
+}, (t) => [
+  uniqueIndex("volumes_series_number_uq").on(t.seriesId, t.number),
+  index("volumes_release_idx").on(t.releaseDate),
+  index("volumes_amazon_asin_idx").on(t.amazonAsin),
+]);
 
 /* ---------- Mağaza ürünleri ve fiyat ---------- */
 /** Mağazadan gelen ham ürün. volumeId boş olabilir: eşleşme bekliyor demektir. */

@@ -1,11 +1,12 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray } from "drizzle-orm";
-import { getDb } from "@/db/client";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { getDb, rows } from "@/db/client";
 import * as s from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { normalizeAdSlot, normalizeAdsenseClient } from "@/lib/ads";
-import { validateAffiliateTemplate } from "@/lib/affiliate";
+import { isbn10ToIsbn13, parseAmazonImportLine, validateAffiliateTemplate } from "@/lib/affiliate";
+import { resolveAmznShortUrl } from "@/lib/affiliate-server";
 import {
   createDedicatedPageForListing,
   getAiSettings,
@@ -376,3 +377,100 @@ export async function saveAiSettings(_: Result, f: FormData): Promise<Result> {
   return { ok: "Yapay zeka otomasyon ayarları kaydedildi." };
 }
 
+async function findVolumeForAmazonImport(targetSlug: string | null, targetIsbn: string | null): Promise<{ id: number } | null> {
+  if (targetSlug) {
+    const [bySlug] = await rows<{ id: number }>(sql`SELECT id FROM volumes WHERE slug = ${targetSlug} LIMIT 1`);
+    return bySlug ?? null;
+  }
+  if (targetIsbn) {
+    const [byIsbn] = await rows<{ id: number }>(sql`
+      SELECT v.id FROM volumes v
+      WHERE v.isbn = ${targetIsbn}
+         OR EXISTS (SELECT 1 FROM listings lx WHERE lx.volume_id = v.id AND lx.isbn = ${targetIsbn})
+      LIMIT 1
+    `);
+    return byIsbn ?? null;
+  }
+  return null;
+}
+
+/**
+ * Yönetici panelinden toplu `https://amzn.to/...`, `https://www.amazon.com.tr/.../dp/...`
+ * veya ASIN listesini ayrıştırır; ISBN-10 kodlarını otomatik ISBN-13'e çevirerek katalogdaki
+ * ciltlerle eşleştirip `volumes.amazon_asin` alanına kaydeder.
+ */
+export async function importAmazonLinks(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const raw = str(f, "linkler");
+  if (!raw) return { error: "En az bir Amazon linki veya ASIN yapıştır." };
+
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !l.startsWith("#"));
+  if (!lines.length) return { error: "İşlenecek geçerli satır bulunamadı." };
+  if (lines.length > 100) return { error: "Tek seferde en fazla 100 satır eklenebilir." };
+
+  const parsed = lines.map((line) => parseAmazonImportLine(line)).filter((x): x is NonNullable<typeof x> => x !== null);
+
+  // Kısa linkleri (https://amzn.to/...) 5'li gruplar halinde yalnızca Location başlığıyla çözümle.
+  const resolved: { targetSlug: string | null; targetIsbn: string | null; asin: string | null; raw: string }[] = [];
+  for (let i = 0; i < parsed.length; i += 5) {
+    const chunk = parsed.slice(i, i + 5);
+    const out = await Promise.all(
+      chunk.map(async (row) => {
+        const asin = row.asin ?? (row.shortUrl ? await resolveAmznShortUrl(row.shortUrl) : null);
+        return { targetSlug: row.targetSlug, targetIsbn: row.targetIsbn, asin, raw: row.raw };
+      }),
+    );
+    resolved.push(...out);
+  }
+
+  const db = await getDb();
+  let matched = 0;
+  const misses: string[] = [];
+
+  for (const row of resolved) {
+    if (!row.asin) {
+      misses.push(`ASIN çözülemedi: ${row.raw.slice(0, 48)}`);
+      continue;
+    }
+    const autoIsbn = !row.targetSlug && !row.targetIsbn ? isbn10ToIsbn13(row.asin) : null;
+    const isbnToLookup = row.targetIsbn ?? autoIsbn;
+    if (!row.targetSlug && !isbnToLookup) {
+      misses.push(`${row.asin} (ISBN-10 değil; başına cilt slug'ı veya ISBN-13 ekle)`);
+      continue;
+    }
+    const vol = await findVolumeForAmazonImport(row.targetSlug, isbnToLookup);
+    if (!vol) {
+      misses.push(`${row.asin} (${row.targetSlug ?? isbnToLookup} katalogda yok)`);
+      continue;
+    }
+    await db.update(s.volumes).set({ amazonAsin: row.asin }).where(eq(s.volumes.id, vol.id));
+    matched++;
+  }
+
+  if (matched > 0) {
+    revalidatePath("/", "layout");
+    revalidatePath("/yonetim/ortaklik");
+  }
+
+  const missPreview = misses.slice(0, 3).join("; ") + (misses.length > 3 ? ` (+${misses.length - 3} daha)` : "");
+  if (matched === 0) {
+    return { error: `Hiçbir satır eşleştirilemedi. ${missPreview}` };
+  }
+  if (misses.length > 0) {
+    return { ok: `${matched} cilt güncellendi, ${misses.length} satır atlandı (${missPreview}).` };
+  }
+  return { ok: `${matched} manga cildine doğrudan Amazon.com.tr ürün bağlantısı kaydedildi ve canlıya yansıdı.` };
+}
+
+export async function clearAmazonAsin(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "id");
+  if (!id) return { error: "Geçersiz cilt kaydı." };
+  await (await getDb()).update(s.volumes).set({ amazonAsin: null }).where(eq(s.volumes.id, id));
+  revalidatePath("/", "layout");
+  revalidatePath("/yonetim/ortaklik");
+  return { ok: "Doğrudan Amazon ürün linki kaldırıldı (arama linkine dönüldü)." };
+}

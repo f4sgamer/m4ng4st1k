@@ -134,3 +134,43 @@ export const adminAffiliatePartners = () => rows<AffiliatePartnerRow>(sql`
          (SELECT count(*)::int FROM partner_click_events c WHERE c.partner_id = ap.id) AS "clicksTotal"
   FROM affiliate_partners ap
   ORDER BY ap.sort_order, ap.id`);
+
+export type AmazonDirectVolumeRow = {
+  id: number;
+  slug: string;
+  seriesTitle: string;
+  number: number;
+  label: string | null;
+  isbn: string | null;
+  amazonAsin: string;
+};
+
+export async function adminAmazonDirectLinks(limit = 60): Promise<{
+  totalLinked: number;
+  totalVolumes: number;
+  items: AmazonDirectVolumeRow[];
+}> {
+  const [[counts], items] = await Promise.all([
+    rows<{ totalLinked: number; totalVolumes: number }>(sql`
+      SELECT
+        count(*) FILTER (WHERE v.amazon_asin IS NOT NULL AND btrim(v.amazon_asin) <> '')::int AS "totalLinked",
+        count(*)::int AS "totalVolumes"
+      FROM volumes v
+      JOIN series s ON s.id = v.series_id
+      JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+    `),
+    rows<AmazonDirectVolumeRow>(sql`
+      SELECT v.id, v.slug, s.title AS "seriesTitle", v.number, v.label, v.isbn, v.amazon_asin AS "amazonAsin"
+      FROM volumes v
+      JOIN series s ON s.id = v.series_id
+      WHERE v.amazon_asin IS NOT NULL AND btrim(v.amazon_asin) <> ''
+      ORDER BY v.id DESC
+      LIMIT ${limit}
+    `),
+  ]);
+  return {
+    totalLinked: counts?.totalLinked ?? 0,
+    totalVolumes: counts?.totalVolumes ?? 0,
+    items,
+  };
+}

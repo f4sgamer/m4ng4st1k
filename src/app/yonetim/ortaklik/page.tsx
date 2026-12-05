@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { AdminForm } from "@/components/AdminForm";
 import { StoreLogo } from "@/components/StoreLogo";
-import { adminAffiliatePartners, adminStores } from "@/db/admin";
+import { adminAffiliatePartners, adminAmazonDirectLinks, adminStores } from "@/db/admin";
 import { buildAdsTxt, getAdSettings } from "@/lib/ads";
-import { buildPartnerTargetUrl, hasConfiguredAffiliate } from "@/lib/affiliate";
+import { buildAmazonProductUrl, buildPartnerTargetUrl, hasConfiguredAffiliate } from "@/lib/affiliate";
 import { requireAdmin } from "@/lib/auth";
-import { saveAdSettings, saveAffiliatePartner } from "../islemler";
+import { volumeName } from "@/lib/text";
+import { clearAmazonAsin, importAmazonLinks, saveAdSettings, saveAffiliatePartner } from "../islemler";
 
 const PARTNER_GUIDES: Record<
   string,
@@ -14,7 +15,7 @@ const PARTNER_GUIDES: Record<
   "amazon-tr": {
     signupUrl: "https://gelirortakligi.amazon.com.tr/",
     signupLabel: "Amazon Türkiye Gelir Ortaklığı",
-    tip: "Onay aldıktan sonra paneldeki Mağaza Kimliği / Takip Kimliğini (ör. mangastik-21) yukarıdaki Takip Kodu alanına yaz. Amazon kuralları gereği 'Doğrudan link' açık kalmalı.",
+    tip: "Takip Kodun (ör. mangastik-21) tanımlı olduğunda tüm cilt ve seri sayfalarındaki Amazon bağlantıları otomatik olarak komisyonlu çalışır. Doğrulanmış ASIN girilen ciltler doğrudan /dp/ASIN ürün sayfasına, diğerleri sıfır kırık link garantisiyle Amazon kitap aramasına gider. Amazon kuralları gereği 'Doğrudan link' açık kalmalı.",
     placeholder: "İsteğe bağlı özel şablon (genelde boş bırakılır, sadece Takip Kodu yeterlidir)",
   },
   trendyol: {
@@ -33,12 +34,14 @@ const PARTNER_GUIDES: Record<
 
 export default async function AffiliateAdminPage() {
   await requireAdmin();
-  const [partners, stores, ads] = await Promise.all([
+  const [partners, stores, ads, amazonLinks] = await Promise.all([
     adminAffiliatePartners(),
     adminStores(),
     getAdSettings(),
+    adminAmazonDirectLinks(60),
   ]);
   const adsTxtPreview = buildAdsTxt(ads);
+  const amazonPartner = partners.find((p) => p.slug === "amazon-tr") ?? null;
 
   const partnerClicks7 = partners.reduce((a, p) => a + p.clicks7, 0);
   const partnerClicks30 = partners.reduce((a, p) => a + p.clicks30, 0);
@@ -86,6 +89,8 @@ export default async function AffiliateAdminPage() {
           {partners.map((p) => {
             const configured = hasConfiguredAffiliate(p);
             const sampleUrl = buildPartnerTargetUrl(p, "Berserk 1 manga");
+            const sampleDirectUrl =
+              p.slug === "amazon-tr" ? buildAmazonProductUrl(p, "6257586496") : null;
             const guide = PARTNER_GUIDES[p.slug];
             return (
               <li key={p.id} className="mag-panel p-5">
@@ -179,22 +184,122 @@ export default async function AffiliateAdminPage() {
                 </AdminForm>
 
                 {sampleUrl && (
-                  <div className="mt-3 border-2 border-line bg-bg/50 px-3 py-2 text-xs">
-                    <span className="font-bold text-muted">Örnek hedef (“Berserk 1. Cilt”): </span>
-                    <a
-                      href={sampleUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="break-all font-mono text-accent2 underline"
-                    >
-                      {sampleUrl}
-                    </a>
+                  <div className="mt-3 space-y-1 border-2 border-line bg-bg/50 px-3 py-2 text-xs">
+                    <div>
+                      <span className="font-bold text-muted">Örnek arama linki (“Berserk 1. Cilt”): </span>
+                      <a
+                        href={sampleUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="break-all font-mono text-accent2 underline"
+                      >
+                        {sampleUrl}
+                      </a>
+                    </div>
+                    {sampleDirectUrl && (
+                      <div>
+                        <span className="font-bold text-muted">Örnek doğrudan ürün linki (ASIN: 6257586496): </span>
+                        <a
+                          href={sampleDirectUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="break-all font-mono text-accent2 underline"
+                        >
+                          {sampleDirectUrl}
+                        </a>
+                      </div>
+                    )}
                   </div>
                 )}
               </li>
             );
           })}
         </ul>
+      </section>
+
+      {/* Amazon Doğrudan Ürün Linki / ASIN Toplu Ekleme */}
+      <section className="mag-panel space-y-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="mag-section-h2">Amazon.com.tr Doğrudan Ürün Linkleri (Toplu Ekleme)</h3>
+              <span className="mag-badge mag-badge-ok">
+                {amazonLinks.totalLinked} / {amazonLinks.totalVolumes} cilt bağlı
+              </span>
+            </div>
+            <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-muted">
+              Amazon SiteStripe’tan aldığın <code className="font-mono">https://amzn.to/...</code> kısa linklerini,{" "}
+              <code className="font-mono">amazon.com.tr/.../dp/...</code> ürün adreslerini veya 10 haneli ASIN kodlarını satır satır yapıştır.
+              Kitap ASIN’i ISBN-10 ise (ör. <code className="font-mono">6257586496</code> → <code className="font-mono">9786257586498</code>)
+              katalogdaki manga cildi <b>otomatik eşleşir</b>. <code className="font-mono">B0...</code> kodlu ürünlerde satır başına cilt slug’ı
+              veya ISBN-13 yazabilirsin (ör. <code className="font-mono">berserk-cilt-1 https://amzn.to/...</code>).
+            </p>
+          </div>
+        </div>
+
+        <AdminForm
+          action={importAmazonLinks}
+          submit="Eşleştir ve Kaydet"
+          className="space-y-3"
+        >
+          <label className="block">
+            <span className="adm-lab">Amazon linkleri veya ASIN listesi (her satıra 1 kayıt, tek seferde en fazla 100)</span>
+            <textarea
+              name="linkler"
+              rows={5}
+              className="adm-in mt-1 w-full font-mono text-xs"
+              placeholder={
+                "https://amzn.to/3Xttbls\nhttps://www.amazon.com.tr/dp/625758650X\nberserk-cilt-1 https://amzn.to/..."
+              }
+            />
+          </label>
+        </AdminForm>
+
+        {amazonLinks.items.length > 0 && (
+          <div className="overflow-x-auto border-t-2 border-line pt-4">
+            <table className="adm">
+              <thead>
+                <tr>
+                  <th>Cilt</th>
+                  <th>ISBN-13</th>
+                  <th>Amazon ASIN</th>
+                  <th>Canlı Ortaklık Linki</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody>
+                {amazonLinks.items.map((row) => {
+                  const href = amazonPartner
+                    ? buildAmazonProductUrl(amazonPartner, row.amazonAsin)
+                    : `https://www.amazon.com.tr/dp/${row.amazonAsin}`;
+                  return (
+                    <tr key={row.id}>
+                      <td className="font-bold">
+                        <Link href={`/manga/${row.slug}`} className="underline decoration-dotted hover:text-accent2">
+                          {volumeName(row.seriesTitle, row.number, row.label)}
+                        </Link>
+                      </td>
+                      <td className="font-mono text-xs text-muted">{row.isbn ?? "—"}</td>
+                      <td className="font-mono text-xs font-bold">{row.amazonAsin}</td>
+                      <td className="max-w-xs truncate font-mono text-xs">
+                        {href ? (
+                          <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent2 underline">
+                            {href}
+                          </a>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td>
+                        <AdminForm action={clearAmazonAsin} submit="Kaldır" values={{ id: row.id }} plain />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* Mevcut Kitapçı Mağazaları Özeti */}

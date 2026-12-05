@@ -21,13 +21,21 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const kaynak = url.searchParams.get("kaynak") === "oop" ? "oop" : undefined;
 
   let query: string | null = null;
+  let amazonAsin: string | null = null;
   let volumeId: number | null = null;
   let seriesId: number | null = null;
   let source: "volume" | "series" | "oop" = kaynak ?? "volume";
 
   if (ciltRaw && /^\d{1,9}$/.test(ciltRaw)) {
-    const [v] = await rows<{ id: number; seriesId: number; seriesTitle: string; number: number; label: string | null }>(sql`
-      SELECT v.id, v.series_id AS "seriesId", s.title AS "seriesTitle", v.number, v.label
+    const [v] = await rows<{
+      id: number;
+      seriesId: number;
+      seriesTitle: string;
+      number: number;
+      label: string | null;
+      amazonAsin: string | null;
+    }>(sql`
+      SELECT v.id, v.series_id AS "seriesId", s.title AS "seriesTitle", v.number, v.label, v.amazon_asin AS "amazonAsin"
       FROM volumes v JOIN series s ON s.id = v.series_id
       WHERE v.id = ${Number(ciltRaw)}
       LIMIT 1
@@ -35,6 +43,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     if (v) {
       volumeId = v.id;
       seriesId = v.seriesId;
+      amazonAsin = v.amazonAsin;
       query = buildMangaSearchQuery({ seriesTitle: v.seriesTitle, number: v.number, label: v.label });
     }
   } else if (seriRaw && /^\d{1,9}$/.test(seriRaw)) {
@@ -49,7 +58,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   }
 
   if (!query) return new Response("Bulunamadı", { status: 404 });
-  const target = buildPartnerTargetUrl(partner, query);
+  const target = buildPartnerTargetUrl(partner, query, { amazonAsin });
   if (!target) return new Response("Bulunamadı", { status: 404 });
 
   try {

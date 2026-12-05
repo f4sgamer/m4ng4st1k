@@ -85,6 +85,13 @@
       "when": 1796460325895,
       "tag": "0011_ai_eslestirme",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796492277559,
+      "tag": "0012_amazon_urun_linkleri",
+      "breakpoints": true
     }
   ]
 }

@@ -8,7 +8,7 @@ import { matchCatalogSeries, type CatalogSeriesEntry } from "@/ingest/news";
 
 export type VolumeCard = {
   id: number; slug: string; number: number; label: string | null; seriesTitle: string; seriesSlug: string;
-  publisher: string; author: string | null; isbn: string | null; coverUrl: string | null; releaseDate: string | null;
+  publisher: string; author: string | null; isbn: string | null; amazonAsin?: string | null; coverUrl: string | null; releaseDate: string | null;
   price: number | null; listPrice: number | null; store: string | null; storeSlug?: string | null; storeCount: number; prevPrice: number | null;
   allTimeLow: number | null; low90d: number | null; isAllTimeLow: boolean; isLow90d: boolean;
   /** Gerçek fiyat takibi geçmişinde (son 24s veya 90 gün) doğrulanan düşüş yüzdesi. */
@@ -48,7 +48,7 @@ const IS_RESTOCKED = sql`(b.price IS NOT NULL AND coalesce(hl."wasOut", false) A
 
 /** offer: en ucuz teklifi seçerken ilanlara uygulanacak ek koşul (mağaza, kargo). prevPrice: 24 saat önceki en düşük fiyat. */
 const cards = (offer: SQL = sql`true`) => sql`
-  SELECT v.id, v.slug, v.number, v.label, s.title AS "seriesTitle", s.slug AS "seriesSlug", p.name AS publisher, s.author, v.isbn,
+  SELECT v.id, v.slug, v.number, v.label, s.title AS "seriesTitle", s.slug AS "seriesSlug", p.name AS publisher, s.author, v.isbn, v.amazon_asin AS "amazonAsin",
          coalesce(${COVER}, ${SIBLING}) AS "coverUrl", ${COVER} IS NULL AS "borrowed", v.release_date::text AS "releaseDate",
          b.price, b.list_price AS "listPrice", b.store, b."storeSlug", coalesce(c.n, 0)::int AS "storeCount", pr.price AS "prevPrice",
          hl."allTimeLow", hl."low90d", ${IS_ALL_TIME_LOW} AS "isAllTimeLow", ${IS_LOW_90D} AS "isLow90d",

@@ -3,7 +3,10 @@ import { rows } from "@/db/client";
 import {
   buildMangaSearchQuery,
   buildPartnerTargetUrl,
+  extractAmazonAsin,
   hasConfiguredAffiliate,
+  isAmznShortUrl,
+  normalizeAmazonAsin,
   type AffiliatePartnerConfig,
   type MarketplaceLink,
 } from "./affiliate";
@@ -19,6 +22,34 @@ function applyEnvFallback(p: AffiliatePartnerConfig): AffiliatePartnerConfig {
     return { ...p, affiliateTemplate: process.env.HEPSIBURADA_AFFILIATE_TPL.trim() };
   }
   return p;
+}
+
+/**
+ * Resmi `https://amzn.to/...` kısa bağlantısının yönlendirme başlığını (Location) okuyarak
+ * Amazon.com.tr ürün ASIN'ini çıkarır. Amazon ürün sayfasını indirmez; yalnızca `amzn.to`
+ * yönlendirme başlığını kontrol eder.
+ */
+export async function resolveAmznShortUrl(shortUrl: string): Promise<string | null> {
+  if (!isAmznShortUrl(shortUrl)) return null;
+  const check = async (method: "HEAD" | "GET") => {
+    const res = await fetch(shortUrl.trim(), {
+      method,
+      redirect: "manual",
+      headers: { "User-Agent": "MangastikBot/1.0 (+https://mangastik.com)" },
+      signal: AbortSignal.timeout(6000),
+    });
+    const loc = res.headers.get("location");
+    res.body?.cancel().catch(() => {});
+    if (!loc) return null;
+    return extractAmazonAsin(loc);
+  };
+  try {
+    const fromHead = await check("HEAD");
+    if (fromHead) return fromHead;
+    return await check("GET");
+  } catch {
+    return null;
+  }
 }
 
 /** Aktif pazaryeri satış ortaklarını (Amazon.com.tr, Trendyol, Hepsiburada) getirir. */
@@ -55,6 +86,7 @@ export async function getAffiliatePartnerBySlug(slug: string): Promise<Affiliate
 /**
  * Bir cilt sayfası için Amazon.com.tr, Trendyol ve Hepsiburada satış ortaklığı bağlantılarını üretir.
  * - directLink = true (Amazon TR): link maskelenmeden doğrudan amazon.com.tr'ye gider; tıklama beacon ile sayılır.
+ * - Doğrulanmış `amazonAsin` varsa doğrudan `/dp/{ASIN}?tag=...` ürün sayfası açılır, yoksa temiz arama sayfası açılır.
  * - directLink = false (Trendyol / Hepsiburada): `/pazaryeri-git/[slug]?cilt=...` üstünden sayım yapılıp yönlendirilir.
  */
 export async function marketplaceLinksForVolume(v: {
@@ -62,6 +94,7 @@ export async function marketplaceLinksForVolume(v: {
   seriesTitle: string;
   number: number;
   label: string | null;
+  amazonAsin?: string | null;
   outOfStock?: boolean;
 }): Promise<MarketplaceLink[]> {
   const partners = await activeAffiliatePartners();
@@ -71,10 +104,12 @@ export async function marketplaceLinksForVolume(v: {
     label: v.label,
   });
   const source: MarketplaceLink["source"] = v.outOfStock ? "oop" : "volume";
+  const validAsin = normalizeAmazonAsin(v.amazonAsin);
 
   const out: MarketplaceLink[] = [];
   for (const p of partners) {
-    const target = buildPartnerTargetUrl(p, query);
+    const isDirectAmazonProduct = p.slug === "amazon-tr" && Boolean(validAsin);
+    const target = buildPartnerTargetUrl(p, query, { amazonAsin: validAsin });
     if (!target) continue;
     const href = p.directLink
       ? target
@@ -82,9 +117,10 @@ export async function marketplaceLinksForVolume(v: {
     out.push({
       slug: p.slug,
       name: p.name,
-      badge: p.badge || "Güncel fiyatı gör",
+      badge: isDirectAmazonProduct ? "Doğrudan ürün sayfası · Prime" : p.badge || "Güncel fiyatı gör",
       href,
       directLink: p.directLink,
+      directProduct: isDirectAmazonProduct,
       configured: hasConfiguredAffiliate(p),
       volumeId: v.id,
       source,

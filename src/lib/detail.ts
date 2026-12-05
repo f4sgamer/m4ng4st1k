@@ -21,6 +21,7 @@ export async function volumeDetail(v: VolumeCard): Promise<Detail> {
     seriesTitle: v.seriesTitle,
     number: v.number,
     label: v.label,
+    amazonAsin: v.amazonAsin ?? null,
     outOfStock: !hasStock,
   });
   const last = Math.max(0, ...all.map((o) => Number(o.lastSeen)));
