@@ -58,6 +58,7 @@ Dragon Ball||Maymun kuyruklu Goku, dilek gerçekleştiren yedi küreyi ararken d
 Drifters||Tarihin ünlü savaşçıları başka bir dünyada uyanır ve birbirlerine karşı savaşmaya başlar.
 Dr. Stone||İnsanlık taşa dönüştükten binlerce yıl sonra uyanan bir dahi, uygarlığı bilimle yeniden kurar.
 Dünyayı Değiştir||Savaşçı bir karakterle girdiği oyunda en baştan başlayan usta oyuncu, zirveye giden yolu yeniden kurar.
+Dünyayı Değiştir: Artık Seri Katilim|Seinen|Yuya Kanzaki'nin 5 ciltlik gerilim mangası; toplumdan dışlanmış genç Yuichi'nin bir seri katille beden değiştirmesiyle başlayan karanlık kaçış öyküsü.
 Elden Ring|Komedi|Arkadaşsız bir Lekeli'nin Altın Ağaç'a giden yolculuğunu anlatan esprili bir Elden Ring uyarlaması.
 Eleceed|Webtoon|Olağanüstü hızlı, kedi sever bir genç, yaralı bir kedinin aslında güçlü bir dövüşçü olduğunu öğrenir.
 Elfen Lied||Görünmez kollarıyla öldüren bir kız, laboratuvardan kaçınca hafızasını yitirip iki gencin yanına sığınır.
@@ -96,6 +97,7 @@ Huzurlu Kamp||Yalnız kamp yapmayı seven Rin ile hevesli Nadeşiko'nun doğa ve
 İlk Aşkım Sensin|Romantik|Gençlik aşkının izini süren, duygusal bir hikâye.
 İmparatorun Kızı|Webtoon|Yeniden doğduğunda zalim bir imparatorun kızı olan küçük prenses, sarayda hayatta kalmaya çalışır.
 İnsanlığımı Yitirirken||Osamu Dazai'nin romanı, Junji Ito'nun elinde psikolojik bir kâbusa dönüşür.
+İnsanlığımı Yitirirken - Japon Klasikleri|Diğer|Osamu Dazai'nin yarı otobiyografik başyapıtı; topluma yabancılaşan Yozo Oba'nın çocukluğundan yetişkinliğine uzanan varoluşsal çöküşünü anlatan Japon klasiği.
 İskelet Şövalye||Oyun karakterinin iskelet bedeniyle başka bir dünyada uyanan adam, görünüşünü saklayarak iyilik yapar.
 İyi Geceler Punpun||Sıradan bir çocuk olan Punpun'un büyürken yaşadığı aşk, kayıp ve yalnızlık.
 Joker / Tek|Komedi|Joker, bebeğe dönüşen Batman'i büyütmek zorunda kalır.
@@ -165,6 +167,7 @@ Parazit||Sağ eline bir uzaylı parazit yerleşen Şinici, onunla birlikte insan
 Pç Kurusu|Webtoon|Babasının bir seri katil olduğunu bilen genç, ona yardım etmekle karşı çıkmak arasında kalır.
 Radiant||Gökten düşen canavarlarla savaşan genç büyücü Seth, onların kaynağı Radiant'ı arar.
 Ragnarok Valkürleri||İnsanlığın yok edilip edilmeyeceğine, tanrılarla tarihin en büyük insanları arasındaki düellolar karar verir.
+Ragnarok Valkürleri - Tuhaf Öykü||Ragnarok Valkürleri evreninde Çin'in en güçlü savaşçısı Lu Bu Fengxian'ın Thor ile karşılaşmadan önceki efsanevi savaşlarını anlatan yan manga serisi.
 ReLife||İşsiz bir adam, bir deneyle on yaş gençleşip bir yıllığına liseye döner.
 Rosario||Yanlışlıkla canavarlar okuluna yazılan bir genç, güzel bir vampirle yakınlaşır.
 Şafağın Kızı||Sarayından kaçmak zorunda kalan prenses Yona, efsanevi ejderha savaşçılarını arar.
@@ -192,19 +195,23 @@ Spy x Family||Bir casus, bir suikastçı ve zihin okuyan bir kız, birbirinden h
 Suikast Sınıfı||Ay'ı patlatan bir yaratık öğretmen olur; öğrencilerinin görevi yıl bitmeden onu öldürmektir.
 Suzume||Felaketlere açılan kapıları kapatan bir gençle tanışan Suzume, Japonya boyunca yolculuğa çıkar.
 Sweet Home||Eve kapanan bir genç, insanların canavara dönüştüğü apartmanda hayatta kalmaya çalışır.
-Sword Art Online||Kirito, kaybolan Asuna'yı bulmak için perilerin yaşadığı yeni bir sanal dünyaya girer.
+Sword Art Online: Fairy Dance||Kirito, kaybolan Asuna'yı bulmak için perilerin yaşadığı yeni bir sanal dünyaya girer.
+Sword Art Online: Aincrad||Sanal gerçeklik oyunu Sword Art Online'a hapsolan on bin oyuncu arasında Kirito ve Asuna, Aincrad kalesinin 100 katını aşarak hayatta kalmaya çalışır.
 Takopi'nin||Mutluluk dağıtmak isteyen küçük bir uzaylı, mutsuz bir kızın hayatını düzeltmeye çalışır.
 Tanrı'nın Kulesi||Tek arkadaşının peşinden kuleye giren Bam, katları aşmak için sınavlardan geçer.
 Tearmoon|Fantastik|Giyotinde ölen bencil prenses, geçmişe dönünce kaderini değiştirmek için çabalar.
 Terk Edilmiş|Webtoon|Haksızca idam edilen imparatoriçe, çocukluğuna dönerek geleceğini değiştirmeye çalışır.
 The Breaker|Webtoon|Zorbalığa uğrayan bir öğrenci, öğretmeninin dövüş sanatları dünyasından bir usta olduğunu keşfeder.
 The Ghost in the Shell||Sibernetik bedenli binbaşı Kusanagi, zihinleri ele geçiren bir hacker'ın peşine düşer.
+The Ghost in the Shell 1.5||Binbaşı Motoko Kusanagi'nin ayrılışından sonra 9. Birim üyeleri Batou, Togusa ve Aramaki'nin siber suç vakalarını çözdüğü dört kısa dosyadan oluşan cilt.
 The Horizon|Webtoon|Savaşın ortasında yalnız kalan iki çocuk, bitmeyen bir yolda birlikte yürür.
 Titana Saldırı||İnsanlık dev duvarların ardında yaşarken titanlar duvarı aşınca Eren hepsini yok etmeye yemin eder.
 Titana Saldırı: Çöküşten||Duvarların düşmesinden yıllar önce, titanlara karşı savaşın ilk araçlarının doğuşu.
 Titana Saldırı - Kayıp||Titana Saldırı'nın kadın kahramanlarına odaklanan yan öyküler.
+Titana Saldırı Pişmanlık Yok||İnsanlığın en güçlü askeri Levi Ackerman'ın Yeraltı'ndan çıkıp Komutan Erwin Smith ile tanışarak Keşif Birliği'ne katılışını anlatan yan hikâye.
 Tokyo Gul||İnsan etiyle beslenen gulların organı nakledilince Kaneki, iki dünya arasında kalır.
 Tokyo Gul: RE||Gul özellikleri taşıyan bir müfettiş, ekibini yönetirken kayıp geçmişiyle yüzleşir.
+Tokyo Gûl: Günler||Anteiku kafesi ve Tokyo'nun gölgelerinde yaşayan gûlların ana hikâye aralarında geçen altı farklı yan öyküsünü anlatan hafif roman.
 Tokyo Revengers||Eski sevgilisinin öldüğünü öğrenen Takemiçi, geçmişe dönüp çetenin içinde kaderi değiştirmeye çalışır.
 Tomie||Güzelliğiyle erkekleri çıldırtan Tomie, her öldürüldüğünde yeniden geri döner.
 Toradora||Sert bakışlı ama nazik bir genç ile minik ama öfkeli Taiga, birbirlerinin aşkına yardım eder.
@@ -233,7 +240,7 @@ Yotsuba||Her şeye hayran kalan küçük Yotsuba'nın, sıradan günleri maceray
 Your Lie in April||Annesinin ölümünden sonra piyanoyu duyamayan dâhi, özgür ruhlu bir kemancıyla yeniden müziğe döner.
 Yumi'nin|Webtoon|Yumi'nin aşk ve iş hayatı, kafasının içindeki minik hücrelerin gözünden anlatılır.
 Zom 100||Zombi salgını, işinden bunalmış Akira için özgürlüktür; ölmeden yapacaklarının listesini çıkarır.
-Assassin's Creed|Tarihi|Suikastçı Shao Jun, imparatorluğun gölgesinde Tapınakçılara karşı savaşır.
+Assassin's Creed: Blade|Tarihi|Suikastçı Shao Jun, imparatorluğun gölgesinde Tapınakçılara karşı savaşır.
 Cadılar|Fantastik|
 Cadıların Cenneti|Fantastik|
 Çılgın Cadının|Webtoon|

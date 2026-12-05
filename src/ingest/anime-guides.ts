@@ -18,6 +18,8 @@ export type AnimeGuideEntry = {
   descriptionAnimeSentence: string;
   /** raf.txt'de özeti bulunmayan seriler için kısa Türkçe hikâye özeti */
   baseDescription?: string;
+  /** True ise mevcut (hatalı önek eşleşmeli) temel özeti baseDescription ile değiştirir */
+  replaceBaseDescription?: boolean;
   /** Ek başlık/slug eşleştirmeleri */
   aliases?: string[];
 };
@@ -57,17 +59,26 @@ export function resetAnimeGuideCache(): void {
   cachedByKey = null;
 }
 
+const EDITION_TAG_RE =
+  /\s*\((?:[^)]*(?:varyant|kapak|ciltli|özel baskı|şömizli|kuşe|baskı|koleksiyon)[^)]*)\)\s*$/i;
+
 export function resolveAnimeGuide(se: { slug: string; title: string; aliases?: string[] }): AnimeGuideEntry | null {
   const { bySlug, byKey } = loadGuides();
   if (bySlug[se.slug]) return bySlug[se.slug];
 
-  const candidates = [se.slug.replace(/-/g, " "), se.title, ...(se.aliases ?? [])];
+  const strippedTitle = se.title.replace(EDITION_TAG_RE, "").trim();
+  const candidates = [
+    se.slug.replace(/-/g, " "),
+    se.title,
+    ...(strippedTitle && strippedTitle !== se.title ? [strippedTitle] : []),
+    ...(se.aliases ?? []),
+  ];
   for (const c of candidates) {
     const k = seriesKey(c);
     if (k && byKey.has(k)) return byKey.get(k)!;
   }
   // "/" ile ayrılmış çift dilli başlıklarda parçaları da kontrol et (ör. "Ölüm Defteri / Death Note")
-  for (const part of se.title.split(/\s+\/\s+/)) {
+  for (const part of strippedTitle.split(/\s+\/\s+/)) {
     const k = seriesKey(part);
     if (k && byKey.has(k)) return byKey.get(k)!;
   }
@@ -75,7 +86,7 @@ export function resolveAnimeGuide(se: { slug: string; title: string; aliases?: s
 }
 
 const ANIME_SENTENCE_MARKER =
-  /\s*(?:Animesi\b|Anime filmi\b|Anime uyarlaması\b|Animasyon uyarlaması\b|Bu serinin (?:animesi|henüz yayımlanmış bir anime uyarlaması)\b|Donghua\b|Orijinal anime\b|OVA uyarlaması\b)[\s\S]*$/;
+  /\s*(?:Animesi\b|Animesinin\b|Anime filmi\b|Anime uyarlaması\b|Animasyon uyarlaması\b|Bu serinin (?:animesi|henüz yayımlanmış bir anime uyarlaması)\b|Donghua\b|Orijinal anime\b|OVA uyarlaması\b)[\s\S]*$/;
 
 /** Önceki otomatik anime kapsam cümlesini temizleyip yalnızca temel seri özetini döndürür. */
 export function stripAnimeDescriptionSuffix(description: string | null | undefined): string {
@@ -102,7 +113,8 @@ export function composeSeriesDescription(
   if (!sentence) return baseRaw || guide.baseDescription?.trim() || null;
 
   const stripped = stripAnimeDescriptionSuffix(baseRaw);
-  const base = stripped || guide.baseDescription?.trim() || "";
+  const overrideBase = guide.replaceBaseDescription ? guide.baseDescription?.trim() : "";
+  const base = overrideBase || stripped || guide.baseDescription?.trim() || "";
   if (!base) return sentence;
   if (base.includes(sentence)) return base;
   return `${ensurePunctuation(base)} ${sentence}`;

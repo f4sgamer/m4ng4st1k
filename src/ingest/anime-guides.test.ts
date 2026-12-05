@@ -12,8 +12,8 @@ describe("Anime devam rehberi veri tabanı ve açıklama birleştirici", () => {
   const map = getAnimeGuideMap();
   const entries = Object.entries(map);
 
-  it("tüm 428 canlı seriyi ve demo takma adlarını geçerli şemayla içerir", () => {
-    assert.ok(entries.length >= 428, `En az 428 kayıt beklenirdi, bulunan: ${entries.length}`);
+  it("tüm 740 canlı seriyi ve demo takma adlarını geçerli şemayla içerir", () => {
+    assert.ok(entries.length >= 740, `En az 740 kayıt beklenirdi, bulunan: ${entries.length}`);
 
     const enLeak = /\b(?:Vol\s+\d|Chap\s+\d|Season\s+\d|Abridged|Original Ending|Skips Chap|EP\s+\d)\b/;
     for (const [slug, g] of entries) {
@@ -70,6 +70,31 @@ describe("Anime devam rehberi veri tabanı ve açıklama birleştirici", () => {
     assert.equal(dn.status, "aired");
     assert.equal(dn.animeResumeVolume, null);
 
+    // Yan roman ana Death Note animesiyle karışmamalı
+    const dnNovel = resolveAnimeGuide({ slug: "death-note-l-dunyayi-degistir", title: "Death Note / L Dünyayı Değiştir" });
+    assert.ok(dnNovel);
+    assert.equal(dnNovel.status, "none");
+    assert.equal(dnNovel.replaceBaseDescription, true);
+
+    const bunny = resolveAnimeGuide({ slug: "tavsan-kiz-aslinda-gercek-bir-hayal", title: "Tavşan Kız Aslında Gerçek Bir Hayal" });
+    assert.ok(bunny);
+    assert.equal(bunny.status, "aired");
+    assert.match(bunny.animeNote, /1–3\. bölüm/);
+
+    const aotNr = resolveAnimeGuide({ slug: "titana-saldiri-pismanlik-yok", title: "Titana Saldırı Pişmanlık Yok" });
+    assert.ok(aotNr);
+    assert.equal(aotNr.status, "aired");
+    assert.match(aotNr.animeNote, /OVA/);
+
+    const saoAincrad = resolveAnimeGuide({ slug: "sword-art-online-aincrad", title: "Sword Art Online : Aincrad" });
+    assert.ok(saoAincrad);
+    assert.equal(saoAincrad.status, "aired");
+    assert.match(saoAincrad.animeNote, /1–14\. bölüm/);
+
+    const orv = resolveAnimeGuide({ slug: "omniscient-readers-viewpoint", title: "Omniscient Readers Viewpoint" });
+    assert.ok(orv);
+    assert.equal(orv.status, "announced");
+
     const punpun = resolveAnimeGuide({ slug: "iyi-geceler-punpun", title: "İyi Geceler Punpun" });
     assert.ok(punpun);
     assert.equal(punpun.status, "none");
@@ -87,6 +112,11 @@ describe("Anime devam rehberi veri tabanı ve açıklama birleştirici", () => {
     const eleceed = resolveAnimeGuide({ slug: "eleceed", title: "Eleceed" });
     assert.ok(eleceed);
     assert.equal(eleceed.status, "announced");
+
+    // Gelecekteki varyant kapaklı özel baskılar ana seriye düşer
+    const csmVariant = resolveAnimeGuide({ slug: "chainsaw-man-yeni-varyant", title: "Chainsaw Man (Varyant Kapak)" });
+    assert.ok(csmVariant);
+    assert.equal(csmVariant.animeResumeVolume, 7);
   });
 
   it("seri açıklamasını anime kapsam cümlesiyle idempotent biçimde birleştirir", () => {
@@ -110,5 +140,13 @@ describe("Anime devam rehberi veri tabanı ve açıklama birleştirici", () => {
     assert.ok(composed.includes(doro.baseDescription));
     assert.ok(composed.includes(doro.descriptionAnimeSentence));
     assert.equal(composeSeriesDescription(composed, doro), composed);
+
+    // replaceBaseDescription: true hatalı önek açıklamasını düzeltir ve idempotent kalır
+    const aincrad = resolveAnimeGuide({ slug: "sword-art-online-aincrad", title: "Sword Art Online : Aincrad" })!;
+    const fixed = composeSeriesDescription("Kirito, perilerin yaşadığı yeni bir sanal dünyaya girer.", aincrad);
+    assert.ok(fixed);
+    assert.ok(fixed.includes("Aincrad"));
+    assert.ok(!fixed.includes("perilerin"));
+    assert.equal(composeSeriesDescription(fixed, aincrad), fixed);
   });
 });
