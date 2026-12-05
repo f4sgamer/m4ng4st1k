@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { VolumeCard } from "@/db/queries";
 import { formatPrice, volumeName } from "@/lib/text";
 import { Cover } from "./Cover";
+import { StoreLogo } from "./StoreLogo";
 
 export function MangaCard({
   v,
@@ -85,9 +86,14 @@ export function MangaCard({
             {showShip && v.shipTotal !== null && (
               <span className="mag-sm block text-xs">Kargo dahil {formatPrice(v.shipTotal)}</span>
             )}
-            <span className="mag-sm block truncate text-xs">
-              {v.store}{v.storeCount > 1 && ` · ${v.storeCount} mağaza`}
-            </span>
+            {v.store && (
+              <span className="mag-sm mt-0.5 flex items-center gap-1.5 text-xs">
+                <StoreLogo slug={v.storeSlug} name={v.store} size="xs" />
+                <span className="truncate">
+                  {v.store}{v.storeCount > 1 && ` · ${v.storeCount} mağaza`}
+                </span>
+              </span>
+            )}
           </>
         )}
       </div>

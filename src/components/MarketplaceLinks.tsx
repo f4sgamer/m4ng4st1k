@@ -79,21 +79,21 @@ export function MarketplaceLinks({
                   ? `${item.name} üzerinde ${subject} ürün sayfasına git`
                   : `${item.name} üzerinde ${subject} ara ve güncel fiyatı gör`
               }
-              className="glass-card flex min-h-14 h-full items-center justify-between gap-2.5 p-3"
+              className="glass-card flex h-full flex-col justify-between gap-2.5 p-3.5"
             >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <StoreLogo slug={item.slug} name={item.name} size="md" />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-extrabold text-ink">{item.name}</p>
-                  <p className="truncate text-[11px] text-muted">{item.badge}</p>
-                </div>
+              <div className="flex items-center justify-between gap-2">
+                <StoreLogo slug={item.slug} name={item.name} size="md" variant="full" />
+                <span
+                  aria-hidden
+                  className="shrink-0 border-2 border-[var(--mag-border)] bg-bg px-2.5 py-1 text-[11px] font-extrabold text-accent2"
+                >
+                  {item.directProduct ? "Ürüne git ↗" : "Gör ↗"}
+                </span>
               </div>
-              <span
-                aria-hidden
-                className="shrink-0 border-2 border-[var(--mag-border)] bg-bg px-2.5 py-1 text-[11px] font-extrabold text-accent2"
-              >
-                {item.directProduct ? "Ürüne git ↗" : "Gör ↗"}
-              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-extrabold text-ink">{item.name}</p>
+                <p className="truncate text-[11px] text-muted">{item.badge}</p>
+              </div>
             </a>
           </li>
         ))}

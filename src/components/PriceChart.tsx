@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { dailySeries, lowest, type HistoryPoint } from "@/lib/history";
 import { formatPrice } from "@/lib/text";
+import { StoreLogo } from "./StoreLogo";
 
 type Store = { id: number; name: string };
 const day = (t: number) => new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", timeZone: "Europe/Istanbul" }).format(t);
@@ -37,11 +38,12 @@ export function PriceChart({ points, stores, now, compact }: { points: HistoryPo
                 type="button"
                 aria-pressed={shown.includes(s.id)}
                 onClick={() => setPicked(shown.includes(s.id) ? shown.filter((x) => x !== s.id) : [...shown, s.id])}
-                className={`flex min-h-9 cursor-pointer items-center gap-2 py-1 font-bold hover:text-accent2 ${shown.includes(s.id) ? "" : "text-muted line-through"}`}
+                className={`flex min-h-9 cursor-pointer items-center gap-1.5 py-1 font-bold hover:text-accent2 ${shown.includes(s.id) ? "" : "text-muted line-through opacity-65"}`}
               >
-                <svg aria-hidden width="22" height="4">
-                  <line x1="0" y1="2" x2="22" y2="2" stroke={color(s.id)} strokeWidth="2.5" strokeDasharray={dash(s.id)} opacity={shown.includes(s.id) ? 1 : 0.4} />
+                <svg aria-hidden width="18" height="4">
+                  <line x1="0" y1="2" x2="18" y2="2" stroke={color(s.id)} strokeWidth="2.5" strokeDasharray={dash(s.id)} opacity={shown.includes(s.id) ? 1 : 0.4} />
                 </svg>
+                <StoreLogo name={s.name} size="xs" />
                 {s.name}
               </button>
             </li>

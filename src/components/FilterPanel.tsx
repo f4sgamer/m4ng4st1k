@@ -3,18 +3,20 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Option } from "@/db/queries";
 import { activeCount, CLEAR, filterUrl, type Filters } from "@/lib/filters";
+import { StoreLogo } from "./StoreLogo";
 
 type Opts = { yayinevi: Option[]; tur: Option[]; magaza: Option[]; kargo: boolean };
 
-function Group({ title, name, options, selected, open }: { title: string; name: string; options: Option[]; selected: string[]; open?: boolean }) {
+function Group({ title, name, options, selected, open, showStoreLogo }: { title: string; name: string; options: Option[]; selected: string[]; open?: boolean; showStoreLogo?: boolean }) {
   if (!options.length) return null;
   return (
     <details open={open || selected.length > 0} className="border-b-2 border-[var(--mag-border)] py-3">
       <summary className="flex min-h-10 cursor-pointer items-center font-extrabold">{title}</summary>
       <div className="mt-1 space-y-0.5 pr-2 lg:max-h-64 lg:overflow-y-auto">
         {options.map((o) => (
-          <label key={o.slug} className="flex min-h-11 cursor-pointer items-center gap-2.5 py-1.5 text-sm hover:text-accent2 md:min-h-9">
+          <label key={o.slug} className="flex min-h-11 cursor-pointer items-center gap-2 py-1.5 text-sm hover:text-accent2 md:min-h-9">
             <input type="checkbox" name={name} value={o.slug} defaultChecked={selected.includes(o.slug)} className="size-4 shrink-0 accent-(--c-accent)" />
+            {showStoreLogo && <StoreLogo slug={o.slug} name={o.name} size="xs" />}
             <span className="min-w-0 flex-1 truncate font-medium">{o.name}</span>
             <span className="shrink-0 text-xs font-bold text-muted">{o.n}</span>
           </label>
@@ -107,7 +109,7 @@ export function FilterPanel({ f, opts }: { f: Filters; opts: Opts }) {
           </fieldset>
           <Group title="Tür" name="tur" options={opts.tur} selected={f.tur} open />
           <Group title="Yayınevi" name="yayinevi" options={opts.yayinevi} selected={f.yayinevi} />
-          <Group title="Mağaza" name="magaza" options={opts.magaza} selected={f.magaza} />
+          <Group title="Mağaza" name="magaza" options={opts.magaza} selected={f.magaza} showStoreLogo />
         </div>
 
         <button type="submit" className="btn-primary mt-4 w-full shrink-0 text-sm">

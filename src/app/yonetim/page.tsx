@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StoreLogo } from "@/components/StoreLogo";
 import { adminMails, adminStores, adminTotals } from "@/db/admin";
 import { getAiSettings } from "@/ingest/ai-matcher";
 import { mailReady } from "@/lib/mail";
@@ -78,8 +79,11 @@ export default async function Page() {
               {stores.map((s) => (
                 <tr key={s.id}>
                   <td className="font-bold">
-                    {s.name}
-                    {!s.active && <span className="ml-1.5 mag-badge mag-badge-muted">Kapalı</span>}
+                    <span className="inline-flex items-center gap-2">
+                      <StoreLogo slug={s.slug} name={s.name} size="sm" />
+                      <span>{s.name}</span>
+                      {!s.active && <span className="mag-badge mag-badge-muted">Kapalı</span>}
+                    </span>
                   </td>
                   <td className="whitespace-nowrap text-xs text-muted">{s.started ?? "Hiç"}</td>
                   <td>

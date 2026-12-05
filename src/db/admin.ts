@@ -2,11 +2,11 @@ import { sql } from "drizzle-orm";
 import { rows } from "./client";
 
 export type StoreRow = {
-  id: number; name: string; homepage: string; active: boolean; fee: number | null; free: number | null; tpl: string | null; interval: number;
+  id: number; slug: string; name: string; homepage: string; active: boolean; fee: number | null; free: number | null; tpl: string | null; interval: number;
   listings: number; matched: number; inStock: number; clicks: number; status: string | null; started: string | null; seen: number | null; updated: number | null; errors: number | null; lastError: string | null; failed7: number;
 };
 export const adminStores = () => rows<StoreRow>(sql`
-  SELECT st.id, st.name, st.homepage, st.active, st.shipping_fee AS fee, st.free_shipping_threshold AS free, st.affiliate_template AS tpl, st.min_request_interval_ms AS interval,
+  SELECT st.id, st.slug, st.name, st.homepage, st.active, st.shipping_fee AS fee, st.free_shipping_threshold AS free, st.affiliate_template AS tpl, st.min_request_interval_ms AS interval,
     x.listings, x.matched, x."inStock",
     (SELECT count(*)::int FROM click_events c JOIN listings l ON l.id = c.listing_id WHERE l.store_id = st.id AND c.clicked_at > now() - interval '30 days') AS clicks,
     r.status::text, to_char(r.started_at AT TIME ZONE 'Europe/Istanbul', 'DD.MM HH24:MI') AS started, r.items_seen AS seen, r.items_updated AS updated, r.error_count AS errors, r.last_error AS "lastError",

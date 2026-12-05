@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { adminSponsoredSlots, adminStores } from "@/db/admin";
 import { AdminForm } from "@/components/AdminForm";
+import { StoreLogo } from "@/components/StoreLogo";
 import { addSponsored, deleteSponsored, saveStore } from "../islemler";
 import { requireAdmin } from "@/lib/auth";
 
@@ -19,7 +20,8 @@ export default async function Page() {
       <ul className="space-y-4">
         {stores.map((s) => (
           <li key={s.id} className="mag-panel p-5">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
+            <div className="mb-3 flex flex-wrap items-center gap-2.5">
+              <StoreLogo slug={s.slug} name={s.name} size="md" />
               <h2 className="text-base font-extrabold">{s.name}</h2>
               <span className={`mag-badge ${s.active ? "mag-badge-ok" : "mag-badge-muted"}`}>{s.active ? "Açık" : "Kapalı"}</span>
               <a href={s.homepage} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-muted underline underline-offset-2">

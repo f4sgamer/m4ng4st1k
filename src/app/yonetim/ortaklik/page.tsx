@@ -323,7 +323,12 @@ export default async function AffiliateAdminPage() {
             <tbody>
               {stores.map((st) => (
                 <tr key={st.id}>
-                  <td className="font-bold">{st.name}</td>
+                  <td className="font-bold">
+                    <span className="inline-flex items-center gap-2">
+                      <StoreLogo slug={st.slug} name={st.name} size="sm" />
+                      <span>{st.name}</span>
+                    </span>
+                  </td>
                   <td>
                     {!st.active ? (
                       <span className="mag-badge mag-badge-muted">Kapalı</span>

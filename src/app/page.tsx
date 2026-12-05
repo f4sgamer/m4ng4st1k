@@ -15,6 +15,7 @@ import {
 import { AdBanner } from "@/components/AdBanner";
 import { Cover } from "@/components/Cover";
 import { SearchForm } from "@/components/SearchForm";
+import { StoreLogo } from "@/components/StoreLogo";
 import { getAdSettings } from "@/lib/ads";
 import { SHOW_SECONDHAND } from "@/lib/config";
 import { formatPrice, volumeName } from "@/lib/text";
@@ -189,7 +190,21 @@ export default async function Home() {
                     </div>
                     <h3>{volumeName(v.seriesTitle, v.number, v.label)}</h3>
                     <span className="mag-pr">{v.price !== null ? formatPrice(v.price) : "Stok yok"}</span>
-                    <span className="mag-sm">{discountSubline(v)}</span>
+                    {v.store ? (
+                      <span className="mag-sm flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                        {v.listPrice && v.price !== null && v.listPrice > v.price ? (
+                          <span>Liste {formatPrice(v.listPrice)} ·</span>
+                        ) : v.prevPrice && v.price !== null && v.prevPrice > v.price ? (
+                          <span>Önceki {formatPrice(v.prevPrice)} ·</span>
+                        ) : null}
+                        <span className="inline-flex min-w-0 items-center gap-1">
+                          <StoreLogo slug={v.storeSlug} name={v.store} size="xs" />
+                          <span className="truncate">{v.store}</span>
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="mag-sm">{discountSubline(v)}</span>
+                    )}
                   </Link>
                 );
               })}
@@ -231,7 +246,14 @@ export default async function Home() {
                           <br />
                         </>
                       ) : null}
-                      {v.store ?? v.publisher}
+                      {v.store ? (
+                        <span className="mt-0.5 inline-flex max-w-full items-center gap-1 align-middle">
+                          <StoreLogo slug={v.storeSlug} name={v.store} size="xs" />
+                          <span className="truncate">{v.store}</span>
+                        </span>
+                      ) : (
+                        v.publisher
+                      )}
                     </span>
                   </Link>
                 );
@@ -314,15 +336,18 @@ export default async function Home() {
         <section className="mag-sec mag-wh pb-0" aria-label="Öne çıkan mağaza">
           <div className="mag-in">
             <div className="glass flex flex-wrap items-center justify-between gap-4 p-5">
-              <div>
-                <span className="inline-block bg-accent px-2.5 py-0.5 text-xs font-extrabold text-on-accent">
-                  Sponsorlu
-                </span>
-                <h2 className="mt-1.5 font-display text-2xl">{sponsored[0].store}</h2>
-                <p className="text-sm text-muted">
-                  {sponsored[0].inStockCount} cilt stokta
-                  {sponsored[0].minPrice !== null ? ` · ${formatPrice(sponsored[0].minPrice)} ve üzeri` : ""}
-                </p>
+              <div className="flex flex-wrap items-center gap-4">
+                <StoreLogo name={sponsored[0].store} size="lg" />
+                <div>
+                  <span className="inline-block bg-accent px-2.5 py-0.5 text-xs font-extrabold text-on-accent">
+                    Sponsorlu
+                  </span>
+                  <h2 className="mt-1.5 font-display text-2xl">{sponsored[0].store}</h2>
+                  <p className="text-sm text-muted">
+                    {sponsored[0].inStockCount} cilt stokta
+                    {sponsored[0].minPrice !== null ? ` · ${formatPrice(sponsored[0].minPrice)} ve üzeri` : ""}
+                  </p>
+                </div>
               </div>
               <a
                 href={sponsored[0].homepage}

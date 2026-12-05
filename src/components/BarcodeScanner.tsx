@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatPrice, volumeName } from "@/lib/text";
+import { StoreLogo } from "./StoreLogo";
 
 type ScanResult = {
   isbn: string;
@@ -408,10 +409,15 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
                   </Link>
                 </h2>
                 {result.volume.price !== null ? (
-                  <div className="mt-2.5 flex flex-wrap items-baseline gap-2">
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-muted">İnternette en ucuz:</span>
                     <span className="mag-price text-3xl text-price">{formatPrice(result.volume.price)}</span>
-                    <span className="text-sm font-semibold text-muted">({result.volume.store})</span>
+                    {result.volume.store && (
+                      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted">
+                        <StoreLogo name={result.volume.store} size="xs" />
+                        <span>{result.volume.store}</span>
+                      </span>
+                    )}
                     {(result.volume.realDropPct ?? 0) >= 5 && (
                       <span className="mag-badge mag-badge-drop">
                         Gerçek İndirim -%{result.volume.realDropPct}
@@ -462,8 +468,11 @@ export function BarcodeScanner({ sampleIsbns }: { sampleIsbns: { isbn: string; l
                     key={o.id}
                     className={`flex items-center justify-between gap-3 border-b-2 border-[var(--mag-border)] py-3 ${o.inStock ? "" : "opacity-55"}`}
                   >
-                    <span className="font-bold">
-                      {o.store} {!o.inStock && <span className="font-normal text-muted">(Stokta yok)</span>}
+                    <span className="flex min-w-0 items-center gap-2.5 font-bold">
+                      <StoreLogo name={o.store} size="md" />
+                      <span className="truncate">
+                        {o.store} {!o.inStock && <span className="font-normal text-muted">(Stokta yok)</span>}
+                      </span>
                     </span>
                     <a
                       href={`/git/${o.id}`}
