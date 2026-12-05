@@ -15,6 +15,7 @@ import { checkAlerts } from "../src/lib/alerts";
 import { flushMail } from "../src/lib/mail";
 import { ingestNews } from "../src/ingest/news";
 import { syncCatalogMetadata } from "../src/ingest/catalog-sync";
+import { runAiAutoMatcher } from "../src/ingest/ai-matcher";
 import { deactivateBrokenStores, ingestStore, matchAll, purgeSample, refreshRanks, removeEmpty } from "../src/ingest/run";
 
 async function rebuild() {
@@ -49,6 +50,16 @@ async function main() {
       } catch (e) { failed++; console.error(`${a.store.name}:`, e); }
     }
   else await matchAll();
+  if (!args.includes("--no-ai")) {
+    try {
+      const ai = await runAiAutoMatcher({
+        trigger: "ingest",
+        maxItems: Number(opt("ai-limit") ?? 250),
+        skipPostEnrich: true,
+      });
+      console.log(`AI Eşleştirme (${ai.engine}): ${ai.summary}`);
+    } catch (e) { console.error("AI Eşleştirme:", e); }
+  }
   await removeEmpty();
   await applyGenres();
   try {

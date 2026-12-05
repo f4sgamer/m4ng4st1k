@@ -6,6 +6,14 @@ import * as s from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { normalizeAdSlot, normalizeAdsenseClient } from "@/lib/ads";
 import { validateAffiliateTemplate } from "@/lib/affiliate";
+import {
+  createDedicatedPageForListing,
+  getAiSettings,
+  isSafeApiBaseUrl,
+  runAiAutoMatcher,
+  undoAiMatchLog,
+  type AiProvider,
+} from "@/ingest/ai-matcher";
 import { matchAll } from "@/ingest/run";
 import { slugify } from "@/lib/text";
 
@@ -256,3 +264,115 @@ export async function saveAdSettings(_: Result, f: FormData): Promise<Result> {
   revalidatePath("/yonetim/ortaklik");
   return { ok: "Reklam ayarları ve ads.txt güncellendi." };
 }
+
+export async function runAiNow(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const limitRaw = num(f, "adet");
+  const res = await runAiAutoMatcher({
+    trigger: "manual",
+    maxItems: limitRaw ? Math.min(200, limitRaw) : undefined,
+    forceRetrySkipped: true,
+  });
+  revalidatePath("/", "layout");
+  revalidatePath("/yonetim", "layout");
+  return { ok: res.summary };
+}
+
+export async function createPageFromListing(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const l = num(f, "ilan");
+  if (!l) return { error: "Geçersiz ürün seçimi." };
+  const res = await createDedicatedPageForListing(l);
+  revalidatePath("/", "layout");
+  revalidatePath("/yonetim", "layout");
+  return res.error ? { error: res.error } : { ok: res.ok ?? "Yeni sayfa açıldı." };
+}
+
+export async function undoAiAction(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "log");
+  if (!id) return { error: "Geçersiz kayıt." };
+  const res = await undoAiMatchLog(id);
+  revalidatePath("/", "layout");
+  revalidatePath("/yonetim", "layout");
+  return res;
+}
+
+export async function saveAiSettings(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const current = await getAiSettings();
+  const autoEnabled = f.get("oto") === "1";
+  const autoCreatePages = f.get("sayfa_ac") === "1";
+  const autoRejectNonManga = f.get("gizle") === "1";
+  const rawProvider = str(f, "saglayici") || current.provider;
+  const provider: AiProvider =
+    rawProvider === "builtin" || rawProvider === "gemini" || rawProvider === "openai" ? rawProvider : "auto";
+
+  const hasAdvancedFields = f.has("saglayici") || f.has("anahtar") || f.has("model") || f.has("url");
+  let apiKey = current.apiKey;
+  let model = current.model;
+  let apiBaseUrl = current.apiBaseUrl;
+  let minConfidence = current.minConfidence;
+  let batchLimit = current.batchLimit;
+
+  if (hasAdvancedFields) {
+    const clearKey = f.get("anahtar_sil") === "1";
+    const newKey = str(f, "anahtar").slice(0, 200);
+    if (clearKey) apiKey = null;
+    else if (newKey) apiKey = newKey;
+
+    const newModel = str(f, "model").slice(0, 80);
+    model = newModel || null;
+
+    const newUrl = str(f, "url").slice(0, 200);
+    if (newUrl && !isSafeApiBaseUrl(newUrl)) {
+      return { error: "API adresi https:// ile başlamalı (veya yerel localhost olmalı)." };
+    }
+    apiBaseUrl = newUrl || null;
+
+    const confPct = Number(str(f, "guven"));
+    if (Number.isFinite(confPct) && confPct >= 60 && confPct <= 99) {
+      minConfidence = Number((confPct / 100).toFixed(2));
+    }
+    const batch = Number(str(f, "toplu"));
+    if (Number.isInteger(batch) && batch >= 10 && batch <= 200) {
+      batchLimit = batch;
+    }
+  }
+
+  const db = await getDb();
+  await db
+    .insert(s.aiSettings)
+    .values({
+      id: 1,
+      autoEnabled,
+      autoCreatePages,
+      autoRejectNonManga,
+      provider,
+      model,
+      apiKey,
+      apiBaseUrl,
+      minConfidence,
+      batchLimit,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: s.aiSettings.id,
+      set: {
+        autoEnabled,
+        autoCreatePages,
+        autoRejectNonManga,
+        provider,
+        model,
+        apiKey,
+        apiBaseUrl,
+        minConfidence,
+        batchLimit,
+        updatedAt: new Date(),
+      },
+    });
+
+  revalidatePath("/yonetim", "layout");
+  return { ok: "Yapay zeka otomasyon ayarları kaydedildi." };
+}
+

@@ -451,4 +451,49 @@ export const adSettings = pgTable("ad_settings", {
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
+/* ---------- Yapay Zeka Otomatik Eşleştirme ve Sayfa Açma ---------- */
+export const aiSettings = pgTable("ai_settings", {
+  id: integer("id").primaryKey().default(1),
+  /** Taramalar ve arka plan zamanlayıcısı eşleşmeyen ürünleri otomatik işler */
+  autoEnabled: boolean("auto_enabled").notNull().default(true),
+  /** Katalogda olmayan gerçek mangalar için otomatik seri + cilt sayfası açar */
+  autoCreatePages: boolean("auto_create_pages").notNull().default(true),
+  /** Manga dışı ürünleri (roman, çizgi roman, kırtasiye, set vb.) otomatik gizler */
+  autoRejectNonManga: boolean("auto_reject_non_manga").notNull().default(true),
+  /** "auto" | "builtin" | "gemini" | "openai" */
+  provider: text("provider").notNull().default("auto"),
+  model: text("model"),
+  /** İsteğe bağlı harici LLM API anahtarı (arayüzde maskelenir; yoksa yerleşik AI + AniList çalışır) */
+  apiKey: text("api_key"),
+  /** İsteğe bağlı OpenAI-uyumlu uç nokta (Groq, OpenRouter, Ollama vb.) */
+  apiBaseUrl: text("api_base_url"),
+  minConfidence: real("min_confidence").notNull().default(0.78),
+  batchLimit: integer("batch_limit").notNull().default(50),
+  lastRunAt: ts("last_run_at"),
+  lastRunSummary: text("last_run_summary"),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+/** Yapay zekanın yaptığı her eşleştirme, yeni sayfa açma veya gizleme kararının geri alınabilir günlüğü. */
+export const aiMatchLogs = pgTable("ai_match_logs", {
+  id: serial("id").primaryKey(),
+  listingId: integer("listing_id").notNull().references(() => listings.id, { onDelete: "cascade" }),
+  volumeId: integer("volume_id").references(() => volumes.id, { onDelete: "set null" }),
+  seriesId: integer("series_id").references(() => series.id, { onDelete: "set null" }),
+  /** "matched" | "created_volume" | "created_series" | "rejected" | "skipped" */
+  action: text("action").notNull(),
+  /** "builtin" | "gemini" | "openai" | "manual" */
+  engine: text("engine").notNull(),
+  confidence: real("confidence").notNull().default(0),
+  reason: text("reason").notNull(),
+  createdNewSeries: boolean("created_new_series").notNull().default(false),
+  createdNewVolume: boolean("created_new_volume").notNull().default(false),
+  undoneAt: ts("undone_at"),
+  createdAt: createdAt(),
+}, (t) => [
+  index("ai_match_logs_listing_idx").on(t.listingId),
+  index("ai_match_logs_created_idx").on(t.createdAt),
+]);
+
+
 

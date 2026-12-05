@@ -1,12 +1,20 @@
-name: Fiyat Güncelleme (6 Saatlik Tarama)
+name: Fiyat Güncelleme & AI Otomasyon (6 Saatlik Tarama)
 
 on:
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Çalışma modu (full: tüm mağazalar + AI + haberler, ai-only: sadece AI eşleştirme & kapak)"
+        required: false
+        default: "full"
+        type: choice
+        options:
+          - full
+          - ai-only
       stores:
-        description: "Belirli mağaza anahtarları (boşsa tümü)"
+        description: "Belirli mağaza anahtarları (boşsa tümü; sadece full modda)"
         required: false
         default: ""
 
@@ -19,28 +27,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Kodu al
-        uses: actions/checkout@v4
-
-      - name: Node.js 22 kur
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-
-      - name: Bağımlılıkları yükle
-        run: npm ci
-
-      - name: Mağazaları tara ve alarmları kontrol et
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SMTP_URL: ${{ secrets.SMTP_URL }}
-          MAIL_FROM: ${{ secrets.MAIL_FROM }}
-          NEXT_PUBLIC_SITE_URL: ${{ secrets.SITE_URL }}
-          NEXT_PUBLIC_DEMO: "0"
+      - name: SSH anahtarını hazırla
         run: |
-          if [ -n "${{ inputs.stores }}" ]; then
-            npx tsx scripts/ingest.ts ${{ inputs.stores }} --isbn=100 --kapak=300
-          else
-            npm run ingest
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Canlı sunucuda tarama, AI eşleştirme ve haber otomasyonunu çalıştır
+        env:
+          INGEST_MODE: ${{ inputs.mode || 'full' }}
+          INGEST_STORES: ${{ inputs.stores || '' }}
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+            "INGEST_MODE=$(printf '%q' "$INGEST_MODE") INGEST_STORES=$(printf '%q' "$INGEST_STORES") bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd /var/www/mangastik
+
+          set -a
+          . /etc/mangastik.env
+          set +a
+
+          exec 9>/tmp/mangastik-ingest.lock
+          if ! flock -n 9; then
+            echo "Başka bir tarama/AI otomasyonu zaten çalışıyor, atlandı."
+            exit 0
           fi
+
+          if [ "$INGEST_MODE" = "ai-only" ]; then
+            su -s /bin/bash mangastik -c "cd /var/www/mangastik && npx tsx scripts/ingest.ts --yok --kapak=200 --ai-limit=250"
+          elif [ -n "$INGEST_STORES" ]; then
+            # Yalnızca güvenli mağaza anahtarı karakterlerine izin ver
+            SAFE_STORES=$(printf '%s' "$INGEST_STORES" | tr -cd 'a-z0-9 -')
+            su -s /bin/bash mangastik -c "cd /var/www/mangastik && npx tsx scripts/ingest.ts $SAFE_STORES --isbn=100 --kapak=300 --ai-limit=250"
+          else
+            su -s /bin/bash mangastik -c "cd /var/www/mangastik && npm run ingest"
+          fi
+          REMOTE

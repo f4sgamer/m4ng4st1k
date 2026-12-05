@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { adminMails, adminStores, adminTotals } from "@/db/admin";
+import { getAiSettings } from "@/ingest/ai-matcher";
 import { mailReady } from "@/lib/mail";
 import { requireAdmin } from "@/lib/auth";
 
 export default async function Page() {
   await requireAdmin();
-  const [t, stores, mails] = await Promise.all([adminTotals(), adminStores(), adminMails()]);
+  const [t, stores, mails, aiCfg] = await Promise.all([adminTotals(), adminStores(), adminMails(), getAiSettings()]);
   const NAMES: Record<string, string> = { running: "Sürüyor", success: "Başarılı", partial: "Eksik", failed: "Başarısız" };
   const MAIL: Record<string, string> = { pending: "Bekliyor", sent: "Gönderildi", failed: "Gönderilemedi" };
   const cells: [string, number | string][] = [
@@ -15,10 +16,9 @@ export default async function Page() {
     ["Gerçekleşen alarm", t.hits],
     ["Mağazaya tıklama (7 gün)", t.clicks7],
     ["Pazaryeri tıklama (7 gün)", t.partnerClicks7],
-    ["Toplam tıklama", t.clicks + t.partnerClicks],
-    ["Bekleyen e-posta", t.mailWait],
+    ["AI işlem (30 gün)", t.aiAuto30],
+    ["AI yeni sayfa (30 gün)", t.aiPages30],
   ];
-  const hasNotice = t.pending > 0 || t.nosum > 0 || !mailReady();
   return (
     <div className="space-y-8">
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -30,12 +30,17 @@ export default async function Page() {
         ))}
       </dl>
 
-      {hasNotice && (
-        <div className="mag-panel flex flex-wrap items-center gap-x-5 gap-y-2 border-l-4 border-l-accent2 p-4 text-sm font-medium">
-          {t.pending > 0 && (
+      <div className="mag-panel flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-accent2 p-4 text-sm font-medium">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className={`mag-badge ${aiCfg.autoEnabled ? "mag-badge-ok" : "mag-badge-muted"}`}>
+            {aiCfg.autoEnabled ? "AI Eşleştirme Otomasyonu Aktif" : "AI Otomasyonu Kapalı"}
+          </span>
+          {t.pending > 0 ? (
             <Link href="/yonetim/eslesmeler" className="book-a">
-              {t.pending} ürün eşleşme onayı bekliyor →
+              {t.pending} bekleyen ürün var →
             </Link>
+          ) : (
+            <span className="text-xs font-bold text-drop">Tüm ürünler eşleşmiş durumda</span>
           )}
           {t.nosum > 0 && (
             <Link href="/yonetim/seriler" className="book-a">
@@ -43,10 +48,13 @@ export default async function Page() {
             </Link>
           )}
           {!mailReady() && (
-            <span className="mag-badge mag-badge-yl">E-posta gönderimi kapalı: SMTP_URL ve MAIL_FROM ayarlanmamış</span>
+            <span className="mag-badge mag-badge-yl">E-posta kapalı (SMTP tanımlı değil)</span>
           )}
         </div>
-      )}
+        <Link href="/yonetim/eslesmeler" className="glass-btn text-xs">
+          AI Eşleştirme Merkezi →
+        </Link>
+      </div>
 
       <section className="space-y-3">
         <h2 className="mag-section-h2">Taramalar</h2>
