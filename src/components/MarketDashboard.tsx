@@ -137,7 +137,7 @@ export function MarketDashboard({ data }: DashProps) {
       )}
 
       {tab === "teklifler" && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <section className="space-y-3">
             <h2 className="font-display text-lg">Gelen Teklifler ({data.incomingOffers.length})</h2>
             {!data.incomingOffers.length && <p className="mag-panel p-5 text-xs text-muted">Henüz gelen teklif yok.</p>}

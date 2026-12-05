@@ -61,7 +61,7 @@ export default function CommissionsPage() {
 
         <section className="space-y-4">
           <h2 className="mag-section-h2">Mangastik Pazaryeri İlkeleri</h2>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {PRINCIPLES.map((p) => (
               <article key={p.title} className="mag-panel p-5">
                 <h3 className="font-display text-lg">{p.title}</h3>

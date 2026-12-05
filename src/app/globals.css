@@ -436,6 +436,8 @@
   }
   .mag-find {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     gap: 10px;
     padding-bottom: 8px;
   }
@@ -447,11 +449,15 @@
   }
   .mag-sf {
     display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     border: 3px solid var(--mag-sf-border);
     background: var(--mag-sf-bg);
   }
   .mag-sf input {
-    flex: 1;
+    flex: 1 1 0%;
+    width: 0;
     min-width: 0;
     border: 0;
     padding: 0 16px;

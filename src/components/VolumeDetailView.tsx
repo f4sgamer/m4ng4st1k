@@ -263,7 +263,7 @@ export function VolumeDetailView({
 
       {/* ANA BEYAZ KÂĞIT ÜRÜN SAHNESİ */}
       <PageBand tone="wh" innerClassName="space-y-6">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
           {/* SOL SÜTUN: Kapak + Künye */}
           <section className="mag-panel p-4 sm:p-5">
             <div className="flex gap-4 lg:flex-col">

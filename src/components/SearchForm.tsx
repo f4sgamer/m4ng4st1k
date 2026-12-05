@@ -72,7 +72,7 @@ export function SearchForm({
   const isCover = variant === "cover";
 
   return (
-    <div ref={boxRef} className="relative w-full">
+    <div ref={boxRef} className="relative w-full min-w-0">
       <form
         action="/ara"
         role="search"

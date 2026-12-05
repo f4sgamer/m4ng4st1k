@@ -66,7 +66,7 @@ export function MarketplaceLinks({
         <span className="mag-badge mag-badge-muted">İş ortağı</span>
       </div>
 
-      <ul className="mt-3.5 grid gap-2.5 sm:grid-cols-3">
+      <ul className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
         {links.map((item) => (
           <li key={item.slug}>
             <a

@@ -102,9 +102,9 @@ export function SeriesCompleter({
   return (
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_390px] lg:items-start lg:gap-7">
       {/* SAĞ / ÜST ÖZET PANEL */}
-      <section aria-labelledby="tamamla" className="mag-panel-hard order-1 p-4 sm:p-5 lg:sticky lg:top-20 lg:z-10 lg:order-2">
+      <section aria-labelledby="tamamla" className="mag-panel-hard order-1 min-w-0 p-4 sm:p-5 lg:sticky lg:top-20 lg:z-10 lg:order-2">
         <div className="flex items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <h2 id="tamamla" className="font-display text-lg sm:text-xl">
               {fromVol || toVol
                 ? `${fromVol ?? 1}–${toVol ?? volumes[volumes.length - 1]?.number ?? "son"}. cilt planı`
@@ -116,13 +116,13 @@ export function SeriesCompleter({
             </p>
           </div>
           {activePlan.baskets.length > 0 && (
-            <span className="mag-badge mag-badge-ok">{activePlan.baskets.length} mağaza</span>
+            <span className="mag-badge mag-badge-ok shrink-0">{activePlan.baskets.length} mağaza</span>
           )}
         </div>
 
         {/* Plan Seçim Sekmeleri */}
         {(shippingSaving > 0 || single) && (
-          <div className="mag-tabs mt-3 md:flex-wrap">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             <button
               type="button"
               onClick={() => setMode("optimal")}
@@ -134,7 +134,7 @@ export function SeriesCompleter({
               <button
                 type="button"
                 onClick={() => setMode("single")}
-                className={`tab min-h-9 px-3 text-xs ${mode === "single" ? "tab-on" : ""}`}
+                className={`tab min-h-9 max-w-full px-3 text-xs whitespace-normal text-left leading-tight ${mode === "single" ? "tab-on" : ""}`}
               >
                 Tek mağaza ({single.baskets[0].store})
               </button>

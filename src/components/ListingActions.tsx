@@ -178,7 +178,7 @@ export function ListingActions({
         </div>
       </dl>
 
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <button type="button" onClick={() => setMode(mode === "buy" ? "none" : "buy")} className="btn-primary text-sm">
           {method === "elden" ? "Elden teslim talep et" : "Güvenle sipariş ver"}
         </button>

@@ -117,10 +117,10 @@ export default async function NewsPage({ searchParams }: Props) {
             )}
           </div>
         ) : (
-          <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {items.map((n) => (
-              <li key={n.id}>
-                <article className="glass-card flex h-full flex-col overflow-hidden">
+              <li key={n.id} className="min-w-0">
+                <article className="glass-card flex h-full min-w-0 flex-col overflow-hidden">
                   {n.imageUrl && (
                     <Link
                       href={`/haberler/${n.slug}`}
@@ -138,12 +138,12 @@ export default async function NewsPage({ searchParams }: Props) {
                     </Link>
                   )}
                   <div className="flex flex-1 flex-col p-4 sm:p-5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="mag-badge mag-badge-ok">{n.source}</span>
                       <time dateTime={n.publishedAt} className="font-semibold text-muted">{fmtDate(n.publishedAt)}</time>
                     </div>
 
-                    <h2 className="mt-2.5 font-display text-lg leading-snug">
+                    <h2 className="mt-2.5 break-words font-display text-lg leading-snug">
                       <Link href={`/haberler/${n.slug}`} prefetch={false} className="hover:underline">
                         {n.title}
                       </Link>

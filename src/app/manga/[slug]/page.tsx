@@ -129,7 +129,7 @@ export default async function VolumePage({ params }: Props) {
           </div>
 
           {used.length > 0 ? (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {used.map((u) => (
                 <li key={u.id}>
                   <Link href={`/ikinci-el/${u.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">

@@ -279,7 +279,7 @@ export function SellWizard({
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <div className="space-y-6">
         {/* ADIM 1: Katalog / ISBN / Kitaplığım Seçimi */}
         <section className="mag-panel p-5 sm:p-6">

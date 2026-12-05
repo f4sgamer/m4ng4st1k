@@ -268,7 +268,7 @@ export default async function AffiliateAdminPage() {
           </a>
         </div>
 
-        <AdminForm action={saveAdSettings} submit="Reklam ayarlarını kaydet" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <AdminForm action={saveAdSettings} submit="Reklam ayarlarını kaydet" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <label className="flex min-h-10 items-center gap-2 text-sm font-semibold sm:col-span-2 lg:col-span-3">
             <input type="checkbox" name="etkin" value="1" defaultChecked={ads.enabled} className="size-4 accent-accent2" />
             <span>Reklam birimlerini ve AdSense scriptini sitede etkinleştir</span>

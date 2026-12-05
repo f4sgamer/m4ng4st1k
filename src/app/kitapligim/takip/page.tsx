@@ -54,7 +54,7 @@ export default async function FollowingPage() {
               Henüz başka bir kullanıcının kitaplığını takip etmiyorsun. Aşağıdaki topluluk kitaplıklarına göz atıp beğendiklerini takip edebilirsin.
             </div>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {shelves.map((s) => (
                 <li key={s.userId} className="glass-card flex flex-col p-4">
                   <div className="flex items-start justify-between gap-2">
@@ -122,7 +122,7 @@ export default async function FollowingPage() {
             <h2 className="mag-section-h2">Topluluk kitaplıklarını keşfet</h2>
             <p className="mag-sm mt-1">Herkese açık kitaplıkları incele, koleksiyonerlerin not defterlerini gör ve takip et.</p>
           </div>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {community.map((s) => (
               <li key={s.userId} className="glass-card flex flex-col p-4">
                 <div className="flex items-start justify-between gap-2">

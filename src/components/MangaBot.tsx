@@ -156,7 +156,7 @@ export function MangaBot({ catalog }: { catalog: CuratedSeries[] }) {
           </div>
 
           {/* 02 & 03. Yayın durumu & Uzunluk */}
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div className="mag-panel p-4 sm:p-5">
               <p className="mb-3 flex items-center gap-2 text-xs font-extrabold tracking-wide uppercase">
                 <span className="mag-badge mag-badge-preorder">02</span>
@@ -211,7 +211,7 @@ export function MangaBot({ catalog }: { catalog: CuratedSeries[] }) {
           </div>
 
           {/* 04 & 05. Bütçe & Anahtar kelime */}
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div className="mag-panel p-4 sm:p-5">
               <p className="mb-3 flex items-center gap-2 text-xs font-extrabold tracking-wide uppercase">
                 <span className="mag-badge mag-badge-preorder">04</span>
@@ -269,7 +269,7 @@ export function MangaBot({ catalog }: { catalog: CuratedSeries[] }) {
             Bu kadar dar kriterde eşleşen seri bulamadım. Bütçeyi veya uzunluk filtresini biraz esnetip tekrar dene!
           </div>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {picks.map(({ s, reasons }) => (
               <li key={s.id} className="mag-panel flex flex-col p-4">
                 <div className="flex gap-3.5">

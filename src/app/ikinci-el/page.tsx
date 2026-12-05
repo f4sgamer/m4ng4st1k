@@ -91,7 +91,7 @@ export default async function SecondhandMarketPage({ searchParams }: Props) {
         }
       >
         {/* 3 Net Avantaj Şeridi */}
-        <dl className="grid gap-3 pt-1 text-xs sm:grid-cols-3">
+        <dl className="grid grid-cols-1 gap-3 pt-1 text-xs sm:grid-cols-3">
           <div className="mag-panel p-3.5">
             <dt className="font-extrabold text-ink">Satıcıya Yalnızca %5 (Tavan 125 TL)</dt>
             <dd className="mt-1 text-muted">Sürpriz statü değişikliği veya gizli kesinti yok. İlan verirken net kazancını kuruşu kuruşuna görürsün.</dd>
@@ -107,7 +107,7 @@ export default async function SecondhandMarketPage({ searchParams }: Props) {
         </dl>
 
         {/* Arama ve Hızlı Filtreler */}
-        <form action="/ikinci-el" method="get" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto]">
+        <form action="/ikinci-el" method="get" className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto]">
           <input
             type="search"
             name="q"

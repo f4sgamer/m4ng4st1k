@@ -85,7 +85,7 @@ export default async function MarketListingDetailPage({ params }: Props) {
       />
 
       <PageBand tone="wh">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:items-start">
           {/* Sol Sütun: Fotoğraflar & Açıklama */}
           <div className="space-y-5">
             <section className="mag-panel p-4 sm:p-5">

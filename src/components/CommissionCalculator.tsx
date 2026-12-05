@@ -116,7 +116,7 @@ export function CommissionCalculator() {
         </div>
 
         {/* Satıcı ve Alıcı Döküm Kartları */}
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="border-2 border-[var(--mag-border)] bg-[var(--mag-gn-bg)] p-4 text-[var(--mag-gn-ink)]">
             <p className="text-xs font-extrabold uppercase tracking-wide">Satıcı Özeti</p>
             <p className="mag-price mt-1 text-3xl">{formatPrice(fees.sellerNet)}</p>

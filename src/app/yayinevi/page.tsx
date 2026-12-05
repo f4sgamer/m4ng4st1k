@@ -26,10 +26,10 @@ export default async function Publishers() {
       />
 
       <PageBand tone="wh">
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {list.map((p) => (
-            <li key={p.slug}>
-              <Link href={`/yayinevi/${p.slug}`} prefetch={false} className="glass-card group block h-full overflow-hidden">
+            <li key={p.slug} className="min-w-0">
+              <Link href={`/yayinevi/${p.slug}`} prefetch={false} className="glass-card group block h-full min-w-0 overflow-hidden">
                 <div className="pub-shelf" aria-hidden>
                   {(p.covers.length ? p.covers : [null]).map((c, i) => (
                     <div key={i}>
