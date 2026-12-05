@@ -10,6 +10,7 @@ import { getDb, getHandle, rows } from "../src/db/client";
 import { ADAPTERS } from "../src/ingest/registry";
 import { downloadCovers } from "../src/ingest/covers";
 import { applyGenres } from "../src/ingest/genres";
+import { applyAnimeGuides } from "../src/ingest/anime-guides";
 import { applyShelves, fillTones } from "../src/ingest/shelves";
 import { checkAlerts } from "../src/lib/alerts";
 import { flushMail } from "../src/lib/mail";
@@ -67,6 +68,8 @@ async function main() {
     console.log(`Katalog senkron: ${sync.enriched} seri zenginleştirildi, ${sync.statusUpdated} yayın durumu güncellendi.`);
   } catch (e) { console.error("Katalog senkron:", e); }
   await applyShelves();
+  const ag = await applyAnimeGuides();
+  console.log(`Anime rehberi: ${ag.matched}/${ag.total} seri eşleşti, ${ag.updated} seri güncellendi.`);
   await fillTones();
   console.log(`Alarm: ${await checkAlerts()} gerçekleşti, ${await flushMail(200)} e-posta gönderildi.`);
   try {

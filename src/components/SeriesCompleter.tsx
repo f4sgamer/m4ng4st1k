@@ -326,25 +326,45 @@ export function SeriesCompleter({
 
       {/* SOL ALAN: Hızlı Aralık Seçiciler + Cilt Kartları */}
       <div className="order-2 lg:order-1">
-        {(animeNote || animeResumeVolume) && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-[2.5px] border-[var(--mag-yl-ink)] bg-[var(--mag-yl-bg)] px-4 py-3.5 text-sm text-[var(--mag-yl-ink)]">
-            <div>
-              <p className="font-extrabold">Anime sonrası devam rehberi</p>
-              <p className="text-xs opacity-90 sm:text-sm">
-                {animeNote ?? `Anime sonrası ${animeResumeVolume}. ciltten devam edebilirsin.`}
-              </p>
+        {(animeNote || animeResumeVolume) && (() => {
+          const maxTrVol = volumes.reduce((m, v) => Math.max(m, v.number), 0);
+          const noAnime = !animeResumeVolume && Boolean(animeNote && /animesi bulunamadı|anime uyarlaması bulun/i.test(animeNote));
+          const hasResumeInTr = Boolean(animeResumeVolume && animeResumeVolume <= maxTrVol);
+          if (noAnime) {
+            return (
+              <div className="mag-panel mb-4 flex flex-wrap items-start justify-between gap-3 px-4 py-3.5 text-sm">
+                <div>
+                  <p className="font-extrabold text-ink">Anime uyarlaması</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted sm:text-sm">{animeNote}</p>
+                </div>
+              </div>
+            );
+          }
+          return (
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-[2.5px] border-[var(--mag-yl-ink)] bg-[var(--mag-yl-bg)] px-4 py-3.5 text-sm text-[var(--mag-yl-ink)]">
+              <div className="min-w-0 flex-1">
+                <p className="font-extrabold">Anime sonrası devam rehberi</p>
+                <p className="mt-1 whitespace-pre-line text-xs leading-relaxed opacity-95 sm:text-sm">
+                  {animeNote ?? `Anime sonrası ${animeResumeVolume}. ciltten devam edebilirsin.`}
+                </p>
+                {animeResumeVolume && !hasResumeInTr && maxTrVol > 0 && (
+                  <p className="mt-1.5 text-xs font-bold opacity-85">
+                    Devam noktası: {animeResumeVolume}. cilt (Türkiye baskısı şu an {maxTrVol}. cilde kadar yayımlandı).
+                  </p>
+                )}
+              </div>
+              {hasResumeInTr && animeResumeVolume && (
+                <button
+                  type="button"
+                  onClick={() => applyRange(fromVol === animeResumeVolume ? null : animeResumeVolume, null)}
+                  className="btn-primary shrink-0 text-xs"
+                >
+                  {fromVol === animeResumeVolume ? "Tüm ciltleri dahil et" : `${animeResumeVolume}. ciltten sona hesapla`}
+                </button>
+              )}
             </div>
-            {animeResumeVolume && (
-              <button
-                type="button"
-                onClick={() => applyRange(fromVol === animeResumeVolume ? null : animeResumeVolume, null)}
-                className="btn-primary text-xs"
-              >
-                {fromVol === animeResumeVolume ? "Tüm ciltleri dahil et" : `${animeResumeVolume}. ciltten sona hesapla`}
-              </button>
-            )}
-          </div>
-        )}
+          );
+        })()}
 
         {/* Hızlı Seri Tamamlama Kontrolleri */}
         <div className="mag-panel mb-5 flex flex-wrap items-center justify-between gap-3 p-3.5 text-xs">

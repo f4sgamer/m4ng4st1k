@@ -6,6 +6,8 @@
 import { sql } from "drizzle-orm";
 import { getHandle, rows } from "../src/db/client";
 import * as s from "../src/db/schema";
+import { applyAnimeGuides } from "../src/ingest/anime-guides";
+import { applyShelves } from "../src/ingest/shelves";
 import { fold, slugify } from "../src/lib/text";
 
 const DAY = 86_400_000;
@@ -62,7 +64,9 @@ async function main() {
     FROM stores`);
   if (state.total > 0) {
     if (state.real > 0 || (remote && !reset) || (state.fresh && !reset)) {
-      console.log("Veritabanı hazır, veri değiştirilmedi.");
+      await applyShelves();
+      const ag = await applyAnimeGuides();
+      console.log(`Veritabanı hazır. Anime rehberi: ${ag.matched}/${ag.total} seri eşleşti, ${ag.updated} seri güncellendi.`);
       return h.close();
     }
     // Silme yalnızca tüm mağazalar örnekse mümkündür; kullanıcı tablolarına da cilt/seri üzerinden yayılır.
@@ -221,6 +225,10 @@ async function main() {
       shippingPayer: "alici",
     });
   }
+
+  await applyShelves();
+  const ag = await applyAnimeGuides();
+  console.log(`Anime rehberi uygulandı: ${ag.matched}/${ag.total} seri eşleşti, ${ag.updated} seri güncellendi.`);
 
   await h.close();
 }

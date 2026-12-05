@@ -46,7 +46,9 @@ Dengeki Daisy||Ağabeyini kaybeden bir kız, yalnızca mesajlarından tanıdığ
 Denizin Çocukları||Yaz tatilinde deniz tarafından büyütülmüş iki çocukla tanışan bir kız, okyanusun sırrına çekilir.
 Disney|Disney ve Çocuk|
 Twisted Wonderland|Disney ve Çocuk|Sihirli bir okulda uyanan öğrenci, Disney'in kötülerinden ilham alan yurtların arasında yolunu arar.
-Witch|Disney ve Çocuk|Beş arkadaş, elementlere hükmeden güçleriyle dünyalar arasındaki düzeni korur.
+Witch 1. Bölüm|Disney ve Çocuk|Beş arkadaş, elementlere hükmeden güçleriyle dünyalar arasındaki düzeni korur.
+Witch 5:|Disney ve Çocuk|Beş arkadaş, elementlere hükmeden güçleriyle dünyalar arasındaki düzeni korur.
+The Witcher: Ronin|Fantastik|Canavar avcısı Geralt, Japon folklorundan esinlenen alternatif bir dünyada gizemli bir ruhun izini sürer.
 Witch Hat Atelier||Büyücü olarak doğmadığı için üzülen bir kız, büyünün gerçekte nasıl yapıldığını görünce çırak olur.
 Minecraft|Disney ve Çocuk|Minecraft dünyasında geçen, dünyanın sonuna uzanan bir macera.
 Dışarı'daki Kız||Lanetli bir dünyada küçük bir kızla insan olmayan koruyucusu sessiz bir hayat sürer.

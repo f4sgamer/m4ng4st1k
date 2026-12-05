@@ -342,20 +342,39 @@ export function VolumeDetailView({
               {series.summary}
             </p>
 
-            {series.animeResumeVolume && (
-              <div className="mt-4 border-2 border-[var(--mag-yl-ink)] bg-[var(--mag-yl-bg)] p-3.5 text-xs leading-relaxed text-[var(--mag-yl-ink)]">
-                <p className="font-extrabold">Anime sonrası nereden devam etmeli?</p>
-                <p className="mt-1 opacity-90">
-                  {series.animeNote || `Anime sonrası ${series.animeResumeVolume}. ciltten devam edebilirsin.`}
-                </p>
-                <Link
-                  href={`/seri/${series.slug}?basla=${series.animeResumeVolume}`}
-                  className="mt-2 inline-block font-extrabold underline decoration-2 underline-offset-3"
-                >
-                  {series.animeResumeVolume}. ciltten en ucuza tamamla →
-                </Link>
-              </div>
-            )}
+            {(series.animeNote || series.animeResumeVolume) && (() => {
+              const maxTrVol = volumes.reduce((m, v) => Math.max(m, v.number), 0);
+              const noAnime = !series.animeResumeVolume && Boolean(series.animeNote && /animesi bulunamadı|anime uyarlaması bulun/i.test(series.animeNote));
+              const hasResumeInTr = Boolean(series.animeResumeVolume && series.animeResumeVolume <= maxTrVol);
+              if (noAnime) {
+                return (
+                  <div className="mt-4 border-2 border-line bg-bg p-3.5 text-xs leading-relaxed text-muted">
+                    <p className="font-extrabold text-ink">Anime uyarlaması</p>
+                    <p className="mt-1 whitespace-pre-line">{series.animeNote}</p>
+                  </div>
+                );
+              }
+              return (
+                <div className="mt-4 border-2 border-[var(--mag-yl-ink)] bg-[var(--mag-yl-bg)] p-3.5 text-xs leading-relaxed text-[var(--mag-yl-ink)]">
+                  <p className="font-extrabold">Anime sonrası nereden devam etmeli?</p>
+                  <p className="mt-1 whitespace-pre-line opacity-95">
+                    {series.animeNote || `Anime sonrası ${series.animeResumeVolume}. ciltten devam edebilirsin.`}
+                  </p>
+                  {hasResumeInTr && series.animeResumeVolume ? (
+                    <Link
+                      href={`/seri/${series.slug}?basla=${series.animeResumeVolume}`}
+                      className="mt-2 inline-block font-extrabold underline decoration-2 underline-offset-3"
+                    >
+                      {series.animeResumeVolume}. ciltten en ucuza tamamla →
+                    </Link>
+                  ) : series.animeResumeVolume && maxTrVol > 0 ? (
+                    <p className="mt-1.5 font-bold opacity-85">
+                      Devam: {series.animeResumeVolume}. cilt (Türkiye baskısı şu an {maxTrVol}. ciltte).
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })()}
           </section>
 
           {/* SAĞ SÜTUN: Amazon Avantajlı Fiyat (En Üstte) + Fiyat Özeti + Mağaza Listesi */}

@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <AdminForm action={saveSeries} submit="Kaydet" values={{ id: s.id }} className="flex flex-wrap items-end gap-4">
               <label className="w-full sm:min-w-72 sm:flex-1">
                 <span className="adm-lab">Özet</span>
-                <textarea name="ozet" rows={2} maxLength={400} defaultValue={s.description ?? ""} className="adm-in w-full" />
+                <textarea name="ozet" rows={2} maxLength={1200} defaultValue={s.description ?? ""} className="adm-in w-full" />
               </label>
               <label className="w-full sm:w-36">
                 <span className="adm-lab">Raf</span>
@@ -68,7 +68,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               </label>
               <label className="w-full sm:min-w-64 sm:flex-1">
                 <span className="adm-lab">Anime devam notu</span>
-                <input name="anime_not" maxLength={240} defaultValue={s.animeNote ?? ""} placeholder="1. Sezon 4. ciltte biter..." className="adm-in w-full" />
+                <textarea name="anime_not" rows={2} maxLength={1200} defaultValue={s.animeNote ?? ""} placeholder="1. Sezon 4. ciltte biter..." className="adm-in w-full" />
               </label>
             </AdminForm>
           </li>

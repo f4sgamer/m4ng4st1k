@@ -104,13 +104,13 @@ export async function addPublisher(_: Result, f: FormData): Promise<Result> {
 
 export async function saveSeries(_: Result, f: FormData): Promise<Result> {
   await requireAdmin();
-  const id = num(f, "id"), text = str(f, "ozet").slice(0, 400);
+  const id = num(f, "id"), text = str(f, "ozet").slice(0, 1200);
   const st = str(f, "durum");
   const jpSt = str(f, "jp_durum");
   const jpVolRaw = str(f, "jp_cilt"), animeVolRaw = str(f, "anime_cilt");
   const jpVolumes = jpVolRaw ? num(f, "jp_cilt") : null;
   const animeResumeVolume = animeVolRaw ? num(f, "anime_cilt") : null;
-  const animeNote = str(f, "anime_not").slice(0, 240) || null;
+  const animeNote = str(f, "anime_not").slice(0, 1200) || null;
   if (!id || !["ongoing", "completed", "hiatus"].includes(st)) return { error: "Geçersiz seçim." };
   if (jpSt && !["ongoing", "completed", "hiatus"].includes(jpSt)) return { error: "Japonya durumu geçersiz." };
   if (jpVolRaw && (!jpVolumes || jpVolumes > 500)) return { error: "Japonya cilt sayısı geçersiz." };

@@ -2,6 +2,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
 import * as s from "@/db/schema";
 import { fold, slugify } from "@/lib/text";
+import { composeSeriesDescription, NO_ANIME_NOTE, resolveAnimeGuide } from "./anime-guides";
 import { seriesKey } from "./parse";
 
 const ANILIST_URL = "https://graphql.anilist.co";
@@ -23,6 +24,15 @@ const GENRE_MAP: Record<string, string> = {
   Thriller: "Gerilim",
 };
 
+type AniRelationEdge = {
+  relationType?: string | null;
+  node?: {
+    type?: string | null;
+    format?: string | null;
+    status?: string | null;
+  } | null;
+};
+
 type AniMedia = {
   id: number;
   title: { romaji?: string | null; english?: string | null };
@@ -30,6 +40,7 @@ type AniMedia = {
   status?: "FINISHED" | "RELEASING" | "HIATUS" | "CANCELLED" | "NOT_YET_RELEASED" | null;
   volumes?: number | null;
   genres?: string[] | null;
+  relations?: { edges?: AniRelationEdge[] | null } | null;
 };
 
 const QUERY = `
@@ -42,6 +53,12 @@ query ($search: String!) {
       status
       volumes
       genres
+      relations {
+        edges {
+          relationType
+          node { type format status }
+        }
+      }
     }
   }
 }`;
@@ -80,6 +97,17 @@ export function mapAniListStatus(st: AniMedia["status"]): "completed" | "ongoing
   return null;
 }
 
+/** AniList ilişkilerinde anime uyarlaması veya hafif roman kaynağı yoksa doğrudan "animesi yok" olduğunu doğrular. */
+export function hasConfirmedNoAnime(media: AniMedia): boolean {
+  const edges = media.relations?.edges;
+  if (!edges) return false;
+  const hasAnime = edges.some((e) => e.node?.type === "ANIME");
+  const hasNovelSource = edges.some(
+    (e) => e.relationType === "SOURCE" && e.node?.format === "NOVEL",
+  );
+  return !hasAnime && !hasNovelSource;
+}
+
 async function queryAniList(search: string): Promise<AniMedia[]> {
   const res = await fetch(ANILIST_URL, {
     method: "POST",
@@ -103,18 +131,23 @@ export async function syncCatalogMetadata(budget = 30): Promise<{ enriched: numb
   if (budget > 0) {
     const missing = await rows<{
       id: number;
+      slug: string;
       title: string;
       aliases: string[];
+      description: string | null;
+      animeNote: string | null;
       jpStatus: string | null;
       jpVolumes: number | null;
       genreCount: number;
     }>(sql`
-      SELECT s.id, s.title, s.aliases, s.jp_status::text AS "jpStatus", s.jp_volumes AS "jpVolumes",
+      SELECT s.id, s.slug, s.title, s.aliases, s.description, s.anime_note AS "animeNote",
+             s.jp_status::text AS "jpStatus", s.jp_volumes AS "jpVolumes",
              (SELECT count(*)::int FROM series_genres sg WHERE sg.series_id = s.id) AS "genreCount"
       FROM series s
       JOIN publishers p ON p.id = s.publisher_id AND p.allowed
       WHERE s.edited_by_admin = false
         AND (s.jp_status IS NULL OR (s.jp_status = 'completed' AND s.jp_volumes IS NULL)
+             OR s.anime_note IS NULL
              OR NOT EXISTS (SELECT 1 FROM series_genres sg WHERE sg.series_id = s.id))
       ORDER BY s.id DESC, s.popularity DESC
       LIMIT ${budget}`);
@@ -146,12 +179,26 @@ export async function syncCatalogMetadata(budget = 30): Promise<{ enriched: numb
           );
           const mergedAliases = [...new Set([...se.aliases, ...extraAliases])].slice(0, 12);
 
+          let nextAnimeNote = se.animeNote;
+          let nextDescription = se.description;
+          if (!nextAnimeNote && !resolveAnimeGuide(se) && hasConfirmedNoAnime(match)) {
+            nextAnimeNote = NO_ANIME_NOTE;
+            nextDescription = composeSeriesDescription(se.description, {
+              status: "none",
+              animeNote: NO_ANIME_NOTE,
+              animeResumeVolume: null,
+              descriptionAnimeSentence: NO_ANIME_NOTE,
+            });
+          }
+
           await db
             .update(s.series)
             .set({
               jpStatus: jpStatus ?? (se.jpStatus as "completed" | "ongoing" | "hiatus" | null),
               jpVolumes: jpVolumes ?? se.jpVolumes,
               aliases: mergedAliases,
+              animeNote: nextAnimeNote,
+              description: nextDescription,
             })
             .where(eq(s.series.id, se.id));
 

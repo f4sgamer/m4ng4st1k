@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!s) return { title: "Bulunamadı" };
   return {
     title: `${s.title} manga serisi en ucuz fiyatlar`,
-    description: `${s.title} serisinin tüm ciltleri, en ucuz fiyatları ve seriyi en ucuza tamamlama hesabı.`,
+    description: `${s.title} serisinin tüm ciltleri, en ucuz fiyatları, anime devam rehberi ve seriyi en ucuza tamamlama hesabı.`,
     alternates: { canonical: `/seri/${s.slug}` },
   };
 }

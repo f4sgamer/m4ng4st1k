@@ -5,13 +5,14 @@ import { eq, sql } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
 import * as s from "@/db/schema";
 import { COVER_DIR } from "@/lib/covers";
+import { composeSeriesDescription, resolveAnimeGuide } from "./anime-guides";
 import { seriesKey } from "./parse";
 
 const read = (f: string) => readFileSync(path.join(process.cwd(), "src/ingest", f), "utf8").split(/\r?\n/)
   .filter((l) => l && !l.startsWith("#")).map((l) => l.split("|"))
   .map(([name, a, b]) => ({ key: seriesKey(name), a: a ?? "", b: b ?? "" })).sort((x, y) => y.key.length - x.key.length);
 
-/** Her seriye tek bir raf (kategori) ve varsa kısa özet verir. */
+/** Her seriye tek bir raf (kategori) ve varsa kısa özet verir; anime kapsam cümlesini korur. */
 export async function applyShelves() {
   const db = await getDb();
   const raf = read("raf.txt"), genres = read("genres.txt");
@@ -21,7 +22,9 @@ export async function applyShelves() {
     const find = (list: typeof raf) => list.find((l) => keys.some((k) => k.startsWith(l.key)));
     const r = find(raf);
     const shelf = r?.a || find(genres)?.a.split(",")[0] || "Diğer";
-    const description = r?.b || se.description;
+    const baseDesc = r?.b || se.description;
+    const guide = resolveAnimeGuide(se);
+    const description = guide ? composeSeriesDescription(baseDesc, guide) : baseDesc;
     if (shelf !== se.shelf || description !== se.description) await db.update(s.series).set({ shelf, description }).where(eq(s.series.id, se.id));
   }
 }
