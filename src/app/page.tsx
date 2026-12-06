@@ -15,7 +15,6 @@ import {
   type VolumeCard,
 } from "@/db/queries";
 import { AdBanner } from "@/components/AdBanner";
-import { AssistantPromoBand } from "@/components/AssistantPromoBand";
 import { Cover } from "@/components/Cover";
 import { SearchForm } from "@/components/SearchForm";
 import { StoreLogo } from "@/components/StoreLogo";
@@ -132,29 +131,9 @@ export default async function Home() {
             </h1>
             <div className="mag-find">
               <p className="mag-find-sub">
-                {stats.series} Türkçe manga serisi, {stats.stores} mağaza, en ucuz fiyat
+                {stats.series} seri, {stats.stores} mağaza, en ucuz fiyat
               </p>
               <SearchForm variant="cover" big />
-              <div className="mag-hero-ai-strip">
-                <Link href="/oneri-asistani" className="mag-hero-ai-cta">
-                  <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="currentColor" aria-hidden>
-                    <path d="M12 2l2.1 6.3L20.5 10l-6.4 1.7L12 18l-2.1-6.3L3.5 10l6.4-1.7z" />
-                  </svg>
-                  <span>Ne okuyacağını bilmiyor musun? AI Asistan&apos;a sor →</span>
-                </Link>
-                <Link
-                  href={`/oneri-asistani?sor=${encodeURIComponent("Karanlık atmosferli, psikolojik derinliği güçlü kısa bir seinen öner")}`}
-                  className="mag-hero-ai-chip hidden sm:inline-flex"
-                >
-                  Karanlık &amp; Kısa
-                </Link>
-                <Link
-                  href={`/oneri-asistani?sor=${encodeURIComponent("1.000 TL bütçeyle Türkiye'de baştan sona tamamlayabileceğim bir seri öner")}&kapsam=tr_stock&butce=1000`}
-                  className="mag-hero-ai-chip hidden md:inline-flex"
-                >
-                  1.000₺ Tam Set
-                </Link>
-              </div>
             </div>
           </div>
         </div>
@@ -300,9 +279,6 @@ export default async function Home() {
         </section>
       )}
 
-      {/* BÖLÜM 2.5 — ETKİLEŞİMLİ YAPAY ZEKA ÖNERİ ASİSTANI VİTRİNİ */}
-      <AssistantPromoBand seriesCount={stats.series} />
-
       {/* BÖLÜM 3 — MAVİ KÂĞIT: Aylık Takvim */}
       <section className="mag-sec mag-bu" aria-labelledby="takvim">
         <div className="mag-in">
@@ -445,16 +421,13 @@ export default async function Home() {
         </section>
       )}
 
-      {/* BÖLÜM 5 — LACİVERT ŞERİT: Kapanış çağrısı */}
-      <section className="mag-bot" aria-label="Öneri Asistanı ve Keşfet">
+      {/* BÖLÜM 5 — LACİVERT ŞERİT: Yapay Zeka Öneri Asistanı çağrısı */}
+      <section className="mag-bot" aria-label="Öneri Asistanı">
         <div className="mag-in">
-          <h2>Bütçene, zevkine ve kitaplığına göre yeni seriler keşfetmeye hazır mısın?</h2>
+          <h2>Ne okuyacağını seçemedin mi? Yapay zeka asistanına anlat, sana özel bulsun.</h2>
           <div className="flex flex-wrap gap-3">
             <Link className="mag-go" href="/oneri-asistani">
-              ✦ AI Öneri Asistanı&apos;nı aç
-            </Link>
-            <Link className="mag-in1" href="/kesfet">
-              Bütçene göre keşfet
+              Öneri Asistanı&apos;nı aç
             </Link>
             {SHOW_SECONDHAND && (
               <Link className="mag-in1" href="/ikinci-el">
