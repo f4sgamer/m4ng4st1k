@@ -268,7 +268,7 @@ export type ShelfSeries = {
   volumes: number; first: string; coverUrl: string | null; tone: string | null; minPrice: number | null; searchText: string;
 };
 /** Kitaplıktaki tüm seriler; kapak ilk ciltten gelir. */
-export const shelfSeries = (publisher?: string) => rows<ShelfSeries>(sql`
+export const shelfSeries = (publisher?: string, genre?: string) => rows<ShelfSeries>(sql`
   SELECT s.id, s.slug, s.title, s.author, p.name AS publisher, p.slug AS "publisherSlug", coalesce(s.shelf, 'Diğer') AS shelf, s.description, s.status = 'completed' AS completed,
     count(v.id)::int AS volumes,
     (array_agg(v.slug ORDER BY v.number))[1] AS first,
@@ -278,8 +278,31 @@ export const shelfSeries = (publisher?: string) => rows<ShelfSeries>(sql`
   FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
   JOIN volumes v ON v.series_id = s.id AND ${HAS_LISTING}
   LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}) m ON true
-  ${publisher ? sql`WHERE p.slug = ${publisher}` : sql``}
+  ${publisher ? sql`WHERE p.slug = ${publisher}` : genre ? sql`WHERE EXISTS (SELECT 1 FROM series_genres sg JOIN genres g ON g.id = sg.genre_id WHERE sg.series_id = s.id AND g.slug = ${genre})` : sql``}
   GROUP BY s.id, p.name, p.slug`);
+
+export type GenreCard = { slug: string; name: string; series: number };
+/** Canlı serisi olan türler (tür açılış sayfaları ve site haritası için). */
+export const listGenres = cache(() => rows<GenreCard>(sql`
+  SELECT g.slug, g.name, count(DISTINCT s.id)::int AS series
+  FROM genres g JOIN series_genres sg ON sg.genre_id = g.id JOIN series s ON s.id = sg.series_id
+  JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+  WHERE EXISTS (SELECT 1 FROM volumes v WHERE v.series_id = s.id AND ${HAS_LISTING})
+  GROUP BY g.id ORDER BY count(DISTINCT s.id) DESC, g.name`));
+
+/** Aynı türleri paylaşan, popüler benzer seriler (iç bağlantı ve "benzer mangalar" bölümü). */
+export const relatedSeries = (seriesId: number, limit = 8) => rows<SeriesCard>(sql`
+  SELECT s.slug, s.title, p.name AS publisher, count(DISTINCT v.id)::int AS volumes,
+         (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
+         min(l.price) FILTER (WHERE l.in_stock AND ${ACTIVE}) AS "minPrice"
+  FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+  JOIN volumes v ON v.series_id = s.id
+  JOIN listings l ON l.volume_id = v.id JOIN stores st ON st.id = l.store_id
+  WHERE s.id <> ${seriesId}
+  GROUP BY s.id, p.name
+  ORDER BY (SELECT count(*) FROM series_genres a JOIN series_genres b ON b.genre_id = a.genre_id
+            WHERE a.series_id = s.id AND b.series_id = ${seriesId}) DESC, s.popularity DESC, s.id
+  LIMIT ${limit}`);
 
 export type PublisherCard = { slug: string; name: string; series: number; volumes: number; minPrice: number | null; covers: string[] };
 /** Yayınevleri ve vitrinlerindeki en popüler serilerin kapakları */
@@ -307,11 +330,14 @@ export type SeriesInfo = {
   id: number; slug: string; title: string; author: string | null; publisher: string; publisherSlug: string;
   status: string; shelf: string | null; description: string | null; genres: string[];
   jpStatus: string | null; jpVolumes: number | null; animeNote: string | null; animeResumeVolume: number | null;
+  aliases: string[]; genreLinks: { slug: string; name: string }[];
 };
 export const getSeries = cache(async (slug: string) => (await rows<SeriesInfo>(sql`
   SELECT s.id, s.slug, s.title, s.author, p.name AS publisher, p.slug AS "publisherSlug", s.status::text AS status, s.shelf, s.description,
     s.jp_status::text AS "jpStatus", s.jp_volumes AS "jpVolumes", s.anime_note AS "animeNote", s.anime_resume_volume AS "animeResumeVolume",
-    coalesce((SELECT json_agg(g.name ORDER BY g.name) FROM series_genres sg JOIN genres g ON g.id = sg.genre_id WHERE sg.series_id = s.id), '[]'::json) AS genres
+    coalesce((SELECT json_agg(g.name ORDER BY g.name) FROM series_genres sg JOIN genres g ON g.id = sg.genre_id WHERE sg.series_id = s.id), '[]'::json) AS genres,
+    coalesce((SELECT json_agg(json_build_object('slug', g.slug, 'name', g.name) ORDER BY g.name) FROM series_genres sg JOIN genres g ON g.id = sg.genre_id WHERE sg.series_id = s.id), '[]'::json) AS "genreLinks",
+    coalesce(array_to_json(s.aliases), '[]'::json) AS aliases
   FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
   WHERE s.slug = ${slug} AND EXISTS (SELECT 1 FROM volumes v WHERE v.series_id = s.id AND ${HAS_LISTING})`))[0] ?? null);
 

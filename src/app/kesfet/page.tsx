@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { curatedShelves } from "@/db/queries";
 import { AdBanner } from "@/components/AdBanner";
@@ -9,11 +10,13 @@ import { getAdSettings } from "@/lib/ads";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Keşfet: Tamamlanmış ve devam eden manga serileri, fiyat aralığına göre öneriler",
-  description: "Türkiye'de tamamlanmış manga serileri, devam eden seriler, bütçe aralığına göre manga önerileri ve gerçek indirimdeki ciltler.",
-  alternates: { canonical: "/kesfet" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Manga Önerileri: Tamamlanmış Seriler, Bütçeye Göre Mangalar, İndirimler",
+  description:
+    "Hangi mangayı okumalı? Türkiye'de tamamlanmış manga serileri, devam eden seriler, bütçe aralığına göre manga önerileri ve gerçek indirimdeki ciltler.",
+  path: "/kesfet",
+  keywords: ["manga önerileri", "hangi manga okunur", "tamamlanmış mangalar", "başlangıç için manga"],
+});
 
 export default async function DiscoverPage() {
   const [{ all, drops, lastSync }, ads] = await Promise.all([curatedShelves(), getAdSettings()]);

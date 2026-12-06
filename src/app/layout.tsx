@@ -16,11 +16,48 @@ const serif = Newsreader({ subsets: ["latin", "latin-ext"], weight: ["500", "600
 const hand = Caveat({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700"], preload: false, variable: "--font-hand" });
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], weight: ["400", "500"], preload: false, variable: "--font-mono" });
 
+const SITE_DESCRIPTION =
+  "Türkiye'deki kitapçılarda en ucuz manga fiyatlarını anlık karşılaştır: Türkçe manga serileri, cilt cilt fiyatlar, yeni çıkan mangalar, çıkış takvimi, anime devam rehberi ve Türkçe manga haberleri.";
+
+// Arama motoru doğrulama kodları ortam değişkeninden okunur (Search Console / Bing / Yandex).
+const verificationOther: Record<string, string> = {};
+if (process.env.BING_SITE_VERIFICATION) verificationOther["msvalidate.01"] = process.env.BING_SITE_VERIFICATION;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Mangastik — En Ucuz Manga Fiyatları, Çıkış Takvimi, Haberler & Kitaplık", template: "%s | Mangastik" },
-  description: "Türkiye'deki kitapçılarda en ucuz manga fiyatlarını anlık karşılaştır, gerçek indirimleri yakala, yeni çıkan mangaları ve Türkçe manga haberlerini takip et, kişisel kitaplığını notlarla paylaş.",
-  robots: DEMO ? { index: false, follow: false } : undefined,
+  title: { default: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri", template: "%s | Mangastik" },
+  description: SITE_DESCRIPTION,
+  applicationName: "Mangastik",
+  keywords: [
+    "manga", "türkçe manga", "manga fiyatları", "en ucuz manga", "manga satın al", "manga kitap", "manga seti",
+    "yeni çıkan mangalar", "manga çıkış takvimi", "manga haberleri", "manga önerileri", "anime devamı manga",
+    "manga indirim", "manga karşılaştırma", "shonen", "seinen", "shoujo",
+  ],
+  category: "books",
+  creator: "Mangastik",
+  publisher: "Mangastik",
+  formatDetection: { telephone: false, email: false, address: false },
+  openGraph: {
+    type: "website",
+    siteName: "Mangastik",
+    locale: "tr_TR",
+    title: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri",
+    description: SITE_DESCRIPTION,
+    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Mangastik" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri",
+    description: SITE_DESCRIPTION,
+  },
+  robots: DEMO
+    ? { index: false, follow: false }
+    : { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    yandex: process.env.YANDEX_SITE_VERIFICATION || undefined,
+    other: verificationOther,
+  },
 };
 
 export const viewport: Viewport = {
@@ -49,17 +86,34 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const userBrief = user ? { email: user.email, handle: user.handle, role: user.role } : null;
   const dateLabel = formatTodayTr(new Date());
 
-  const websiteLd = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "Mangastik",
-    url: SITE_URL,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${SITE_URL}/ara?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
+  const websiteLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: "Mangastik",
+      alternateName: ["Mangastik.com", "Manga Fiyat Karşılaştırma"],
+      url: SITE_URL,
+      inLanguage: "tr-TR",
+      description: SITE_DESCRIPTION,
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: { "@type": "EntryPoint", urlTemplate: `${SITE_URL}/ara?q={search_term_string}` },
+        "query-input": "required name=search_term_string",
+      },
     },
-  };
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "Mangastik",
+      url: SITE_URL,
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
+      description: SITE_DESCRIPTION,
+      areaServed: { "@type": "Country", name: "Türkiye" },
+    },
+  ];
 
   return (
     <html
@@ -81,7 +135,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             __html: `try{if(localStorage.getItem("tema")==="dark"){document.documentElement.dataset.theme="dark";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#a80022");}}catch(e){}`,
           }}
         />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd).replace(/</g, "\\u003c") }} />
       </head>
       <body className="min-h-dvh">
         {DEMO && (

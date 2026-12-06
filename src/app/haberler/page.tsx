@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { listNews, listNewsSources } from "@/db/queries";
 import { AdBanner } from "@/components/AdBanner";
@@ -10,12 +11,13 @@ import { formatPrice } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Türkçe Manga Haberleri — Yeni Baskılar, Duyurular ve Gündem",
   description:
-    "Her saat otomatik güncellenen Türkçe manga haberleri, yeni baskı duyuruları, anime uyarlamaları ve haberde geçen mangaların en ucuz fiyatları.",
-  alternates: { canonical: "/haberler" },
-};
+    "Her saat otomatik güncellenen Türkçe manga haberleri, yeni manga duyuruları, anime uyarlamaları ve haberde geçen mangaların en ucuz fiyatları.",
+  path: "/haberler",
+  keywords: ["manga haberleri", "türkçe manga haberleri", "yeni manga duyuruları", "anime haberleri"],
+});
 
 const fmtDate = (iso: string) =>
   new Intl.DateTimeFormat("tr-TR", {

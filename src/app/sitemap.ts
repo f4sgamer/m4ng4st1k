@@ -1,44 +1,62 @@
 import type { MetadataRoute } from "next";
 import { sql } from "drizzle-orm";
 import { rows } from "@/db/client";
-import { listPublishers } from "@/db/queries";
+import { COVER, listGenres, listPublishers } from "@/db/queries";
 import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
+const abs = (u: string | null) => (u ? (u.startsWith("http") ? u : `${SITE_URL}${u}`) : null);
+const date = (d: string | Date | null | undefined) => (d ? new Date(d) : undefined);
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (DEMO) return [];
-  const [v, s, p, mk, nw] = await Promise.all([
-    rows<{ slug: string }>(sql`
-      SELECT v.slug FROM volumes v JOIN series s ON s.id = v.series_id JOIN publishers p ON p.id = s.publisher_id AND p.allowed WHERE EXISTS (SELECT 1 FROM listings x WHERE x.volume_id = v.id) ORDER BY v.id LIMIT 38000`),
-    rows<{ slug: string }>(sql`SELECT s.slug FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed WHERE EXISTS (SELECT 1 FROM volumes v JOIN listings x ON x.volume_id = v.id WHERE v.series_id = s.id) ORDER BY s.id`),
+  // lastmod: cildin son fiyat/stok değişimi (price_history yalnızca değişimde yazılır) — arama motorları
+  // gerçekten güncellenen sayfaları öncelikli tarasın.
+  const [v, s, p, g, mk, nw] = await Promise.all([
+    rows<{ slug: string; lm: string | null; cover: string | null }>(sql`
+      SELECT v.slug, ${COVER} AS cover,
+             greatest(v.created_at, (SELECT max(ph.recorded_at) FROM listings x JOIN price_history ph ON ph.listing_id = x.id WHERE x.volume_id = v.id)) AS lm
+      FROM volumes v JOIN series s ON s.id = v.series_id JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+      WHERE EXISTS (SELECT 1 FROM listings x WHERE x.volume_id = v.id) ORDER BY s.popularity DESC, v.id LIMIT 45000`),
+    rows<{ slug: string; lm: string | null; cover: string | null }>(sql`
+      SELECT s.slug,
+             max(greatest(v.created_at, (SELECT max(ph.recorded_at) FROM listings x JOIN price_history ph ON ph.listing_id = x.id WHERE x.volume_id = v.id))) AS lm,
+             (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS cover
+      FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+      JOIN volumes v ON v.series_id = s.id AND EXISTS (SELECT 1 FROM listings x WHERE x.volume_id = v.id)
+      GROUP BY s.id ORDER BY s.popularity DESC, s.id`),
     listPublishers(),
+    listGenres(),
     SHOW_SECONDHAND
-      ? rows<{ slug: string }>(sql`SELECT slug FROM market_listings WHERE status = 'active' ORDER BY created_at DESC LIMIT 5000`)
+      ? rows<{ slug: string; lm: string | null }>(sql`SELECT slug, created_at AS lm FROM market_listings WHERE status = 'active' ORDER BY created_at DESC LIMIT 5000`)
       : Promise.resolve([]),
-    rows<{ slug: string }>(sql`SELECT slug FROM news_items WHERE language = 'tr' ORDER BY published_at DESC LIMIT 2000`),
+    rows<{ slug: string; lm: string | null }>(sql`SELECT slug, published_at AS lm FROM news_items WHERE language = 'tr' ORDER BY published_at DESC LIMIT 2000`),
   ]);
+  const latest = s.reduce<string | null>((a, x) => (x.lm && (!a || x.lm > a) ? x.lm : a), null);
+  const latestNews = nw[0]?.lm ?? null;
+  const img = (c: string | null) => (abs(c) ? { images: [abs(c)!] } : {});
   return [
-    { url: `${SITE_URL}/`, changeFrequency: "daily" },
-    { url: `${SITE_URL}/manga`, changeFrequency: "daily" },
+    { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1, lastModified: date(latest) },
+    { url: `${SITE_URL}/manga`, changeFrequency: "daily", priority: 0.9, lastModified: date(latest) },
+    { url: `${SITE_URL}/tur`, changeFrequency: "weekly", priority: 0.7 },
     ...(SHOW_SECONDHAND
       ? [
           { url: `${SITE_URL}/ikinci-el`, changeFrequency: "hourly" as const },
           { url: `${SITE_URL}/ikinci-el/komisyonlar`, changeFrequency: "weekly" as const },
         ]
       : []),
-    { url: `${SITE_URL}/haberler`, changeFrequency: "hourly" },
-    { url: `${SITE_URL}/kesfet`, changeFrequency: "daily" },
-    { url: `${SITE_URL}/oneri-asistani`, changeFrequency: "weekly" },
-    { url: `${SITE_URL}/takvim`, changeFrequency: "daily" },
-    { url: `${SITE_URL}/tara`, changeFrequency: "weekly" },
-    { url: `${SITE_URL}/ara`, changeFrequency: "daily" },
-    { url: `${SITE_URL}/yayinevi`, changeFrequency: "daily" },
-    ...p.map((x) => ({ url: `${SITE_URL}/yayinevi/${x.slug}`, changeFrequency: "daily" as const })),
-    ...s.map((x) => ({ url: `${SITE_URL}/seri/${x.slug}`, changeFrequency: "daily" as const })),
-    ...v.map((x) => ({ url: `${SITE_URL}/manga/${x.slug}`, changeFrequency: "daily" as const })),
-    ...mk.map((x) => ({ url: `${SITE_URL}/ikinci-el/${x.slug}`, changeFrequency: "daily" as const })),
-    ...nw.map((x) => ({ url: `${SITE_URL}/haberler/${x.slug}`, changeFrequency: "weekly" as const })),
+    { url: `${SITE_URL}/haberler`, changeFrequency: "hourly", priority: 0.8, lastModified: date(latestNews) },
+    { url: `${SITE_URL}/takvim`, changeFrequency: "daily", priority: 0.8, lastModified: date(latest) },
+    { url: `${SITE_URL}/kesfet`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${SITE_URL}/oneri-asistani`, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${SITE_URL}/yayinevi`, changeFrequency: "weekly", priority: 0.6 },
+    { url: `${SITE_URL}/tara`, changeFrequency: "monthly", priority: 0.4 },
+    ...g.map((x) => ({ url: `${SITE_URL}/tur/${x.slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
+    ...p.map((x) => ({ url: `${SITE_URL}/yayinevi/${x.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+    ...s.map((x) => ({ url: `${SITE_URL}/seri/${x.slug}`, changeFrequency: "daily" as const, priority: 0.9, lastModified: date(x.lm), ...img(x.cover) })),
+    ...v.map((x) => ({ url: `${SITE_URL}/manga/${x.slug}`, changeFrequency: "daily" as const, priority: 0.7, lastModified: date(x.lm), ...img(x.cover) })),
+    ...mk.map((x) => ({ url: `${SITE_URL}/ikinci-el/${x.slug}`, changeFrequency: "daily" as const, priority: 0.4, lastModified: date(x.lm) })),
+    ...nw.map((x) => ({ url: `${SITE_URL}/haberler/${x.slug}`, changeFrequency: "monthly" as const, priority: 0.5, lastModified: date(x.lm) })),
   ];
 }
-

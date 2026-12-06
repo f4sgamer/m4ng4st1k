@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
 import { AccountMenu } from "./AccountMenu";
 import { HeaderSearch } from "./HeaderSearch";
 import { ThemeToggle } from "./ThemeToggle";
@@ -96,6 +95,7 @@ function ChromeInner({
             <Link href="/takvim">Takvim</Link>
             <Link href="/haberler">Haberler</Link>
             <Link href="/kesfet">Keşfet</Link>
+            <Link href="/tur">Manga Türleri</Link>
             <Link href="/oneri-asistani">Öneri Asistanı</Link>
             <Link href="/yayinevi">Yayınevleri</Link>
             <Link href="/tara">Barkod Tara</Link>
@@ -131,16 +131,13 @@ function ChromeInner({
   );
 }
 
-function ChromeWithPath(props: ShellProps) {
+/**
+ * Dergi stili üst çubuk, sayfa gövdesi (ana sayfada tam genişlik, alt sayfalarda .wrap) ve kırmızı altbilgi.
+ * Not: Burada Suspense sarmalayıcı KULLANILMAZ. Eskiden fallback olarak aynı ağaç (children dahil) bir kez
+ * daha render ediliyordu; ham HTML'de her sayfa iki kez yer alıyor, sayfa boyutu ikiye katlanıyor ve
+ * arama motorları iki H1 / yinelenen içerik görüyordu. cacheComponents kapalıyken usePathname askıya almaz.
+ */
+export function SiteChrome(props: ShellProps) {
   const pathname = usePathname() || "/";
   return <ChromeInner {...props} pathname={pathname} />;
-}
-
-/** Dergi stili üst çubuk, sayfa gövdesi (ana sayfada tam genişlik, alt sayfalarda .wrap) ve kırmızı altbilgi. */
-export function SiteChrome(props: ShellProps) {
-  return (
-    <Suspense fallback={<ChromeInner {...props} pathname="/" />}>
-      <ChromeWithPath {...props} />
-    </Suspense>
-  );
 }

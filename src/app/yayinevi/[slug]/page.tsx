@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { listPublishers, shelfSeries } from "@/db/queries";
 import { SeriesCatalog } from "@/components/SeriesCatalog";
@@ -11,11 +12,12 @@ const find = async (slug: string) => (await listPublishers()).find((p) => p.slug
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await find((await params).slug);
   if (!p) return { title: "Bulunamadı" };
-  return {
-    title: `${p.name} mangaları ve fiyatları`,
-    description: `${p.name} tarafından yayımlanan ${p.series} manga serisi ve ${p.volumes} cilt. Her cildin en ucuz fiyatını karşılaştır.`,
-    alternates: { canonical: `/yayinevi/${p.slug}` },
-  };
+  return pageMeta({
+    title: `${p.name} Mangaları — Tüm Seriler ve En Ucuz Fiyatlar`,
+    description: `${p.name} yayınevinin Türkçe yayımladığı ${p.series} manga serisi ve ${p.volumes} cilt. ${p.name} yeni çıkan mangaları, tüm ciltleri ve en ucuz fiyatlarını karşılaştır.`,
+    path: `/yayinevi/${p.slug}`,
+    keywords: [`${p.name} manga`, `${p.name} mangaları`, `${p.name} yeni çıkanlar`],
+  });
 }
 
 export default async function PublisherPage({ params }: Props) {

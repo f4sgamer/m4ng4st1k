@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import {
   activeSponsored,
@@ -59,7 +60,17 @@ function discountSubline(v: VolumeCard): string {
   return parts.join(", ");
 }
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  ...pageMeta({
+    title: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri",
+    ogTitle: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri",
+    description:
+      "Türkiye'deki kitapçılarda en ucuz manga fiyatlarını anlık karşılaştır: Türkçe manga serileri, cilt cilt fiyatlar, gerçek indirimler, yeni çıkan mangalar, çıkış takvimi, anime devam rehberi ve manga haberleri.",
+    path: "/",
+  }),
+  // Kök düzende "%s | Mangastik" şablonu ana sayfada marka adını ikiler; mutlak başlık kullanılır.
+  title: { absolute: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri" },
+};
 
 export default async function Home() {
   const now = new Date();
@@ -116,10 +127,12 @@ export default async function Home() {
       <section className="mag-cov" aria-label="Kapak">
         <div className="mag-in">
           <div className="mag-mast">
-            <h1 className="mag-logo mag-dg">Mangastik</h1>
+            <h1 className="mag-logo mag-dg">
+              Mangastik<span className="sr-only"> — Türkçe manga fiyat karşılaştırma ve en ucuz manga</span>
+            </h1>
             <div className="mag-find">
               <p className="mag-find-sub">
-                {stats.series} seri, {stats.stores} mağaza, en ucuz fiyat
+                {stats.series} Türkçe manga serisi, {stats.stores} mağaza, en ucuz fiyat
               </p>
               <SearchForm variant="cover" big />
               <div className="mag-hero-ai-strip">

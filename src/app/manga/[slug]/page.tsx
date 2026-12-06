@@ -13,6 +13,7 @@ import { marketListingsForSeries } from "@/lib/market";
 import { CONDITIONS } from "@/lib/market-shared";
 import { mineFor } from "@/lib/mine";
 import { autoSummary } from "@/lib/shelf";
+import { ldJson, pageMeta } from "@/lib/seo";
 import { formatPrice, volumeName } from "@/lib/text";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -32,14 +33,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const v = await getVolume((await params).slug);
   if (!v) return { title: "Bulunamadı" };
   const name = volumeName(v.seriesTitle, v.number, v.label);
-  return {
-    title: `${name} en ucuz fiyat`,
-    alternates: { canonical: `/manga/${v.slug}` },
-    openGraph: { title: `${name} en ucuz fiyat` },
+  const extra = [v.publisher, v.isbn ? `ISBN ${v.isbn}` : null, v.releaseDate ? `çıkış ${shortDayMonth(v.releaseDate)}` : null].filter(Boolean).join(" · ");
+  return pageMeta({
+    title: v.price === null ? `${name} Türkçe Manga Fiyatı ve Stok` : `${name} En Ucuz Fiyat (${formatPrice(v.price)})`,
+    ogTitle: `${name} en ucuz fiyat`,
     description: v.price === null
-      ? `${name} şu anda takip edilen mağazalarda stokta yok.`
-      : `${name} en ucuz ${formatPrice(v.price)} ile ${v.store} mağazasında. ${v.storeCount} mağazanın fiyatını karşılaştır.`,
-  };
+      ? `${name} Türkçe manga (${extra}) şu anda takip edilen mağazalarda stokta yok. Stoğa girince haber almak için fiyat alarmı kur, diğer ciltlerin fiyatlarını karşılaştır.`
+      : `${name} Türkçe manga en ucuz ${formatPrice(v.price)} ile ${v.store} mağazasında. ${v.storeCount} mağazanın fiyatını, kargo dahil toplamı ve fiyat geçmişini karşılaştır. ${extra}.`,
+    path: `/manga/${v.slug}`,
+    type: "book",
+    keywords: [`${name}`, `${v.seriesTitle} ${v.number}`, `${v.seriesTitle} ${v.number}. cilt`, `${v.seriesTitle} manga fiyat`, ...(v.isbn ? [v.isbn] : [])],
+  });
 }
 
 export default async function VolumePage({ params }: Props) {
@@ -57,22 +61,40 @@ export default async function VolumePage({ params }: Props) {
   const inStock = detail.offers.filter((o) => o.inStock);
   const name = volumeName(v.seriesTitle, v.number, v.label);
 
+  const pageUrl = `${SITE_URL}/manga/${v.slug}`;
+  const allPrices = detail.offers.map((o) => o.price);
+  const offerSet = inStock.length ? inStock : detail.offers;
   const jsonLd = [
     {
       "@context": "https://schema.org",
-      "@type": "Product",
+      "@type": ["Book", "Product"],
+      "@id": `${pageUrl}#cilt`,
       name,
-      ...(v.coverUrl && { image: v.coverUrl }),
-      ...(v.isbn && { gtin13: v.isbn }),
+      url: pageUrl,
+      ...(v.coverUrl && { image: new URL(v.coverUrl, SITE_URL).toString() }),
+      ...(v.isbn && { isbn: v.isbn, gtin13: v.isbn, sku: v.isbn }),
+      ...(s.author && { author: s.author.split(/\s*[,&]\s*/).filter(Boolean).map((a) => ({ "@type": "Person", name: a })) }),
       brand: { "@type": "Brand", name: v.publisher },
-      ...(inStock.length && {
+      publisher: { "@type": "Organization", name: v.publisher },
+      inLanguage: "tr",
+      bookFormat: "https://schema.org/Paperback",
+      ...(v.releaseDate && { datePublished: v.releaseDate.slice(0, 10) }),
+      ...(s.genres.length > 0 && { genre: s.genres }),
+      description: `${name} Türkçe manga. ${s.description ? s.description.slice(0, 300) : `${s.title} serisinin ${v.number}. cildi, ${v.publisher} baskısı.`}`,
+      isPartOf: { "@type": "BookSeries", name: s.title, url: `${SITE_URL}/seri/${s.slug}` },
+      position: v.number,
+      ...(offerSet.length > 0 && {
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: "TRY",
-          offerCount: inStock.length,
-          lowPrice: (inStock[0].price / 100).toFixed(2),
-          highPrice: (Math.max(...inStock.map((o) => o.price)) / 100).toFixed(2),
+          offerCount: offerSet.length,
+          lowPrice: (Math.min(...offerSet.map((o) => o.price)) / 100).toFixed(2),
+          highPrice: (Math.max(...(inStock.length ? inStock.map((o) => o.price) : allPrices)) / 100).toFixed(2),
           itemCondition: "https://schema.org/NewCondition",
+          availability: inStock.length
+            ? "https://schema.org/InStock"
+            : v.isPreorder ? "https://schema.org/PreOrder" : "https://schema.org/OutOfStock",
+          url: pageUrl,
         },
       }),
     },
@@ -81,15 +103,16 @@ export default async function VolumePage({ params }: Props) {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Ana sayfa", item: `${SITE_URL}/` },
-        { "@type": "ListItem", position: 2, name: s.title, item: `${SITE_URL}/seri/${s.slug}` },
-        { "@type": "ListItem", position: 3, name, item: `${SITE_URL}/manga/${v.slug}` },
+        { "@type": "ListItem", position: 2, name: "Seriler", item: `${SITE_URL}/manga` },
+        { "@type": "ListItem", position: 3, name: s.title, item: `${SITE_URL}/seri/${s.slug}` },
+        { "@type": "ListItem", position: 4, name, item: pageUrl },
       ],
     },
   ];
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
       <VolumeDetailView
         key={s.id}
         initial={detail}
