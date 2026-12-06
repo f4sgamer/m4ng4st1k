@@ -202,7 +202,7 @@ export default async function Home() {
                         borrowed={v.borrowed}
                         sizes={isBig ? "(max-width: 640px) 48vw, 460px" : "(max-width: 640px) 48vw, 220px"}
                       />
-                      {isBig && pct >= 5 && <span className="mag-tag">%{pct}</span>}
+                      {pct >= 5 && <span className="mag-tag">%{pct}</span>}
                     </div>
                     <h3>{volumeName(v.seriesTitle, v.number, v.label)}</h3>
                     <span className="mag-pr">{v.price !== null ? formatPrice(v.price) : "Stok yok"}</span>
