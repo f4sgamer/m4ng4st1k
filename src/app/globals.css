@@ -344,8 +344,9 @@
     align-items: center;
     gap: 22px;
   }
+  /* Mobilde üst menü satırı gizli: aynı bağlantılar alt bardaki Menü'de (üç çizgi) var */
   @media (max-width: 767px) {
-    .mag-bar nav.mag-bar-sub-nav {
+    .mag-bar nav {
       display: none;
     }
   }
@@ -984,13 +985,6 @@
   /* Mobil kırılımı (<= 640px) */
   @container (max-width: 640px) {
     .mag-in { padding-inline: 16px; }
-    .mag-bar nav {
-      flex-wrap: wrap;
-      overflow: visible;
-      gap: 0 18px;
-      padding-bottom: 2px;
-    }
-    .mag-bar nav a { min-height: 36px; font-size: 14.5px; }
     .mag-bar-date { font-size: 13px; }
     .mag-in1 { min-height: 38px; padding: 0 13px; font-size: 13px; }
     .mag-theme-btn { min-height: 38px; min-width: 38px; padding: 0 9px; }
