@@ -721,16 +721,21 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
             href="/oneri-asistani"
             aria-current={isAssistant ? "page" : undefined}
             className={`relative flex min-h-12 flex-col items-center justify-end gap-1 pb-1.5 transition-colors ${
-              isAssistant && !sheet ? "font-extrabold text-accent2" : "text-muted hover:text-ink"
+              isAssistant && !sheet ? "font-extrabold text-accent2" : "text-ink hover:text-accent2"
             }`}
           >
             {isAssistant && !sheet && (
               <span aria-hidden className="absolute inset-x-3 -top-1 h-[3px] bg-[var(--c-accent2)]" />
             )}
-            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6z" />
-              <path d="M12 7.5l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="currentColor" stroke="none" />
-            </svg>
+            <span className="relative inline-flex">
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6z" />
+                <path d="M12 7.5l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="currentColor" stroke="none" />
+              </svg>
+              <span className="absolute -right-3 -top-1 border border-[#15152b] bg-[var(--mag-yellow)] px-1 text-[8px] font-black leading-[1.2] text-[#15152b]">
+                AI
+              </span>
+            </span>
             <span className="whitespace-nowrap text-[11px] font-bold leading-none">Asistan</span>
           </Link>
 

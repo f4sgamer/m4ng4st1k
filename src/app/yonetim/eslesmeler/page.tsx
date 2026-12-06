@@ -150,7 +150,7 @@ export default async function Page({
                 <select name="saglayici" defaultValue={cfg.provider} className="adm-in w-full">
                   <option value="auto">Otomatik (Anahtar varsa LLM, yoksa Yerleşik)</option>
                   <option value="builtin">Yalnızca Yerleşik Akıllı AI (Ücretsiz)</option>
-                  <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+                  <option value="gemini">Google Gemini (gemini-4-hydrogen)</option>
                   <option value="openai">OpenAI / Uyumlu (GPT, Groq, OpenRouter)</option>
                 </select>
               </label>
@@ -173,7 +173,7 @@ export default async function Page({
                 <input
                   name="model"
                   defaultValue={cfg.model ?? ""}
-                  placeholder="gemini-2.5-flash veya gpt-4o-mini"
+                  placeholder="gemini-4-hydrogen veya gpt-6-luna"
                   className="adm-in w-full font-mono md:text-xs"
                 />
               </label>

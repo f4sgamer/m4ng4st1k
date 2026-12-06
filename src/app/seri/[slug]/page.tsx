@@ -91,6 +91,17 @@ export default async function SeriesPage({ params, searchParams }: Props) {
             {[`Türkiye: ${vols.length} cilt`, jpLabel].filter(Boolean).join(" · ")}
           </>
         }
+        actions={
+          <Link
+            href={`/oneri-asistani?sor=${encodeURIComponent(`${s.title} serisini çok sevdim; ona benzer atmosferde ama farklı 3–4 manga önerir misin?`)}`}
+            className="btn-primary text-xs"
+          >
+            <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="currentColor" aria-hidden>
+              <path d="M12 2l2.1 6.3L20.5 10l-6.4 1.7L12 18l-2.1-6.3L3.5 10l6.4-1.7z" />
+            </svg>
+            Benzerlerini AI Asistan&apos;a sor →
+          </Link>
+        }
       >
         {s.genres.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

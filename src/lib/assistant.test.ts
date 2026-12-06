@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { AssistantCatalogSeries } from "@/db/queries";
 import { maskApiKey, resolveAiConfigFromRow, validateCustomBaseUrl } from "./ai-config";
-import { extractJsonObject } from "./ai-providers";
+import { getDeprecatedModelNotice } from "./ai-providers-meta";
+import {
+  extractJsonObject,
+  isGeminiThinkingLevelModel,
+  isOpenAiReasoningModel,
+  sortGeminiModelIds,
+} from "./ai-providers";
 import { detectAniListGenre } from "./anilist";
 import {
   buildSystemPrompt,
@@ -47,19 +53,24 @@ describe("ai-config", () => {
     expect(validateCustomBaseUrl("https://10.0.0.5/v1").error).toBeTruthy();
   });
 
-  it("DB anahtarı yoksa ortam değişkeninden sağlayıcıyı otomatik çözer", () => {
+  it("DB anahtarı yoksa ortam değişkeninden sağlayıcıyı ve güncel varsayılan modeli otomatik çözer", () => {
     const cfg = resolveAiConfigFromRow(null, { GROQ_API_KEY: "gsk_test_1234567890" });
     expect(cfg.configured).toBe(true);
     expect(cfg.provider).toBe("groq");
     expect(cfg.keySource).toBe("env");
-    expect(cfg.model).toBe("llama-3.3-70b-versatile");
+    expect(cfg.model).toBe("openai/gpt-oss-120b");
+
+    const gem = resolveAiConfigFromRow(null, { GEMINI_API_KEY: "AIza_test_1234567890" });
+    expect(gem.configured).toBe(true);
+    expect(gem.provider).toBe("gemini");
+    expect(gem.model).toBe("gemini-4-hydrogen");
 
     const dbWins = resolveAiConfigFromRow(
       {
         enabled: true,
         provider: "openai",
         apiKey: "sk-db-1234567890",
-        model: "gpt-4.1-mini",
+        model: "gpt-6-luna",
         baseUrl: null,
         webSearch: true,
         dailyLimitPerIp: 40,
@@ -69,7 +80,7 @@ describe("ai-config", () => {
     expect(dbWins.configured).toBe(true);
     expect(dbWins.provider).toBe("openai");
     expect(dbWins.keySource).toBe("db");
-    expect(dbWins.model).toBe("gpt-4.1-mini");
+    expect(dbWins.model).toBe("gpt-6-luna");
 
     const disabled = resolveAiConfigFromRow(
       {
@@ -85,9 +96,46 @@ describe("ai-config", () => {
     );
     expect(disabled.configured).toBe(false);
   });
+
+  it("eski/deprecated modelleri tespit edip güncel öneri döndürür", () => {
+    expect(getDeprecatedModelNotice("gemini", "gemini-2.5-flash")?.replacement).toBe("gemini-4-hydrogen");
+    expect(getDeprecatedModelNotice("gemini", "gemini-4-hydrogen")).toBeNull();
+    expect(getDeprecatedModelNotice("groq", "llama-3.3-70b-versatile")?.replacement).toBe("openai/gpt-oss-120b");
+    expect(getDeprecatedModelNotice("openai", "gpt-4o-mini")?.replacement).toBe("gpt-6-luna");
+    expect(getDeprecatedModelNotice("openai", "gpt-6-luna")).toBeNull();
+  });
 });
 
 describe("ai-providers & anilist helpers", () => {
+  it("Gemini 3.x/4.x ve OpenAI GPT-5/6 model ailelerini doğru tanır ve sıralar", () => {
+    expect(isGeminiThinkingLevelModel("gemini-4-hydrogen")).toBe(true);
+    expect(isGeminiThinkingLevelModel("gemini-4-neon")).toBe(true);
+    expect(isGeminiThinkingLevelModel("gemini-3.8-flash")).toBe(true);
+    expect(isGeminiThinkingLevelModel("gemini-3.5-flash-lite")).toBe(true);
+    expect(isGeminiThinkingLevelModel("gemini-2.5-flash")).toBe(false);
+    expect(isGeminiThinkingLevelModel("gemini-4-live")).toBe(false);
+
+    expect(isOpenAiReasoningModel("gpt-6-luna")).toBe(true);
+    expect(isOpenAiReasoningModel("gpt-6.2-sol")).toBe(true);
+    expect(isOpenAiReasoningModel("gpt-5.4-nano")).toBe(true);
+    expect(isOpenAiReasoningModel("gpt-4.1-mini")).toBe(false);
+
+    const sorted = sortGeminiModelIds([
+      { id: "gemini-2.5-flash", displayName: "2.5 Flash" },
+      { id: "gemini-3.8-flash", displayName: "3.8 Flash" },
+      { id: "gemini-4-carbon", displayName: "4 Carbon" },
+      { id: "gemini-4-hydrogen", displayName: "4 Hydrogen" },
+      { id: "gemini-3.5-flash-lite", displayName: "3.5 Flash-Lite" },
+    ]);
+    expect(sorted.map((m) => m.id)).toEqual([
+      "gemini-4-hydrogen",
+      "gemini-4-carbon",
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash",
+    ]);
+  });
+
   it("extractJsonObject düz, markdown bloklu ve ön metinli JSON yanıtlarını ayrıştırır", () => {
     expect(extractJsonObject('{"reply":"Selam","recommendations":[]}')).toEqual({
       reply: "Selam",

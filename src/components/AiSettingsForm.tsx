@@ -1,7 +1,13 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import type { Result } from "@/app/yonetim/islemler";
-import { AI_PROVIDERS, AI_PROVIDER_LIST, type AiProviderId } from "@/lib/ai-providers-meta";
+import {
+  AI_PROVIDERS,
+  AI_PROVIDER_LIST,
+  getDeprecatedModelNotice,
+  type AiProviderId,
+} from "@/lib/ai-providers-meta";
+import type { LiveModelItem } from "@/lib/ai-providers";
 
 type InitialSettings = {
   enabled: boolean;
@@ -10,19 +16,36 @@ type InitialSettings = {
   dbKeyMasked: string | null;
   keySource: "db" | "env" | "none";
   customModel: string | null;
+  activeModel: string;
   baseUrl: string | null;
   webSearch: boolean;
   dailyLimitPerIp: number;
 };
 
+type ListModelsAction = (input: {
+  provider: string;
+  apiKey?: string;
+  baseUrl?: string;
+}) => Promise<{ ok: boolean; models: LiveModelItem[]; error?: string }>;
+
+const TIER_BADGE: Record<string, { text: string; cls: string }> = {
+  recommended: { text: "Önerilen", cls: "mag-badge-preorder" },
+  free: { text: "Ücretsiz Katman", cls: "mag-badge-ok" },
+  fast: { text: "Hızlı", cls: "mag-badge-info" },
+  pro: { text: "Pro / Ücretli", cls: "mag-badge-muted" },
+};
+
 export function AiSettingsForm({
   initial,
   saveAction,
+  listModelsAction,
 }: {
   initial: InitialSettings;
   saveAction: (s: Result, f: FormData) => Promise<Result>;
+  listModelsAction: ListModelsAction;
 }) {
   const [provider, setProvider] = useState<AiProviderId>(initial.provider);
+  const [apiKeyInput, setApiKeyInput] = useState("");
   const [model, setModel] = useState(initial.customModel ?? "");
   const [baseUrl, setBaseUrl] = useState(initial.baseUrl ?? "");
   const [enabled, setEnabled] = useState(initial.enabled);
@@ -30,8 +53,46 @@ export function AiSettingsForm({
   const [dailyLimit, setDailyLimit] = useState(String(initial.dailyLimitPerIp));
   const [state, run, pending] = useActionState(saveAction, {});
 
+  const [liveModels, setLiveModels] = useState<LiveModelItem[] | null>(null);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [liveFilter, setLiveFilter] = useState("");
+  const [loadingModels, startLoadingModels] = useTransition();
+
   const meta = AI_PROVIDERS[provider];
+  const effectiveModel = model.trim() || meta.defaultModel;
+  const deprecatedNotice = getDeprecatedModelNotice(provider, effectiveModel);
   const switchedProviderWithDbKey = provider !== initial.provider && initial.hasDbKey;
+
+  function fetchLiveModels() {
+    setLiveError(null);
+    startLoadingModels(async () => {
+      const res = await listModelsAction({
+        provider,
+        apiKey: apiKeyInput.trim() || undefined,
+        baseUrl: provider === "custom" ? baseUrl.trim() || undefined : undefined,
+      });
+      if (!res.ok) {
+        setLiveError(res.error ?? "Modeller alınamadı.");
+        setLiveModels(null);
+        return;
+      }
+      if (res.models.length === 0) {
+        setLiveError("Bu anahtarla uyumlu sohbet modeli dönmedi; model adını elle yazabilirsin.");
+        setLiveModels([]);
+        return;
+      }
+      setLiveModels(res.models);
+      setLiveFilter("");
+    });
+  }
+
+  const filteredLiveModels = liveModels
+    ? liveModels.filter((m) => {
+        const q = liveFilter.trim().toLowerCase();
+        if (!q) return true;
+        return m.id.toLowerCase().includes(q) || m.displayName.toLowerCase().includes(q);
+      })
+    : [];
 
   return (
     <form action={run} className="space-y-5">
@@ -60,6 +121,8 @@ export function AiSettingsForm({
                       onChange={() => {
                         setProvider(p.id);
                         setModel(p.id === initial.provider ? (initial.customModel ?? "") : "");
+                        setLiveModels(null);
+                        setLiveError(null);
                       }}
                       className="accent-accent"
                     />
@@ -75,6 +138,23 @@ export function AiSettingsForm({
           })}
         </div>
       </fieldset>
+
+      {/* Eski model uyarısı */}
+      {deprecatedNotice && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] p-3.5 text-ink">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="text-xs font-extrabold uppercase tracking-wide">Eski Model Tespit Edildi</p>
+            <p className="text-xs leading-relaxed sm:text-sm">{deprecatedNotice.reason}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setModel(deprecatedNotice.replacement)}
+            className="btn-primary text-xs"
+          >
+            {deprecatedNotice.replacement} seç →
+          </button>
+        </div>
+      )}
 
       {/* API Anahtarı & Model */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -99,6 +179,8 @@ export function AiSettingsForm({
             name="api_key"
             type="password"
             autoComplete="new-password"
+            value={apiKeyInput}
+            onChange={(e) => setApiKeyInput(e.target.value)}
             placeholder={
               initial.hasDbKey && !switchedProviderWithDbKey
                 ? `Mevcut kayıtlı anahtar (${initial.dbKeyMasked}) korunur — değiştirmek için yeni yaz`
@@ -123,9 +205,19 @@ export function AiSettingsForm({
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="ai-model" className="adm-lab">
-            Model Adı (isteğe bağlı — boşsa varsayılan: <code>{meta.defaultModel}</code>)
-          </label>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label htmlFor="ai-model" className="adm-lab !mb-0">
+              Model Adı (boşsa: <code>{meta.defaultModel}</code>)
+            </label>
+            <button
+              type="button"
+              onClick={fetchLiveModels}
+              disabled={loadingModels}
+              className="glass-btn !min-h-7 px-2.5 py-1 text-[11px] disabled:opacity-50"
+            >
+              {loadingModels ? "Modeller çekiliyor…" : "↻ API'den Güncel Modelleri Getir"}
+            </button>
+          </div>
           <input
             id="ai-model"
             name="model"
@@ -135,26 +227,92 @@ export function AiSettingsForm({
             placeholder={meta.defaultModel}
             className="mag-input w-full font-mono text-sm"
           />
-          {meta.suggestedModels.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-0.5">
-              {meta.suggestedModels.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setModel(m)}
-                  className={`cursor-pointer border px-2 py-0.5 font-mono text-[11px] font-bold transition-colors ${
-                    model === m
-                      ? "border-[var(--mag-border)] bg-[var(--mag-yellow)] text-[#15152b]"
-                      : "border-line bg-bg text-muted hover:border-[var(--mag-border)] hover:text-ink"
-                  }`}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-          )}
+          <p className="text-xs text-muted">
+            İstediğin güncel model kimliğini doğrudan yazabilir, aşağıdan tek tıkla seçebilir veya kendi API anahtarındaki tüm canlı modelleri çekebilirsin.
+          </p>
         </div>
       </div>
+
+      {/* Güncel Önerilen Modeller */}
+      {meta.modelOptions.length > 0 && (
+        <div className="space-y-2">
+          <p className="adm-lab !mb-0">Güncel Önerilen {meta.shortLabel} Modelleri (Tek Tıkla Seç)</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {meta.modelOptions.map((opt) => {
+              const selected = effectiveModel === opt.id;
+              const badge = opt.tier ? TIER_BADGE[opt.tier] : null;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setModel(opt.id)}
+                  className={`flex cursor-pointer flex-col items-start gap-1 border-2 p-2.5 text-left transition-colors ${
+                    selected
+                      ? "border-[var(--mag-border)] bg-[var(--mag-yl-bg)] text-ink"
+                      : "border-line bg-bg hover:border-[var(--mag-border)]"
+                  }`}
+                >
+                  <span className="flex w-full items-center justify-between gap-2">
+                    <span className="text-xs font-extrabold text-ink">{opt.label}</span>
+                    {badge && (
+                      <span className={`mag-badge !px-1.5 !py-0.5 !text-[10px] ${badge.cls}`}>{badge.text}</span>
+                    )}
+                  </span>
+                  <code className="font-mono text-[11px] font-bold text-accent2">{opt.id}</code>
+                  <span className="text-[11px] leading-snug text-muted">{opt.note}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Canlı API Model Listesi */}
+      {liveError && (
+        <p role="status" className="border-2 border-price bg-bg p-3 text-xs font-bold text-price">
+          {liveError}
+        </p>
+      )}
+      {liveModels && liveModels.length > 0 && (
+        <div className="space-y-2.5 border-2 border-[var(--mag-border)] bg-bg p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-extrabold text-ink">
+              API Anahtarınla Erişilebilen Canlı {meta.shortLabel} Modelleri ({liveModels.length})
+            </p>
+            <input
+              type="search"
+              value={liveFilter}
+              onChange={(e) => setLiveFilter(e.target.value)}
+              placeholder="Model ara (örn. gemini-4, flash, pro)…"
+              className="mag-input !min-h-8 w-full sm:w-64 text-xs"
+            />
+          </div>
+          <div className="grid max-h-60 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredLiveModels.map((m) => {
+              const selected = effectiveModel === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setModel(m.id)}
+                  className={`flex cursor-pointer flex-col items-start gap-0.5 border px-2.5 py-2 text-left transition-colors ${
+                    selected
+                      ? "border-[var(--mag-border)] bg-[var(--mag-yellow)] text-[#15152b]"
+                      : "border-line bg-card hover:border-[var(--mag-border)]"
+                  }`}
+                >
+                  <span className="w-full truncate font-mono text-[11px] font-extrabold">{m.id}</span>
+                  {m.displayName && m.displayName !== m.id && (
+                    <span className={`w-full truncate text-[11px] ${selected ? "text-[#15152b]/80" : "text-muted"}`}>
+                      {m.displayName}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Özel Base URL */}
       {provider === "custom" && (

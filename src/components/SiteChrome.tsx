@@ -49,9 +49,16 @@ function ChromeInner({
             <nav aria-label="Ana menü" className={isHome ? undefined : "mag-bar-sub-nav"}>
               {NAV_LINKS.map((item) => {
                 const active = !isHome && (pathname === item.href || pathname.startsWith(`${item.href}/`));
+                const isAi = item.href === "/oneri-asistani";
                 return (
-                  <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}>
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={isAi ? "mag-nav-ai" : undefined}
+                  >
                     {item.label}
+                    {isAi && <span className="mag-nav-ai-tag">AI</span>}
                   </Link>
                 );
               })}

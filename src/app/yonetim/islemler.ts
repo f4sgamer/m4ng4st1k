@@ -7,8 +7,8 @@ import { requireAdmin } from "@/lib/auth";
 import { normalizeAdSlot, normalizeAdsenseClient } from "@/lib/ads";
 import { isbn10ToIsbn13, parseAmazonImportLine, validateAffiliateTemplate } from "@/lib/affiliate";
 import { resolveAmznShortUrl } from "@/lib/affiliate-server";
-import { getAiConfig, normalizeProvider, validateCustomBaseUrl } from "@/lib/ai-config";
-import { testAiConnection } from "@/lib/ai-providers";
+import { getAiConfig, normalizeProvider, resolveEnvApiKey, validateCustomBaseUrl } from "@/lib/ai-config";
+import { listLiveProviderModels, testAiConnection, type LiveModelItem } from "@/lib/ai-providers";
 import {
   createDedicatedPageForListing,
   getAiSettings,
@@ -553,4 +553,39 @@ export async function testAssistantSettings(_: Result, _f: FormData): Promise<Re
   }
   const res = await testAiConnection(cfg);
   return res.ok ? { ok: res.message } : { error: res.message };
+}
+
+export async function listAssistantProviderModels(input: {
+  provider: string;
+  apiKey?: string;
+  baseUrl?: string;
+}): Promise<{ ok: boolean; models: LiveModelItem[]; error?: string }> {
+  await requireAdmin();
+  const provider = normalizeProvider(input.provider);
+  const cfg = await getAiConfig();
+
+  let apiKey = input.apiKey?.trim() || null;
+  if (apiKey && /\s/.test(apiKey)) {
+    return { ok: false, models: [], error: "API anahtarı boşluk içeremez." };
+  }
+  if (!apiKey) {
+    if (cfg.provider === provider && cfg.apiKey) {
+      apiKey = cfg.apiKey;
+    } else {
+      const envProbe = resolveEnvApiKey(provider);
+      if (envProbe.detectedProvider === provider && envProbe.key) {
+        apiKey = envProbe.key;
+      }
+    }
+  }
+
+  let baseUrl: string | null = null;
+  if (provider === "custom") {
+    const rawUrl = input.baseUrl?.trim() || cfg.baseUrl || "";
+    const check = validateCustomBaseUrl(rawUrl);
+    if (check.error) return { ok: false, models: [], error: check.error };
+    baseUrl = check.url;
+  }
+
+  return listLiveProviderModels({ provider, apiKey, baseUrl });
 }

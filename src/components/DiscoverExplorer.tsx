@@ -108,7 +108,10 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
         subtitle="Yeni çıkan mangalar mağazalardan otomatik eklenir; tamamlanmış ve devam eden serileri toplam set bütçene göre filtrele."
         actions={
           <Link href="/oneri-asistani" className="btn-primary text-xs">
-            Öneri Asistanı&apos;nı aç →
+            <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="currentColor" aria-hidden>
+              <path d="M12 2l2.1 6.3L20.5 10l-6.4 1.7L12 18l-2.1-6.3L3.5 10l6.4-1.7z" />
+            </svg>
+            Kararsız mısın? AI Asistan&apos;a sor →
           </Link>
         }
       >

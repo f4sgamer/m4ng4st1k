@@ -793,7 +793,7 @@ export function resolveActiveEngine(cfg: AiSettingsData): {
       return {
         engine: "gemini",
         apiKey: key,
-        model: cfg.model?.trim() || envModel || "gemini-2.5-flash",
+        model: cfg.model?.trim() || envModel || "gemini-4-hydrogen",
         baseUrl: null,
         fromEnv: !dbKey,
       };
@@ -806,7 +806,7 @@ export function resolveActiveEngine(cfg: AiSettingsData): {
       return {
         engine: "openai",
         apiKey: key,
-        model: cfg.model?.trim() || envModel || "gpt-4o-mini",
+        model: cfg.model?.trim() || envModel || "gpt-6-luna",
         baseUrl: cfg.apiBaseUrl?.trim() || envBase || "https://api.openai.com/v1",
         fromEnv: !dbKey,
       };
@@ -821,14 +821,14 @@ export function resolveActiveEngine(cfg: AiSettingsData): {
       ? {
           engine: "openai",
           apiKey: dbKey,
-          model: cfg.model?.trim() || envModel || "gpt-4o-mini",
+          model: cfg.model?.trim() || envModel || "gpt-6-luna",
           baseUrl: cfg.apiBaseUrl?.trim() || envBase || "https://api.openai.com/v1",
           fromEnv: false,
         }
       : {
           engine: "gemini",
           apiKey: dbKey,
-          model: cfg.model?.trim() || envModel || "gemini-2.5-flash",
+          model: cfg.model?.trim() || envModel || "gemini-4-hydrogen",
           baseUrl: null,
           fromEnv: false,
         };
@@ -837,7 +837,7 @@ export function resolveActiveEngine(cfg: AiSettingsData): {
     return {
       engine: "gemini",
       apiKey: envGemini || envGeneric,
-      model: cfg.model?.trim() || envModel || "gemini-2.5-flash",
+      model: cfg.model?.trim() || envModel || "gemini-4-hydrogen",
       baseUrl: null,
       fromEnv: true,
     };
@@ -846,7 +846,7 @@ export function resolveActiveEngine(cfg: AiSettingsData): {
     return {
       engine: "openai",
       apiKey: envOpenAi || envGeneric,
-      model: cfg.model?.trim() || envModel || "gpt-4o-mini",
+      model: cfg.model?.trim() || envModel || "gpt-6-luna",
       baseUrl: cfg.apiBaseUrl?.trim() || envBase || "https://api.openai.com/v1",
       fromEnv: true,
     };
@@ -928,23 +928,42 @@ async function callExternalLlmBatch(
 
   let rawText = "";
   if (engine === "gemini") {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const nextGen = /^gemini-(?:4|3(?:\.\d+)?)(?:-|$)/i.test(model.trim());
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const generationConfig: Record<string, unknown> = {
+      responseMimeType: "application/json",
+    };
+    if (nextGen) {
+      generationConfig.thinkingConfig = { thinkingLevel: "LOW" };
+    } else {
+      generationConfig.temperature = 0.1;
+    }
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.1 },
+        generationConfig,
       }),
-      signal: AbortSignal.timeout(35_000),
+      signal: AbortSignal.timeout(45_000),
     });
     if (!res.ok) throw new Error(`Gemini API HTTP ${res.status}`);
-    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+    const data = (await res.json()) as {
+      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+    };
+    rawText = (data.candidates?.[0]?.content?.parts ?? [])
+      .filter((p) => !p.thought)
+      .map((p) => p.text ?? "")
+      .join("\n")
+      .trim();
   } else {
     const cleanBase = (baseUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
     if (!isSafeApiBaseUrl(cleanBase)) throw new Error("Geçersiz API URL");
+    const isReasoning = /^(?:gpt-[56](?:\.\d+)?|o[134])(?:-|$)/i.test(model.trim());
     const res = await fetch(`${cleanBase}/chat/completions`, {
       method: "POST",
       headers: {
@@ -953,14 +972,14 @@ async function callExternalLlmBatch(
       },
       body: JSON.stringify({
         model,
-        temperature: 0.1,
+        ...(isReasoning ? {} : { temperature: 0.1 }),
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
         ],
       }),
-      signal: AbortSignal.timeout(35_000),
+      signal: AbortSignal.timeout(45_000),
     });
     if (!res.ok) throw new Error(`OpenAI API HTTP ${res.status}`);
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
@@ -1478,7 +1497,7 @@ export async function runAiAutoMatcher(opts: {
           llmDecisions = await callExternalLlmBatch(
             resolved.engine as "gemini" | "openai",
             resolved.apiKey,
-            resolved.model || (resolved.engine === "gemini" ? "gemini-2.5-flash" : "gpt-4o-mini"),
+            resolved.model || (resolved.engine === "gemini" ? "gemini-4-hydrogen" : "gpt-6-luna"),
             resolved.baseUrl,
             batchInput,
             { autoCreatePages: cfg.autoCreatePages, autoRejectNonManga: cfg.autoRejectNonManga },

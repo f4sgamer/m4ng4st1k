@@ -1,4 +1,4 @@
-import { AI_PROVIDERS, type ResolvedAiConfig } from "./ai-config";
+import { AI_PROVIDERS, type AiProviderId, type ResolvedAiConfig } from "./ai-config";
 
 export type ChatTurn = {
   role: "user" | "assistant";
@@ -9,6 +9,12 @@ export type AiCompletionResult = {
   text: string;
   usedWebSearch: boolean;
   model: string;
+};
+
+export type LiveModelItem = {
+  id: string;
+  displayName: string;
+  description?: string;
 };
 
 export class AiProviderError extends Error {
@@ -26,6 +32,31 @@ const OPENAI_ENDPOINTS: Record<"openai" | "groq" | "openrouter", string> = {
   openrouter: "https://openrouter.ai/api/v1/chat/completions",
 };
 
+const OPENAI_MODELS_ENDPOINTS: Record<"openai" | "groq" | "openrouter", string> = {
+  openai: "https://api.openai.com/v1/models",
+  groq: "https://api.groq.com/openai/v1/models",
+  openrouter: "https://openrouter.ai/api/v1/models",
+};
+
+/** Gemini 3.x / 4.x modelleri `temperature` yerine `thinkingConfig.thinkingLevel` kullanır. */
+export function isGeminiThinkingLevelModel(model: string): boolean {
+  const m = model.trim().toLowerCase();
+  return /^gemini-(?:4|3(?:\.\d+)?)(?:-|$)/.test(m) && !/(?:image|tts|live|embedding|robotics|decision)/i.test(m);
+}
+
+/** OpenAI GPT-5/6 ve o-serisi akıl yürütme modelleri `max_completion_tokens` ister. */
+export function isOpenAiReasoningModel(model: string): boolean {
+  const m = model.trim().toLowerCase();
+  return /^(?:gpt-[56](?:\.\d+)?|o[134])(?:-|$)/.test(m);
+}
+
+function sanitizeDetail(rawMessage?: string): string {
+  if (!rawMessage) return "";
+  return rawMessage
+    .replace(/AIza[A-Za-z0-9_-]+|sk-[A-Za-z0-9_-]+|gsk_[A-Za-z0-9_-]+/g, "[GİZLİ]")
+    .slice(0, 160);
+}
+
 function friendlyProviderError(providerLabel: string, status: number, rawMessage?: string): AiProviderError {
   if (status === 401 || status === 403) {
     return new AiProviderError(`${providerLabel} API anahtarı geçersiz veya yetkisiz. Yönetim panelinden anahtarı kontrol edin.`, 502);
@@ -34,12 +65,12 @@ function friendlyProviderError(providerLabel: string, status: number, rawMessage
     return new AiProviderError(`${providerLabel} istek kotası şu an dolu. Birkaç saniye bekleyip tekrar dene.`, 429);
   }
   if (status === 404) {
-    return new AiProviderError(`${providerLabel} üzerinde seçili model bulunamadı. Yönetim panelinden model adını kontrol edin.`, 502);
+    return new AiProviderError(`${providerLabel} üzerinde seçili model bulunamadı. Yönetim panelinden güncel bir model seçin.`, 502);
   }
   if (status >= 500) {
     return new AiProviderError(`${providerLabel} servisi şu an geçici olarak yanıt vermiyor. Kısa süre sonra tekrar dene.`, 502);
   }
-  const safeDetail = rawMessage ? rawMessage.replace(/AIza[A-Za-z0-9_-]+|sk-[A-Za-z0-9_-]+|gsk_[A-Za-z0-9_-]+/g, "[GİZLİ]").slice(0, 140) : "";
+  const safeDetail = sanitizeDetail(rawMessage);
   return new AiProviderError(
     safeDetail ? `${providerLabel} yanıt üretemedi: ${safeDetail}` : `${providerLabel} yanıt üretemedi (HTTP ${status}).`,
     502,
@@ -55,17 +86,24 @@ async function callGemini(
   }
   const model = encodeURIComponent(config.model);
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  const nextGen = isGeminiThinkingLevelModel(config.model);
 
   const contents = opts.messages.map((m) => ({
     role: m.role === "assistant" ? "model" : "user",
     parts: [{ text: m.content }],
   }));
 
-  const buildBody = (useSearch: boolean) => {
+  const buildBody = (useSearch: boolean, useThinkingConfig: boolean) => {
+    // Gemini 3.x / 4.x düşünme tokenları da maxOutputTokens kotasına dahildir
+    const effectiveMaxTokens = nextGen ? Math.max(opts.maxTokens, opts.maxTokens <= 512 ? 512 : 3072) : opts.maxTokens;
     const generationConfig: Record<string, unknown> = {
-      temperature: opts.temperature,
-      maxOutputTokens: opts.maxTokens,
+      maxOutputTokens: effectiveMaxTokens,
     };
+    if (!nextGen) {
+      generationConfig.temperature = opts.temperature;
+    } else if (useThinkingConfig) {
+      generationConfig.thinkingConfig = { thinkingLevel: "LOW" };
+    }
     // Gemini bazı modellerde google_search + responseMimeType: application/json ikilisini birlikte reddeder
     if (opts.jsonMode && !useSearch) {
       generationConfig.responseMimeType = "application/json";
@@ -78,19 +116,19 @@ async function callGemini(
     };
   };
 
-  const runOnce = async (useSearch: boolean) => {
+  const runOnce = async (useSearch: boolean, useThinkingConfig: boolean) => {
     const res = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": config.apiKey!,
       },
-      body: JSON.stringify(buildBody(useSearch)),
-      signal: AbortSignal.timeout(32_000),
+      body: JSON.stringify(buildBody(useSearch, useThinkingConfig)),
+      signal: AbortSignal.timeout(45_000),
     });
     const json = (await res.json().catch(() => null)) as {
       candidates?: {
-        content?: { parts?: { text?: string }[] };
+        content?: { parts?: { text?: string; thought?: boolean }[] };
         groundingMetadata?: { webSearchQueries?: string[] };
       }[];
       error?: { message?: string };
@@ -99,21 +137,26 @@ async function callGemini(
   };
 
   let usedWebSearch = false;
-  let attempt = await runOnce(opts.allowSearch);
+  let attempt = await runOnce(opts.allowSearch, nextGen);
 
   // Seçilen Gemini modeli google_search aracını desteklemiyorsa otomatik araçsız dene
   if (!attempt.ok && opts.allowSearch && attempt.status === 400) {
-    attempt = await runOnce(false);
+    attempt = await runOnce(false, nextGen);
   } else if (attempt.ok && opts.allowSearch) {
     const queries = attempt.json?.candidates?.[0]?.groundingMetadata?.webSearchQueries;
     usedWebSearch = Boolean(queries && queries.length > 0);
+  }
+
+  // Model thinkingConfig parametresini reddederse (örn. deneysel veya farklı alt model) onsuz tekrar dene
+  if (!attempt.ok && nextGen && attempt.status === 400) {
+    attempt = await runOnce(false, false);
   }
 
   if (!attempt.ok) {
     throw friendlyProviderError(AI_PROVIDERS.gemini.label, attempt.status, attempt.json?.error?.message);
   }
 
-  const parts = attempt.json?.candidates?.[0]?.content?.parts ?? [];
+  const parts = (attempt.json?.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought);
   const text = parts.map((p) => p.text ?? "").join("\n").trim();
   if (!text) {
     throw new AiProviderError("Gemini boş yanıt döndürdü. Lütfen tekrar dene.", 502);
@@ -156,23 +199,34 @@ async function callOpenAiCompatible(
     headers["X-Title"] = "Mangastik Oneri Asistani";
   }
 
-  const buildBody = (withJsonFormat: boolean) => ({
-    model: config.model,
-    temperature: opts.temperature,
-    max_tokens: opts.maxTokens,
-    messages: [
-      { role: "system", content: opts.systemPrompt },
-      ...opts.messages.map((m) => ({ role: m.role, content: m.content })),
-    ],
-    ...(withJsonFormat ? { response_format: { type: "json_object" } } : {}),
-  });
+  const reasoningOpenAi = provider === "openai" && isOpenAiReasoningModel(config.model);
 
-  const runOnce = async (withJsonFormat: boolean) => {
+  const buildBody = (withJsonFormat: boolean, useCompletionTokens: boolean) => {
+    const body: Record<string, unknown> = {
+      model: config.model,
+      messages: [
+        { role: "system", content: opts.systemPrompt },
+        ...opts.messages.map((m) => ({ role: m.role, content: m.content })),
+      ],
+    };
+    if (useCompletionTokens) {
+      body.max_completion_tokens = Math.max(opts.maxTokens, opts.maxTokens <= 512 ? 512 : 3072);
+    } else {
+      body.temperature = opts.temperature;
+      body.max_tokens = opts.maxTokens;
+    }
+    if (withJsonFormat) {
+      body.response_format = { type: "json_object" };
+    }
+    return body;
+  };
+
+  const runOnce = async (withJsonFormat: boolean, useCompletionTokens: boolean) => {
     const res = await fetch(endpoint, {
       method: "POST",
       headers,
-      body: JSON.stringify(buildBody(withJsonFormat)),
-      signal: AbortSignal.timeout(32_000),
+      body: JSON.stringify(buildBody(withJsonFormat, useCompletionTokens)),
+      signal: AbortSignal.timeout(45_000),
     });
     const json = (await res.json().catch(() => null)) as {
       choices?: { message?: { content?: string | null } }[];
@@ -181,10 +235,17 @@ async function callOpenAiCompatible(
     return { ok: res.ok, status: res.status, json };
   };
 
-  let attempt = await runOnce(opts.jsonMode);
+  let attempt = await runOnce(opts.jsonMode, reasoningOpenAi);
+  if (!attempt.ok && attempt.status === 400 && !reasoningOpenAi) {
+    // Bazı yeni OpenAI/uyumlu modeller max_tokens yerine max_completion_tokens isteyebilir
+    const errMsg = attempt.json?.error?.message?.toLowerCase() ?? "";
+    if (errMsg.includes("max_completion_tokens") || errMsg.includes("temperature")) {
+      attempt = await runOnce(opts.jsonMode, true);
+    }
+  }
   if (!attempt.ok && opts.jsonMode && attempt.status === 400) {
     // Bazı özel / OpenRouter modelleri response_format: json_object desteklemeyebilir
-    attempt = await runOnce(false);
+    attempt = await runOnce(false, reasoningOpenAi);
   }
 
   if (!attempt.ok) {
@@ -218,7 +279,7 @@ export async function callAiModel(
   }
 
   const temperature = opts.temperature ?? 0.65;
-  const maxTokens = opts.maxTokens ?? 1600;
+  const maxTokens = opts.maxTokens ?? 1800;
   const jsonMode = opts.jsonMode ?? true;
 
   try {
@@ -245,6 +306,143 @@ export async function callAiModel(
       throw new AiProviderError("Yapay zeka yanıtı zaman aşımına uğradı. Lütfen tekrar dene.", 504);
     }
     throw new AiProviderError("Yapay zeka servisine bağlanılamadı. Lütfen birazdan tekrar dene.", 502);
+  }
+}
+
+/** Gemini model listesini güncellik önceliğine göre sıralar (Gemini 4 → 3 → 2.5). */
+export function sortGeminiModelIds(models: LiveModelItem[]): LiveModelItem[] {
+  const rank = (id: string): number => {
+    const m = id.toLowerCase();
+    if (m === "gemini-4-hydrogen") return 0;
+    if (m === "gemini-4-neon") return 1;
+    if (m === "gemini-4-carbon") return 2;
+    if (m.startsWith("gemini-4")) return 5;
+    if (m === "gemini-3.8-flash") return 10;
+    if (m === "gemini-3.5-flash-lite") return 11;
+    if (m.startsWith("gemini-3.8")) return 12;
+    if (m.startsWith("gemini-3.6")) return 14;
+    if (m.startsWith("gemini-3.5")) return 15;
+    if (m.startsWith("gemini-3")) return 20;
+    if (m === "gemini-2.5-flash") return 40;
+    if (m === "gemini-2.5-flash-lite") return 41;
+    if (m === "gemini-2.5-pro") return 42;
+    if (m.startsWith("gemini-2.5")) return 45;
+    if (m.startsWith("gemma-4")) return 50;
+    if (m.startsWith("gemma-3")) return 55;
+    return 90;
+  };
+  return [...models].sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
+}
+
+/** Sağlayıcının canlı API'sinden mevcut anahtarla erişilebilen güncel sohbet modellerini listeler. */
+export async function listLiveProviderModels(opts: {
+  provider: AiProviderId;
+  apiKey: string | null;
+  baseUrl?: string | null;
+}): Promise<{ ok: boolean; models: LiveModelItem[]; error?: string }> {
+  const meta = AI_PROVIDERS[opts.provider];
+  if (opts.provider !== "custom" && !opts.apiKey) {
+    return {
+      ok: false,
+      models: [],
+      error: `${meta.label} modellerini çekmek için önce bir API anahtarı gir veya mevcut anahtarı kaydet.`,
+    };
+  }
+
+  try {
+    if (opts.provider === "gemini") {
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
+        headers: { "x-goog-api-key": opts.apiKey! },
+        signal: AbortSignal.timeout(15_000),
+      });
+      const json = (await res.json().catch(() => null)) as {
+        models?: {
+          name?: string;
+          displayName?: string;
+          description?: string;
+          supportedGenerationMethods?: string[];
+        }[];
+        error?: { message?: string };
+      } | null;
+
+      if (!res.ok) {
+        const err = friendlyProviderError(meta.label, res.status, json?.error?.message);
+        return { ok: false, models: [], error: err.message };
+      }
+
+      const excluded = /(?:embedding|imagen|veo|lyria|aqa|tts|transcribe|robotics|decision|image|audio|live|computer-use|deep-research|nano-banana|gemini-1\.|gemini-2\.0|gemma-2)/i;
+      const items: LiveModelItem[] = [];
+      for (const m of json?.models ?? []) {
+        if (!m.name || !m.supportedGenerationMethods?.includes("generateContent")) continue;
+        const id = m.name.replace(/^models\//, "");
+        if (excluded.test(id)) continue;
+        items.push({
+          id,
+          displayName: m.displayName?.trim() || id,
+          description: m.description?.trim().slice(0, 110),
+        });
+      }
+      return { ok: true, models: sortGeminiModelIds(items).slice(0, 30) };
+    }
+
+    let endpoint: string;
+    if (opts.provider === "custom") {
+      if (!opts.baseUrl) {
+        return { ok: false, models: [], error: "Özel sağlayıcı için önce Base URL gir." };
+      }
+      const clean = opts.baseUrl.replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
+      endpoint = `${clean}/models`;
+    } else {
+      endpoint = OPENAI_MODELS_ENDPOINTS[opts.provider];
+    }
+
+    const headers: Record<string, string> = {};
+    if (opts.apiKey) headers.Authorization = `Bearer ${opts.apiKey}`;
+
+    const res = await fetch(endpoint, {
+      headers,
+      signal: AbortSignal.timeout(15_000),
+    });
+    const json = (await res.json().catch(() => null)) as {
+      data?: { id?: string; name?: string; description?: string }[];
+      error?: { message?: string };
+    } | null;
+
+    if (!res.ok) {
+      const err = friendlyProviderError(meta.label, res.status, json?.error?.message);
+      return { ok: false, models: [], error: err.message };
+    }
+
+    const raw = (json?.data ?? []).filter((m): m is { id: string; name?: string; description?: string } => Boolean(m.id));
+    let filtered = raw;
+
+    if (opts.provider === "openai") {
+      filtered = raw.filter(
+        (m) =>
+          /^(?:gpt-|o[134]|chatgpt-)/i.test(m.id) &&
+          !/(?:audio|realtime|transcribe|tts|image|search|instruct|davinci|babbage|embedding|whisper|moderation|codex|sora)/i.test(m.id),
+      );
+      filtered.sort((a, b) => b.id.localeCompare(a.id));
+    } else if (opts.provider === "groq") {
+      filtered = raw.filter((m) => !/(?:whisper|guard|orpheus|tts|playai)/i.test(m.id));
+      filtered.sort((a, b) => a.id.localeCompare(b.id));
+    } else if (opts.provider === "openrouter") {
+      const preferred = /^(?:google\/gemini-(?:4|3)|openai\/gpt-(?:6|5|4\.1)|anthropic\/claude-(?:sonnet|opus|haiku)-4|deepseek\/)/i;
+      const top = raw.filter((m) => preferred.test(m.id));
+      filtered = (top.length > 0 ? top : raw).slice(0, 40);
+    }
+
+    const models: LiveModelItem[] = filtered.slice(0, 40).map((m) => ({
+      id: m.id,
+      displayName: m.name?.trim() || m.id,
+      description: m.description?.trim().slice(0, 110),
+    }));
+    return { ok: true, models };
+  } catch (err) {
+    if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      return { ok: false, models: [], error: "Model listesi alınırken zaman aşımı oluştu." };
+    }
+    return { ok: false, models: [], error: "Canlı model listesi alınamadı. Bağlantı ve API anahtarını kontrol edin." };
   }
 }
 
@@ -294,7 +492,7 @@ export async function testAiConnection(
       systemPrompt: 'Yalnızca geçerli JSON dön: {"ok": true, "msg": "hazir"}',
       messages: [{ role: "user", content: "Bağlantı testi." }],
       temperature: 0,
-      maxTokens: 80,
+      maxTokens: 512,
       allowSearch: false,
       jsonMode: true,
     });

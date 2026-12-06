@@ -4,7 +4,7 @@ import { AiSettingsForm } from "@/components/AiSettingsForm";
 import { liveInStockSeriesCount } from "@/db/queries";
 import { AI_PROVIDERS, AI_PROVIDER_LIST, getAiConfig } from "@/lib/ai-config";
 import { requireAdmin } from "@/lib/auth";
-import { saveAssistantSettings, testAssistantSettings } from "../islemler";
+import { listAssistantProviderModels, saveAssistantSettings, testAssistantSettings } from "../islemler";
 
 export default async function AiAssistantAdminPage() {
   await requireAdmin();
@@ -77,11 +77,13 @@ export default async function AiAssistantAdminPage() {
             dbKeyMasked: cfg.dbKeyMasked,
             keySource: cfg.keySource,
             customModel: cfg.customModel,
+            activeModel: cfg.model,
             baseUrl: cfg.baseUrl,
             webSearch: cfg.webSearch,
             dailyLimitPerIp: cfg.dailyLimitPerIp,
           }}
           saveAction={saveAssistantSettings}
+          listModelsAction={listAssistantProviderModels}
         />
       </section>
 
