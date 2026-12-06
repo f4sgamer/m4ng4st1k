@@ -344,8 +344,9 @@
     align-items: center;
     gap: 22px;
   }
+  /* Mobilde üst menü satırı gizli: aynı bağlantılar alt bardaki Menü'de (üç çizgi) var */
   @media (max-width: 767px) {
-    .mag-bar nav.mag-bar-sub-nav {
+    .mag-bar nav {
       display: none;
     }
   }
@@ -984,13 +985,6 @@
   /* Mobil kırılımı (<= 640px) */
   @container (max-width: 640px) {
     .mag-in { padding-inline: 16px; }
-    .mag-bar nav {
-      flex-wrap: wrap;
-      overflow: visible;
-      gap: 0 18px;
-      padding-bottom: 2px;
-    }
-    .mag-bar nav a { min-height: 36px; font-size: 14.5px; }
     .mag-bar-date { font-size: 13px; }
     .mag-in1 { min-height: 38px; padding: 0 13px; font-size: 13px; }
     .mag-theme-btn { min-height: 38px; min-width: 38px; padding: 0 9px; }
@@ -1001,20 +995,42 @@
     .mag-p3 { left: 0; top: 242px; width: 35%; height: 152px; clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); }
     .mag-p4 { left: 32.6%; top: 242px; width: 36%; height: 152px; clip-path: polygon(11% 0, 88% 0, 100% 100%, 0 100%); }
     .mag-p5 { left: 66.2%; top: 242px; width: 34%; height: 152px; clip-path: polygon(0 0, 100% 0, 100% 100%, 13% 100%); }
-    .mag-b3, .mag-b4, .mag-b5 { display: none; }
     .mag-b1 { left: 8px; bottom: 174px; }
     .mag-b2 { display: grid; left: auto; right: 8px; top: auto; bottom: 174px; }
     .mag-bl { width: clamp(128px, 39cqw, 146px); height: 78px; padding: 0 8px; }
     .mag-bl b { font-size: 17.5px; }
     .mag-bl span { max-width: 118px; font-size: 12px; }
+    /* Alt sıradaki 3 küçük panelin fiyat balonları (kuyruksuz, kompakt) */
+    .mag-b3, .mag-b4, .mag-b5 {
+      display: grid;
+      top: auto;
+      bottom: 12px;
+      width: 29cqw;
+      height: 52px;
+      padding: 0 6px;
+      border-width: 2.5px;
+    }
+    .mag-b3 { left: 2%; }
+    .mag-b4 { left: 35.5%; }
+    .mag-b5 { left: auto; right: 2%; }
+    .mag-b3::after, .mag-b4::after, .mag-b5::after { display: none; }
+    .mag-b3 b, .mag-b4 b, .mag-b5 b { font-size: clamp(12.5px, 3.6cqw, 15px); }
+    .mag-b3 span, .mag-b4 span, .mag-b5 span { max-width: 25cqw; font-size: 10.5px; }
+    /* İndirimler: mobilde tüm kartlar aynı boyutta, 2 sütun x 3 satır (7. kart gizli) */
+    .mag-big {
+      display: flex;
+      grid-column: auto;
+    }
+    .mag-big .mag-cv { flex: none; aspect-ratio: 2/3; }
+    .mag-big h3 { font-size: 15.5px; margin-top: 10px; }
+    .mag-big .mag-pr { margin-top: auto; }
+    .mag-drop > :nth-child(n + 7) { display: none; }
     .mag-hd { flex-wrap: wrap; gap: 6px 20px; margin-bottom: 20px; }
     .mag-sec { padding: 38px 0 42px; }
     .mag-drop {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 22px 14px;
     }
-    .mag-big h3 { font-size: 17px; }
-    .mag-big .mag-pr { font-size: 28px; }
     .mag-tag { font-size: 17px; padding: 7px 10px; }
     .mag-row {
       display: flex;
