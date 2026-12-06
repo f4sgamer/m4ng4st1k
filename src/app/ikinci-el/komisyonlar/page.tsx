@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CommissionCalculator } from "@/components/CommissionCalculator";
 import { PageBand, PageHero } from "@/components/PageBand";
+import { PRO_PERKS, PRO_PLANS, PROMOTION_PACKAGES, HOME_SHOWCASE_SLOTS, MARKET_LIMITS, topupBonus, TOPUP_OPTIONS_KURUS } from "@/lib/market-shared";
+import { formatPrice } from "@/lib/text";
 
 export const metadata: Metadata = {
   title: "İkinci El Ücretler ve Alıcı Güvencesi",
@@ -68,6 +70,49 @@ export default function CommissionsPage() {
                 <p className="mt-2 text-sm leading-relaxed text-muted">{p.body}</p>
               </article>
             ))}
+          </div>
+        </section>
+
+        <section id="one-cikarma" className="space-y-4">
+          <h2 className="mag-section-h2">İlanını öne çıkar (isteğe bağlı)</h2>
+          <p className="max-w-3xl text-sm text-muted">
+            İlan vermek her zaman ücretsiz. Daha hızlı satmak istersen ilanını öne çıkarabilirsin. Mangastik ana sayfasında ikinci el ilanlar
+            <b> yalnızca Ana Sayfa Vitrini</b> paketiyle görünür ve aynı anda en fazla {HOME_SHOWCASE_SLOTS} ilan yer alır. Öne çıkan ilanlar “Reklam” olarak işaretlenir;
+            satıcı puanı, rozet veya değerlendirmeler ücretle alınamaz.
+          </p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {PROMOTION_PACKAGES.map((p) => (
+              <article key={p.key} className="mag-panel flex flex-col p-4">
+                <h3 className="font-display text-base">{p.label}</h3>
+                {p.badge && <span className="mag-badge mag-badge-yl mt-1 w-fit text-[10px]">{p.badge}</span>}
+                <p className="mt-2 flex-1 text-xs leading-relaxed text-muted">{p.desc}</p>
+                <p className="mt-3 font-display text-xl">
+                  {formatPrice(p.priceKurus)}
+                  {p.listKurus && <s className="ml-2 text-xs font-medium text-muted">{formatPrice(p.listKurus)}</s>}
+                  <span className="ml-1 text-xs font-medium text-muted">{p.days ? `/ ${p.days} gün` : "/ tek sefer"}</span>
+                </p>
+              </article>
+            ))}
+          </div>
+          <p className="text-xs text-muted">
+            Ödeme Mangastik bakiyesiyle yapılır. Bakiye yüklemede bonus: {TOPUP_OPTIONS_KURUS.filter((k) => topupBonus(k) > 0).map((k) => `${formatPrice(k)} yüklemeye +${formatPrice(topupBonus(k))}`).join(", ")}.
+            İlan kurallara aykırı bulunup kaldırılırsa kullanılmayan gün bedeli bakiyene iade edilir.
+          </p>
+        </section>
+
+        <section id="pro" className="space-y-4">
+          <h2 className="mag-section-h2">Pro Dükkan</h2>
+          <div className="grid gap-4 md:grid-cols-[1fr_auto]">
+            <ul className="mag-panel list-disc space-y-1.5 p-5 pl-9 text-sm">
+              {PRO_PERKS.map((x) => <li key={x}>{x}</li>)}
+            </ul>
+            <div className="mag-panel space-y-2 p-5 text-sm">
+              {Object.values(PRO_PLANS).map((pl) => (
+                <p key={pl.label}><b>{pl.label}</b>: {formatPrice(pl.priceKurus)}</p>
+              ))}
+              <p className="text-xs text-muted">Ücretsiz hesapta {MARKET_LIMITS.freeActiveListings} aktif ilan. Komisyon oranları Pro olsun olmasın herkes için aynı.</p>
+              <Link href="/ikinci-el/cuzdan#pro" className="btn-primary inline-block text-xs">Pro&apos;ya geç</Link>
+            </div>
           </div>
         </section>
       </PageBand>

@@ -304,6 +304,17 @@ export const marketListings = pgTable("market_listings", {
   status: text("status").notNull().default("active"),
   views: integer("views").notNull().default(0),
   searchText: text("search_text").notNull(),
+  /** "Yenile" ile sıralamada en üste taşınma zamanı */
+  bumpedAt: ts("bumped_at").notNull().defaultNow(),
+  /** Süre dolunca "expired" olur; satıcı ücretsiz yeniden yayına alabilir. */
+  expiresAt: ts("expires_at"),
+  /** Fiyat düşürüldüyse önceki fiyat ("Fiyatı düştü" rozeti) */
+  previousPrice: integer("previous_price"),
+  /** Takasa açık mı; satıcının karşılığında aradığı */
+  swapOk: boolean("swap_ok").notNull().default(false),
+  swapWants: text("swap_wants"),
+  /** Şikayet eşiğini aşan ilanlar yönetici incelemesine kadar listelerde gizlenir. */
+  flagged: boolean("flagged").notNull().default(false),
   updatedAt: ts("updated_at").notNull().defaultNow(),
   createdAt: createdAt(),
 }, (t) => [
@@ -311,6 +322,7 @@ export const marketListings = pgTable("market_listings", {
   index("market_listings_series_idx").on(t.seriesId, t.status),
   index("market_listings_seller_idx").on(t.sellerId, t.status),
   index("market_listings_price_idx").on(t.status, t.price),
+  index("market_listings_bumped_idx").on(t.status, t.bumpedAt),
 ]);
 
 /** Sistem içi teklif / pazarlık (özel ilan açma derdini bitirir). */
@@ -320,9 +332,17 @@ export const marketOffers = pgTable("market_offers", {
   buyerId: uuid("buyer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   offerPrice: integer("offer_price").notNull(),
   message: text("message"),
-  /** "pending" | "accepted" | "rejected" | "cancelled" */
+  /** "pending" | "countered" | "accepted" | "rejected" | "cancelled" | "expired" | "used" */
   status: text("status").notNull().default("pending"),
   sellerReply: text("seller_reply"),
+  /** "fiyat" | "takas" | "ozel" (favorileyenlere satıcı teklifi) */
+  kind: text("kind").notNull().default("fiyat"),
+  /** Satıcının karşı teklifi */
+  counterPrice: integer("counter_price"),
+  /** Takas teklifinde alıcının karşılığında verdiği ilan veya açıklama */
+  swapListingId: integer("swap_listing_id").references(() => marketListings.id, { onDelete: "set null" }),
+  swapText: text("swap_text"),
+  expiresAt: ts("expires_at"),
   updatedAt: ts("updated_at").notNull().defaultNow(),
   createdAt: createdAt(),
 }, (t) => [
@@ -352,10 +372,28 @@ export const marketOrders = pgTable("market_orders", {
   trackingCode: text("tracking_code"),
   shippingAddress: text("shipping_address"),
   buyerNote: text("buyer_note"),
+  /** Aynı satıcıdan aynı kargoyla alınan ek ilanlar (paket sipariş) */
+  bundleListingIds: integer("bundle_listing_ids").array().notNull().default(sql`'{}'::int[]`),
+  bundleDiscount: integer("bundle_discount").notNull().default(0),
+  /** Kuponla alıcı güvence bedelinden düşülen tutar */
+  couponDiscount: integer("coupon_discount").notNull().default(0),
+  shippedAt: ts("shipped_at"),
+  completedAt: ts("completed_at"),
+  /** Otomatik kapanış / iptal açıklaması */
+  closeNote: text("close_note"),
+  disputeReason: text("dispute_reason"),
+  disputeDetails: text("dispute_details"),
+  disputePhotos: text("dispute_photos").array().notNull().default(sql`'{}'::text[]`),
+  disputeOpenedAt: ts("dispute_opened_at"),
+  sellerResponse: text("seller_response"),
+  /** "buyer_refund" | "seller_release" */
+  resolution: text("resolution"),
+  resolvedAt: ts("resolved_at"),
   updatedAt: ts("updated_at").notNull().defaultNow(),
   createdAt: createdAt(),
 }, (t) => [
   index("market_orders_buyer_idx").on(t.buyerId, t.createdAt),
+  index("market_orders_status_idx").on(t.status, t.updatedAt),
   index("market_orders_seller_idx").on(t.sellerId, t.createdAt),
 ]);
 
@@ -369,6 +407,177 @@ export const marketReviews = pgTable("market_reviews", {
   comment: text("comment"),
   createdAt: createdAt(),
 }, (t) => [index("market_reviews_seller_idx").on(t.sellerId)]);
+
+/* ---------- Pazar Yeri Gelir Modeli: Cüzdan, Öne Çıkarma, Pro Dükkan, Kupon ---------- */
+/** Kullanıcı başına Mangastik bakiyesi (kuruş). Bakiye yalnızca onaylı yüklemeler, kuponlar ve iadelerle artar. */
+export const marketWallets = pgTable("market_wallets", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  balance: integer("balance").notNull().default(0),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [check("market_wallets_balance_nonneg", sql`${t.balance} >= 0`)]);
+
+/** Bakiye hareket defteri (pozitif: giriş, negatif: harcama). */
+export const marketWalletTx = pgTable("market_wallet_tx", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(),
+  /** "topup" | "bonus" | "promotion" | "subscription" | "coupon" | "refund" | "admin" */
+  kind: text("kind").notNull(),
+  note: text("note"),
+  refId: integer("ref_id"),
+  createdAt: createdAt(),
+}, (t) => [index("market_wallet_tx_user_idx").on(t.userId, t.createdAt), index("market_wallet_tx_kind_idx").on(t.kind, t.createdAt)]);
+
+/** Havale/EFT (ileride kart) ile bakiye yükleme talepleri; yönetici onayıyla bakiyeye geçer. */
+export const marketTopups = pgTable("market_topups", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(),
+  bonus: integer("bonus").notNull().default(0),
+  /** "havale" | "kart" */
+  method: text("method").notNull().default("havale"),
+  reference: text("reference").notNull().unique(),
+  /** "pending" | "approved" | "rejected" | "cancelled" */
+  status: text("status").notNull().default("pending"),
+  adminNote: text("admin_note"),
+  decidedAt: ts("decided_at"),
+  createdAt: createdAt(),
+}, (t) => [index("market_topups_status_idx").on(t.status, t.createdAt), index("market_topups_user_idx").on(t.userId, t.createdAt)]);
+
+/** Satın alınmış öne çıkarma (doping) paketleri. Ana sayfada yalnızca "vitrin" paketli ilanlar görünür. */
+export const marketPromotions = pgTable("market_promotions", {
+  id: serial("id").primaryKey(),
+  listingId: integer("listing_id").notNull().references(() => marketListings.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** "vitrin" | "ust_sira" | "vurgu" | "seri" | "yenile" */
+  kind: text("kind").notNull(),
+  startsAt: ts("starts_at").notNull().defaultNow(),
+  endsAt: ts("ends_at").notNull(),
+  pricePaid: integer("price_paid").notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [
+  index("market_promotions_kind_end_idx").on(t.kind, t.endsAt),
+  index("market_promotions_listing_idx").on(t.listingId, t.endsAt),
+]);
+
+/** Satıcı ayarları: Pro Dükkan aboneliği, dükkan profili, tatil modu ve paket indirimi. */
+export const marketSellers = pgTable("market_sellers", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  shopName: text("shop_name"),
+  shopBio: text("shop_bio"),
+  /** Pro Dükkan bitiş zamanı (null: Pro değil) */
+  proUntil: ts("pro_until"),
+  proAutoRenew: boolean("pro_auto_renew").notNull().default(true),
+  /** "aylik" | "yillik" */
+  proPlan: text("pro_plan"),
+  /** Pro'nun aylık ücretsiz yenileme hakkı */
+  freeBumps: integer("free_bumps").notNull().default(0),
+  freeBumpsResetAt: ts("free_bumps_reset_at"),
+  vacationUntil: ts("vacation_until"),
+  vacationNote: text("vacation_note"),
+  /** Aynı siparişte en az bundleMin ilan alana %bundlePct indirim (0: kapalı) */
+  bundleMin: integer("bundle_min").notNull().default(0),
+  bundlePct: integer("bundle_pct").notNull().default(0),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+});
+
+/** Kampanya kuponları: "bakiye" (cüzdana TL ekler) veya "guvence" (alıcı güvence bedelinde % indirim). */
+export const marketCoupons = pgTable("market_coupons", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  kind: text("kind").notNull(),
+  value: integer("value").notNull(),
+  maxUses: integer("max_uses").notNull().default(100),
+  usedCount: integer("used_count").notNull().default(0),
+  /** Yalnızca ilk siparişinde kullanılabilir */
+  firstOrderOnly: boolean("first_order_only").notNull().default(false),
+  expiresAt: ts("expires_at"),
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const marketCouponUses = pgTable("market_coupon_uses", {
+  couponId: integer("coupon_id").notNull().references(() => marketCoupons.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  orderId: integer("order_id").references(() => marketOrders.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.couponId, t.userId] })]);
+
+/* ---------- Pazar Yeri Etkileşim ve Güven ---------- */
+/** İlan bazlı alıcı–satıcı mesajlaşması (iletişim bilgileri otomatik maskelenir). */
+export const marketThreads = pgTable("market_threads", {
+  id: serial("id").primaryKey(),
+  listingId: integer("listing_id").notNull().references(() => marketListings.id, { onDelete: "cascade" }),
+  buyerId: uuid("buyer_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  sellerId: uuid("seller_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  buyerUnread: integer("buyer_unread").notNull().default(0),
+  sellerUnread: integer("seller_unread").notNull().default(0),
+  lastMessageAt: ts("last_message_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("market_threads_listing_buyer_uq").on(t.listingId, t.buyerId),
+  index("market_threads_buyer_idx").on(t.buyerId, t.lastMessageAt),
+  index("market_threads_seller_idx").on(t.sellerId, t.lastMessageAt),
+]);
+
+export const marketMessages = pgTable("market_messages", {
+  id: serial("id").primaryKey(),
+  threadId: integer("thread_id").notNull().references(() => marketThreads.id, { onDelete: "cascade" }),
+  /** null: sistem mesajı */
+  senderId: uuid("sender_id").references(() => users.id, { onDelete: "set null" }),
+  body: text("body").notNull(),
+  masked: boolean("masked").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [index("market_messages_thread_idx").on(t.threadId, t.createdAt)]);
+
+export const marketFavorites = pgTable("market_favorites", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  listingId: integer("listing_id").notNull().references(() => marketListings.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.userId, t.listingId] }), index("market_favorites_listing_idx").on(t.listingId)]);
+
+/** "Arıyorum" alarmı: eşleşen yeni ilan açılınca haber verilir. */
+export const marketSavedSearches = pgTable("market_saved_searches", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  q: text("q"),
+  seriesId: integer("series_id").references(() => series.id, { onDelete: "cascade" }),
+  volumeId: integer("volume_id").references(() => volumes.id, { onDelete: "cascade" }),
+  maxPrice: integer("max_price"),
+  city: text("city"),
+  active: boolean("active").notNull().default(true),
+  lastNotifiedAt: ts("last_notified_at"),
+  createdAt: createdAt(),
+}, (t) => [index("market_saved_searches_series_idx").on(t.seriesId), index("market_saved_searches_user_idx").on(t.userId)]);
+
+export const marketSellerFollows = pgTable("market_seller_follows", {
+  followerId: uuid("follower_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  sellerId: uuid("seller_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.followerId, t.sellerId] }), index("market_seller_follows_seller_idx").on(t.sellerId)]);
+
+/** İlan şikayetleri; 3 farklı şikayette ilan otomatik incelemeye alınır. */
+export const marketReports = pgTable("market_reports", {
+  id: serial("id").primaryKey(),
+  listingId: integer("listing_id").notNull().references(() => marketListings.id, { onDelete: "cascade" }),
+  reporterId: uuid("reporter_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  reason: text("reason").notNull(),
+  details: text("details"),
+  /** "open" | "closed" */
+  status: text("status").notNull().default("open"),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("market_reports_listing_reporter_uq").on(t.listingId, t.reporterId), index("market_reports_status_idx").on(t.status, t.createdAt)]);
+
+/** Site içi bildirimler (e-posta yapılandırılmamış olsa da panelde görünür). */
+export const marketNotifications = pgTable("market_notifications", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  text: text("text").notNull(),
+  href: text("href"),
+  readAt: ts("read_at"),
+  createdAt: createdAt(),
+}, (t) => [index("market_notifications_user_idx").on(t.userId, t.createdAt)]);
 
 /* ---------- Kişisel Kitaplık Not Defteri ---------- */
 /** Kullanıcının özel kitaplığındaki her seri için serbest tuval notları ve çıkartmaları. */

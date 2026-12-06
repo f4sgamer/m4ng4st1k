@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import {
+  bundleDiscountKurus,
   calculateMangastikFees,
+  cityFromSlug,
+  couponDiscountKurus,
+  maskContactInfo,
+  slugCity,
+  topupBonus,
   generateListingCopy,
   suggestFairUsedPrice,
 } from "./market-shared";
@@ -54,5 +60,45 @@ describe("Mangastik İkinci El Pazar Yeri ücret ve metin motoru", () => {
 
     const guide = suggestFairUsedPrice(20000, "cok_iyi", 3);
     assert.ok(guide && guide.min < guide.ideal && guide.ideal < guide.max && guide.max < 60000);
+  });
+});
+
+describe("İkinci el gelir ve güven yardımcıları", () => {
+  it("mesajlardaki telefon, e-posta, IBAN ve sosyal medya bilgilerini maskeler", () => {
+    for (const raw of ["beni ara 0532 123 45 67", "mail: ali.veli@gmail.com", "TR33 0006 1005 1978 6457 8413 26 hesabıma at", "insta @mangaci_ali", "wa.me/905321234567"]) {
+      const r = maskContactInfo(raw);
+      assert.equal(r.masked, true, raw);
+    }
+    const clean = maskContactInfo("Merhaba, 3. cilt hâlâ satılık mı? 120 TL olur mu?");
+    assert.equal(clean.masked, false);
+    assert.equal(clean.text, "Merhaba, 3. cilt hâlâ satılık mı? 120 TL olur mu?");
+  });
+
+  it("paket indirimi eşik ve %30 tavanına uyar", () => {
+    assert.equal(bundleDiscountKurus(30000, 2, 3, 10), 0); // eşik altı
+    assert.equal(bundleDiscountKurus(30000, 3, 3, 10), 3000);
+    assert.equal(bundleDiscountKurus(10000, 5, 2, 80), 3000); // %30 tavan
+    assert.equal(bundleDiscountKurus(10000, 5, 0, 10), 0); // kapalı
+  });
+
+  it("güvence kuponu yalnızca güvence bedelinden düşer", () => {
+    assert.equal(couponDiscountKurus(980, 100), 980);
+    assert.equal(couponDiscountKurus(980, 50), 490);
+    assert.equal(couponDiscountKurus(980, 250), 980);
+    assert.equal(couponDiscountKurus(980, -5), 0);
+  });
+
+  it("bakiye yükleme bonusu kademelidir", () => {
+    assert.equal(topupBonus(10000), 0);
+    assert.equal(topupBonus(25000), 1250);
+    assert.equal(topupBonus(50000), 5000);
+    assert.equal(topupBonus(100000), 15000);
+  });
+
+  it("şehir adlarını Türkçe karakterlerle tutarlı slug'a çevirir", () => {
+    assert.equal(slugCity("İstanbul"), "istanbul");
+    assert.equal(slugCity("Şanlıurfa"), "sanliurfa");
+    assert.equal(cityFromSlug("sanliurfa"), "Şanlıurfa");
+    assert.equal(cityFromSlug("atlantis"), null);
   });
 });

@@ -1,5 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { createListingAction } from "@/app/ikinci-el/actions";
+import { BarcodeScanButton } from "@/components/BarcodeScanButton";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   calculateMangastikFees,
@@ -89,6 +91,8 @@ export function SellWizard({
   const [manualCopy, setManualCopy] = useState(false);
 
   const [photos, setPhotos] = useState<string[]>([]);
+  const [swapOk, setSwapOk] = useState(false);
+  const [swapWants, setSwapWants] = useState("");
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -133,9 +137,9 @@ export function SellWizard({
     setManualCopy(false);
   }, []);
 
-  const lookupIsbn = async () => {
+  const lookupIsbn = async (value?: string) => {
     setIsbnMsg(null);
-    const clean = isbn.replace(/[^0-9Xx]/g, "");
+    const clean = (value ?? isbn).replace(/[^0-9Xx]/g, "");
     if (clean.length < 10) {
       setIsbnMsg("Geçerli 10 veya 13 haneli ISBN gir (ör: 978605...).");
       return;
@@ -206,7 +210,7 @@ export function SellWizard({
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []).slice(0, 5 - photos.length);
+    const files = Array.from(e.target.files ?? []).slice(0, 8 - photos.length);
     e.target.value = "";
     if (!files.length) return;
     setUploading(true);
@@ -217,7 +221,7 @@ export function SellWizard({
       const res = await fetch("/api/pazar/foto", { method: "POST", body: fd });
       const data = (await res.json()) as { ok?: boolean; url?: string; error?: string };
       if (res.ok && data.url) {
-        setPhotos((prev) => [...prev, data.url!].slice(0, 5));
+        setPhotos((prev) => [...prev, data.url!].slice(0, 8));
       } else {
         setError(data.error ?? "Fotoğraf yüklenemedi.");
       }
@@ -242,36 +246,31 @@ export function SellWizard({
     }
     setSubmitting(true);
     try {
-      const res = await fetch("/api/pazar/ilan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "create",
-          seriesId: series?.id ?? null,
-          volumeId: isSet ? null : volumeId,
-          isSet,
-          volumeSpec,
-          volumeCount: isSet ? volumeCount : 1,
-          title,
-          description,
-          condition,
-          conditionTags: tags,
-          priceTl: numericPrice,
-          city,
-          district,
-          deliveryMode,
-          shippingPayer,
-          photos,
-        }),
+      const res = await createListingAction({
+        seriesId: series?.id ?? null,
+        volumeId: isSet ? null : volumeId,
+        isSet,
+        volumeSpec,
+        volumeCount: isSet ? volumeCount : 1,
+        title,
+        description,
+        condition,
+        conditionTags: tags,
+        priceTl: numericPrice,
+        city,
+        district,
+        deliveryMode,
+        shippingPayer,
+        photos,
+        swapOk,
+        swapWants,
       });
-      const data = (await res.json()) as { ok?: boolean; slug?: string; error?: string };
-      if (!res.ok || !data.slug) {
-        setError(data.error ?? "İlan yayınlanamadı.");
+      if (!res.ok) {
+        setError(res.error);
         setSubmitting(false);
         return;
       }
-      router.push(`/ikinci-el/${data.slug}`);
-      router.refresh();
+      router.push(`/ikinci-el/${res.slug}?yeni=1`);
     } catch {
       setError("Bağlantı hatası, tekrar dene.");
       setSubmitting(false);
@@ -350,7 +349,13 @@ export function SellWizard({
                   placeholder="Arka kapak barkod numarası (978...)"
                   className="mag-input flex-1 font-mono"
                 />
-                <button type="button" onClick={lookupIsbn} className="btn-primary px-5 text-xs">
+                <BarcodeScanButton
+                  onDetected={(code) => {
+                    setIsbn(code);
+                    void lookupIsbn(code);
+                  }}
+                />
+                <button type="button" onClick={() => void lookupIsbn()} className="btn-primary px-5 text-xs">
                   Bul
                 </button>
               </div>
@@ -520,11 +525,11 @@ export function SellWizard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-xl">3. Gerçek fotoğraflar (önerilen)</h2>
-              <p className="text-xs text-muted">Ön kapak, sırt ve sayfa kenarlarını göstermek satış hızını artırır (en fazla 5 fotoğraf).</p>
+              <p className="text-xs text-muted">En fazla 8 fotoğraf. Önerilen çekim listesi: <b>1)</b> ön kapak <b>2)</b> sırt <b>3)</b> arka kapak <b>4)</b> sayfa kenarları <b>5)</b> varsa kusur yakın çekimi. Kusuru gösteren ilanlar daha az iade alır ve daha hızlı satılır.</p>
             </div>
             <button
               type="button"
-              disabled={uploading || photos.length >= 5}
+              disabled={uploading || photos.length >= 8}
               onClick={() => fileRef.current?.click()}
               className="glass-btn text-xs disabled:opacity-40"
             >
@@ -657,6 +662,23 @@ export function SellWizard({
               </label>
             </div>
           )}
+
+          <div className="mt-3 space-y-2 border-2 border-line bg-bg p-3 text-xs">
+            <label className="flex min-h-10 cursor-pointer items-center gap-2 font-bold">
+              <input type="checkbox" checked={swapOk} onChange={(e) => setSwapOk(e.target.checked)} className="accent-(--c-accent)" />
+              Takasa açığım (alıcılar karşılığında manga + istersen fark teklif edebilir)
+            </label>
+            {swapOk && (
+              <input
+                type="text"
+                maxLength={200}
+                value={swapWants}
+                onChange={(e) => setSwapWants(e.target.value)}
+                placeholder="Ne arıyorsun? ör: Vinland Saga 5–8, Chainsaw Man set"
+                className="mag-input w-full"
+              />
+            )}
+          </div>
 
           <div className="mt-4 space-y-3">
             <label className="block">

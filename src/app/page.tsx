@@ -20,6 +20,8 @@ import { SearchForm } from "@/components/SearchForm";
 import { StoreLogo } from "@/components/StoreLogo";
 import { getAdSettings } from "@/lib/ads";
 import { SHOW_SECONDHAND } from "@/lib/config";
+import { MarketGrid } from "@/components/market/MarketCard";
+import { homeShowcase } from "@/lib/market";
 import { formatPrice, volumeName } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -83,7 +85,7 @@ export default async function Home() {
   const monthRaw = new Intl.DateTimeFormat("tr-TR", { month: "long", timeZone: "Europe/Istanbul" }).format(now);
   const monthHeading = `${monthRaw[0].toLocaleUpperCase("tr-TR")}${monthRaw.slice(1)} takvimi`;
 
-  const [stats, heroRaw, discounts, fresh, monthCal, preorders, news, catalog, sponsored, ads] = await Promise.all([
+  const [stats, heroRaw, discounts, fresh, monthCal, preorders, news, catalog, sponsored, ads, showcase] = await Promise.all([
     siteStats(),
     heroFeatured(5),
     bestDiscounts(7),
@@ -94,6 +96,8 @@ export default async function Home() {
     discoverCatalog(),
     activeSponsored("home"),
     getAdSettings(),
+    // İkinci el ilanlar ana sayfada YALNIZCA "Ana Sayfa Vitrini" paketi alınmışsa görünür.
+    SHOW_SECONDHAND ? homeShowcase(8) : Promise.resolve([]),
   ]);
 
   // 5 kapak panelini doldur (gerekirse yeni çıkanlarla tamamla)
@@ -420,6 +424,19 @@ export default async function Home() {
                 </Link>
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {showcase.length > 0 && (
+        <section className="mag-sec mag-yl" aria-labelledby="ikinci-el-vitrin">
+          <div className="mag-in space-y-4">
+            <div className="mag-hd">
+              <h2 id="ikinci-el-vitrin">İkinci el vitrini</h2>
+              <Link href="/ikinci-el">Tüm ikinci el ilanlar</Link>
+            </div>
+            <p className="text-[11px] font-medium text-muted">Reklam · Bu ilanlar satıcıları tarafından vitrine çıkarıldı.</p>
+            <MarketGrid items={showcase} headingLevel="h3" />
           </div>
         </section>
       )}

@@ -38,3 +38,9 @@ export async function rows<T>(query: SQL): Promise<T[]> {
   const res = (await (await getDb()).execute(query)) as unknown as T[] | { rows: T[] };
   return Array.isArray(res) ? [...res] : res.rows;
 }
+
+/** Verilen bağlantı/işlem (transaction) üzerinde ham SQL çalıştırır. İşlem içindeki okumalar için kullanılır. */
+export async function rowsOn<T>(db: { execute: (q: SQL) => Promise<unknown> }, query: SQL): Promise<T[]> {
+  const res = (await db.execute(query)) as unknown as T[] | { rows: T[] };
+  return Array.isArray(res) ? [...res] : res.rows;
+}
