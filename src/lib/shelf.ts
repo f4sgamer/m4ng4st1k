@@ -54,19 +54,74 @@ export function buildShelves(list: ShelfSeries[]): Shelf[] {
   }));
 }
 
-export type PersonalShelfItem = ShelfItem & { hasNote: boolean; rating: number | null };
+export type PersonalShelfRow = ShelfSeries & {
+  hasNote: boolean; rating: number | null; readCount: number; totalVolumes: number; addedAt: number | null;
+};
+export type PersonalShelfItem = ShelfItem & {
+  hasNote: boolean; rating: number | null; readCount: number; totalVolumes: number; addedAt: number | null;
+  /** Serinin çıkan bütün ciltleri rafta */
+  complete: boolean;
+  /** Son 7 günde rafa girdi */
+  fresh: boolean;
+  /** Gökkuşağı sıralaması için sırt renginin tonu (0–360, gri = 400) */
+  hue: number;
+};
 export type PersonalShelf = { name: string; id: string; items: PersonalShelfItem[] };
 
-export function buildPersonalShelves(list: (ShelfSeries & { hasNote: boolean; rating: number | null })[]): PersonalShelf[] {
-  const byMeta = new Map(list.map((x) => [x.id, { hasNote: x.hasNote, rating: x.rating }]));
-  return buildShelves(list).map((sh) => ({
-    ...sh,
-    items: sh.items.map((it) => ({
-      ...it,
-      hasNote: byMeta.get(it.id)?.hasNote ?? false,
-      rating: byMeta.get(it.id)?.rating ?? null,
-    })),
-  }));
+/** Sırt renginin ton açısı; gökkuşağı dizilişinde kullanılır. Beyaz zeminli sırtlar sona kalır. */
+export function hueOf(s: { title: string; tone: string | null }): number {
+  const st = spineStyle(s);
+  const c = st.back === "#ffffff" ? st.ink : st.back;
+  const hsl = /^hsl\((\d+)/.exec(c);
+  if (hsl) return Number(hsl[1]) + (st.back === "#ffffff" ? 0.5 : 0);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  if (d < 0.08) return 400;
+  return 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+}
+
+const WEEK = 7 * 86_400_000;
+
+export function toPersonalItem(row: PersonalShelfRow, now = Date.now()): PersonalShelfItem {
+  const { searchText, ...rest } = row;
+  return {
+    ...rest,
+    name: shortTitle(row.title),
+    find: searchText,
+    summary: autoSummary(row),
+    complete: row.totalVolumes > 0 && row.volumes >= row.totalVolumes,
+    fresh: row.addedAt !== null && now - row.addedAt < WEEK,
+    hue: hueOf(row),
+  };
+}
+
+type ArrangeOpts = { group?: "tur" | "yayinevi" | "tek"; sort?: "alfabe" | "renk" | "cilt" | "puan" | "yeni" | "okuma" };
+
+const sorters: Record<NonNullable<ArrangeOpts["sort"]>, (a: PersonalShelfItem, b: PersonalShelfItem) => number> = {
+  alfabe: (a, b) => a.name.localeCompare(b.name, "tr"),
+  renk: (a, b) => a.hue - b.hue || a.name.localeCompare(b.name, "tr"),
+  cilt: (a, b) => b.volumes - a.volumes || a.name.localeCompare(b.name, "tr"),
+  puan: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.name.localeCompare(b.name, "tr"),
+  yeni: (a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0),
+  okuma: (a, b) => b.readCount / Math.max(1, b.volumes) - a.readCount / Math.max(1, a.volumes) || a.name.localeCompare(b.name, "tr"),
+};
+
+/** Kişisel rafları kullanıcının seçtiği gruplama ve sıralamayla dizer. */
+export function buildPersonalShelves(list: PersonalShelfRow[], opts: ArrangeOpts = {}): PersonalShelf[] {
+  const items = list.map((r) => toPersonalItem(r));
+  const group = opts.group ?? "tur";
+  const sort = sorters[opts.sort ?? "alfabe"];
+  if (group === "tek") return items.length ? [{ name: "Tüm Rafım", id: "tum", items: items.sort(sort) }] : [];
+  const by = new Map<string, PersonalShelfItem[]>();
+  for (const it of items) {
+    const key = group === "yayinevi" ? it.publisher : it.shelf;
+    by.set(key, [...(by.get(key) ?? []), it]);
+  }
+  const rank = (n: string) => (n === "Diğer" ? 999 : SHELF_ORDER.indexOf(n) < 0 ? 500 : SHELF_ORDER.indexOf(n));
+  const entries = [...by].sort((a, b) =>
+    group === "yayinevi" ? b[1].length - a[1].length || a[0].localeCompare(b[0], "tr") : rank(a[0]) - rank(b[0]),
+  );
+  return entries.map(([name, its]) => ({ name, id: fold(name).replace(/ /g, "-"), items: its.sort(sort) }));
 }
 
 /** İlk çizim için tahmin; tarayıcı gerçek genişliğe göre düzeltir. */

@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
 import { COVER } from "@/db/queries";
 import * as s from "@/db/schema";
@@ -34,6 +34,8 @@ export type MineOp =
   | { op: "read"; volumeId: number; on: boolean }
   | { op: "wish"; volumeId: number; on: boolean }
   | { op: "favorite"; seriesId: number; on: boolean }
+  /** Bir serinin 1..upTo ciltlerini (upTo yoksa hepsini) tek seferde rafa ekler. */
+  | { op: "ownSeries"; slug: string; upTo: number | null }
   | { op: "alert"; volumeId: number; target: number | null; kind?: "price" | "stock" };
 
 const id = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) < 2 ** 31;
@@ -44,6 +46,11 @@ export function parseOp(x: unknown): MineOp | null {
   if (o.op === "read" && id(o.volumeId) && typeof o.on === "boolean") return { op: "read", volumeId: o.volumeId, on: o.on };
   if (o.op === "wish" && id(o.volumeId) && typeof o.on === "boolean") return { op: "wish", volumeId: o.volumeId, on: o.on };
   if (o.op === "favorite" && id(o.seriesId) && typeof o.on === "boolean") return { op: "favorite", seriesId: o.seriesId, on: o.on };
+  if (o.op === "ownSeries" && typeof o.slug === "string" && /^[a-z0-9-]{1,120}$/.test(o.slug)) {
+    if (o.upTo === null || o.upTo === undefined) return { op: "ownSeries", slug: o.slug, upTo: null };
+    if (Number.isInteger(o.upTo) && (o.upTo as number) >= 1 && (o.upTo as number) <= 2000) return { op: "ownSeries", slug: o.slug, upTo: o.upTo as number };
+    return null;
+  }
   if (o.op === "alert" && id(o.volumeId)) {
     if (o.kind === "stock") return { op: "alert", volumeId: o.volumeId, target: 0, kind: "stock" };
     if (o.target === null || (id(o.target) && (o.target as number) <= 10_000_000)) {
@@ -61,6 +68,17 @@ export async function applyOp(userId: string, o: MineOp): Promise<string | null>
     if (!o.on) { await db.delete(s.favorites).where(key); return null; }
     if (!(await rows(sql`SELECT 1 FROM series WHERE id = ${o.seriesId}`)).length) return "Seri bulunamadı.";
     await db.insert(s.favorites).values({ userId, seriesId: o.seriesId }).onConflictDoNothing();
+    return null;
+  }
+  if (o.op === "ownSeries") {
+    const vols = await rows<{ id: number }>(sql`
+      SELECT v.id FROM volumes v JOIN series s ON s.id = v.series_id
+      WHERE s.slug = ${o.slug} ${o.upTo === null ? sql`` : sql`AND v.number <= ${o.upTo}`}
+      ORDER BY v.number LIMIT 2000`);
+    if (!vols.length) return "Bu seride eklenecek cilt bulunamadı.";
+    const ids = vols.map((v) => v.id);
+    await db.insert(s.collectionItems).values(ids.map((volumeId) => ({ userId, volumeId }))).onConflictDoNothing();
+    await db.delete(s.wishlistItems).where(and(eq(s.wishlistItems.userId, userId), inArray(s.wishlistItems.volumeId, ids)));
     return null;
   }
   if (o.op === "alert" && o.target === null) {

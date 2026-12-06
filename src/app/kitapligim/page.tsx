@@ -1,28 +1,49 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { userOwnBookcase } from "@/db/queries";
+import { shelfInsights, shelfSuggestions, userOwnBookcase, userShelfPrefs } from "@/db/queries";
 import { AccountTabs } from "@/components/AccountTabs";
 import { Cover } from "@/components/Cover";
 import { OfflineFairSync, type FairEntry } from "@/components/OfflineFairSync";
 import { PageBand, PageHero } from "@/components/PageBand";
 import { PersonalBookcase } from "@/components/PersonalBookcase";
+import { CountUp, ShelfProgress } from "@/components/ShelfProgress";
+import { ShelfShare, type CardData } from "@/components/ShelfShare";
 import { requireUser } from "@/lib/auth";
-import { SHOW_SECONDHAND } from "@/lib/config";
+import { SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { myShelf, myShelfStats, myWishlist } from "@/lib/mine";
-import { buildPersonalShelves } from "@/lib/shelf";
+import { badgeStates, collectorLevel } from "@/lib/shelf-badges";
 import { formatPrice, volumeName, volumeShort } from "@/lib/text";
 
 export const metadata: Metadata = { title: "Kitaplığım", robots: { index: false } };
 
 export default async function Page() {
   const user = await requireUser("/kitapligim");
-  const [list, stats, wishlist, bookcaseRows] = await Promise.all([
+  const [rawList, stats, wishlist, bookcaseRows, insights, { prefs, views }, suggestions] = await Promise.all([
     myShelf(user.id),
     myShelfStats(user.id),
     myWishlist(user.id),
     userOwnBookcase(user.id),
+    shelfInsights(user.id),
+    userShelfPrefs(user.id),
+    shelfSuggestions(user.id, 8),
   ]);
-  const personalShelves = buildPersonalShelves(bookcaseRows);
+  // Tamamlanmaya en yakın seriler önce: "2 cilt kaldı" teşviki en üstte görünsün.
+  const list = [...rawList].sort((a, b) => (a.missing.length || 999) - (b.missing.length || 999));
+  const level = collectorLevel(insights);
+  const isPublic = Boolean(user.handle && user.shelfPublic);
+  const shareUrl = isPublic ? `${SITE_URL}/raf/${user.handle}` : SITE_URL;
+  const card: CardData = {
+    heading: prefs.title || (user.handle ? `@${user.handle} kitaplığı` : "Manga kitaplığım"),
+    handle: isPublic ? user.handle : null,
+    owned: insights.owned,
+    series: insights.series,
+    complete: insights.completeSeries,
+    level: level.level,
+    levelTitle: level.title,
+    badges: badgeStates(insights).filter((b) => b.unlocked).length,
+    theme: prefs.theme,
+    books: bookcaseRows.map((r) => ({ title: r.title, tone: r.tone, volumes: r.volumes })),
+  };
   const prices = list.flatMap((s) => s.missing.flatMap((m) => (m.price === null ? [] : [m.price])));
   const missing = prices.length;
   const cost = prices.reduce((a, b) => a + b, 0);
@@ -42,21 +63,31 @@ export default async function Page() {
       <PageHero
         tone="yl"
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Kitaplığım" }]}
-        title="Kitaplığım"
+        eyebrow={
+          <span className="mag-badge mag-badge-ink">
+            Sv. {level.level} · {level.title}
+          </span>
+        }
+        title={prefs.title || "Kitaplığım"}
         subtitle={
           bookcaseRows.length
             ? `${bookcaseRows.length} seri · ${stats.owned} cilt rafında · Bir kitabın sırtına tıklayarak not defterini açabilirsin.`
             : "Ürün sayfalarından 'Kitaplığıma ekle' dediğinde kitapların burada yan sırtlarıyla dizilir."
         }
         actions={
-          user.handle && user.shelfPublic ? (
-            <Link href={`/raf/${user.handle}`} className="btn-primary text-xs">
-              Paylaşılabilir rafım (/raf/{user.handle}) →
-            </Link>
+          isPublic ? (
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/raf/${user.handle}`} className="btn-primary text-xs">
+                Herkese açık rafım →
+              </Link>
+              <a href="#paylas" className="glass-btn text-xs">
+                Paylaş ↗
+              </a>
+            </div>
           ) : (
-            <Link href="/hesap" className="btn-primary text-xs">
+            <a href="#paylas" className="btn-primary text-xs">
               Rafını paylaşılabilir yap →
-            </Link>
+            </a>
           )
         }
       >
@@ -67,11 +98,11 @@ export default async function Page() {
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
               <dt className="text-xs font-bold text-muted">Kitaplığındaki cilt</dt>
-              <dd className="font-display text-3xl text-ink">{stats.owned}</dd>
+              <dd className="font-display text-3xl text-ink"><CountUp value={stats.owned} /></dd>
             </div>
             <div>
               <dt className="text-xs font-bold text-muted">Seri sayısı</dt>
-              <dd className="font-display text-3xl text-ink">{bookcaseRows.length}</dd>
+              <dd className="font-display text-3xl text-ink"><CountUp value={bookcaseRows.length} /></dd>
             </div>
             <div>
               <dt className="text-xs font-bold text-muted">Tahmini raf değeri</dt>
@@ -111,16 +142,36 @@ export default async function Page() {
       </PageHero>
 
       <PageBand tone="wh" innerClassName="space-y-10">
-        {/* Kişisel Yan-Sırtlı Kitaplık & Not Defteri */}
+        {/* Koleksiyoncu kartı: seviye, yıllık hedef, rozetler */}
+        <section aria-label="Koleksiyon ilerlemen">
+          <ShelfProgress insights={insights} goal={prefs.goal} shareUrl={shareUrl} canAdd />
+        </section>
+
+        {/* Kişisel temalı kitaplık & not defteri */}
         <section>
           <PersonalBookcase
-            shelves={personalShelves}
+            rows={bookcaseRows}
+            initialPrefs={prefs}
+            editable
+            suggestions={suggestions}
             title="Özel Kitaplığım"
             intro={
               bookcaseRows.length
-                ? `${bookcaseRows.length} seri · Bir kitabın sırtına tıkla, kendi not defterini ve çıkartmalarını düzenle`
-                : "Ürün sayfalarından 'Kitaplığıma ekle' dediğinde kitapların burada yan sırtlarıyla dizilir."
+                ? `${bookcaseRows.length} seri · Sırta tıkla, not defterini aç · 🎨 ile rafını kendine göre düzenle`
+                : "İlk serini ekle; kitapların burada yan sırtlarıyla dizilir."
             }
+          />
+        </section>
+
+        {/* Paylaşım */}
+        <section id="paylas" className="scroll-mt-24">
+          <ShelfShare
+            handle={user.handle}
+            isPublic={isPublic}
+            views={views}
+            followers={insights.followers}
+            siteUrl={SITE_URL}
+            card={card}
           />
         </section>
 
@@ -173,6 +224,9 @@ export default async function Page() {
                         <span className="text-xs font-bold text-muted">
                           {s.owned} / {s.total} cilt{s.favorite && " · favori"}
                         </span>
+                        {s.owned > 0 && s.missing.length > 0 && s.missing.length <= 2 && (
+                          <span className="mag-badge mag-badge-drop">Tamamlanmaya {s.missing.length} cilt kaldı! 👑</span>
+                        )}
                       </div>
                       {buy.length > 0 && (
                         <span className="mag-price text-base text-accent2">

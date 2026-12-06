@@ -182,6 +182,10 @@ export const users = pgTable("users", {
   /** Paylaşılabilir kişisel raf kullanıcı adı (/raf/[handle]). */
   handle: text("handle").unique(),
   shelfPublic: boolean("shelf_public").notNull().default(false),
+  /** Kişisel kitaplık görünüm tercihleri (tema, sıralama, vitrin, yıllık hedef…). Bkz. lib/shelf-prefs. */
+  shelfPrefs: jsonb("shelf_prefs").notNull().default(sql`'{}'::jsonb`),
+  /** Herkese açık rafın görüntülenme sayısı. */
+  shelfViews: integer("shelf_views").notNull().default(0),
   wishlistDigest: boolean("wishlist_digest").notNull().default(true),
   createdAt: createdAt(),
 });

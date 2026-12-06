@@ -5,6 +5,9 @@ import { compareOffers, discountPct, shippingFor } from "@/lib/pricing";
 import type { Filters, SortKey } from "@/lib/filters";
 import { fold, fuzzyScore, searchTokens, seriesMatchScore } from "@/lib/text";
 import { matchCatalogSeries, type CatalogSeriesEntry } from "@/ingest/news";
+import type { ShelfInsights } from "@/lib/shelf-badges";
+import { sanitizeShelfPrefs, type ShelfPrefs } from "@/lib/shelf-prefs";
+import type { PersonalShelfRow } from "@/lib/shelf";
 
 export type VolumeCard = {
   id: number; slug: string; number: number; label: string | null; seriesTitle: string; seriesSlug: string;
@@ -594,14 +597,16 @@ export async function searchSuggestions(rawQ: string): Promise<SearchSuggestion>
 /** Herkese açık kullanıcı rafı (/raf/[handle]). */
 export type PublicProfile = {
   userId: string; handle: string; totalOwned: number; totalRead: number; seriesCount: number; marketValue: number;
-  topPublisher: string | null; followerCount: number; isFollowing: boolean;
-  shelves: (ShelfSeries & { hasNote: boolean; rating: number | null })[];
+  topPublisher: string | null; followerCount: number; isFollowing: boolean; views: number; prefs: ShelfPrefs;
+  shelves: PersonalShelfRow[];
 };
-export async function publicUserShelf(handle: string, viewerId?: string | null): Promise<PublicProfile | null> {
+export async function publicUserShelf(handle: string, viewerId?: string | null, countView = false): Promise<PublicProfile | null> {
   const clean = handle.trim().toLowerCase();
   if (!/^[a-z0-9_-]{3,24}$/.test(clean)) return null;
-  const [u] = await rows<{ id: string; handle: string }>(sql`SELECT id, handle FROM users WHERE handle = ${clean} AND shelf_public = true`);
+  const [u] = await rows<{ id: string; handle: string; prefs: unknown; views: number }>(sql`
+    SELECT id, handle, shelf_prefs AS prefs, shelf_views AS views FROM users WHERE handle = ${clean} AND shelf_public = true`);
   if (!u) return null;
+  const counted = countView && viewerId !== u.id;
   const [[stats], [followStats], shelves] = await Promise.all([
     rows<{ owned: number; read: number; value: number; topPub: string | null }>(sql`
       SELECT count(*)::int AS owned,
@@ -615,28 +620,21 @@ export async function publicUserShelf(handle: string, viewerId?: string | null):
     rows<{ followerCount: number; isFollowing: boolean }>(sql`
       SELECT (SELECT count(*)::int FROM shelf_follows WHERE followed_user_id = ${u.id}) AS "followerCount",
              ${viewerId ? sql`EXISTS (SELECT 1 FROM shelf_follows WHERE follower_id = ${viewerId} AND followed_user_id = ${u.id})` : sql`false`} AS "isFollowing"`),
-    rows<ShelfSeries & { hasNote: boolean; rating: number | null }>(sql`
-      SELECT s.id, s.slug, s.title, s.author, p.name AS publisher, p.slug AS "publisherSlug", coalesce(s.shelf, 'Diğer') AS shelf, s.description, s.status = 'completed' AS completed,
-        count(c.volume_id)::int AS volumes,
-        (array_agg(v.slug ORDER BY v.number))[1] AS first,
-        (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
-        (array_agg(v.tone ORDER BY v.number) FILTER (WHERE v.tone IS NOT NULL))[1] AS tone,
-        min(m.price) AS "minPrice", (array_agg(v.search_text))[1] AS "searchText",
-        (bn.id IS NOT NULL) AS "hasNote", bn.rating
-      FROM collection_items c
-      JOIN volumes v ON v.id = c.volume_id
-      JOIN series s ON s.id = v.series_id
-      JOIN publishers p ON p.id = s.publisher_id AND p.allowed
-      LEFT JOIN book_notes bn ON bn.user_id = ${u.id} AND bn.series_id = s.id
-      LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}) m ON true
-      WHERE c.user_id = ${u.id}
-      GROUP BY s.id, p.name, p.slug, bn.id, bn.rating`),
+    userOwnBookcase(u.id),
+    counted ? rows(sql`UPDATE users SET shelf_views = shelf_views + 1 WHERE id = ${u.id}`) : Promise.resolve([]),
   ]);
   return {
     userId: u.id, handle: u.handle, totalOwned: stats?.owned ?? 0, totalRead: stats?.read ?? 0,
     seriesCount: shelves.length, marketValue: stats?.value ?? 0, topPublisher: stats?.topPub ?? null,
-    followerCount: followStats?.followerCount ?? 0, isFollowing: Boolean(followStats?.isFollowing), shelves,
+    followerCount: followStats?.followerCount ?? 0, isFollowing: Boolean(followStats?.isFollowing),
+    views: (u.views ?? 0) + (counted ? 1 : 0), prefs: sanitizeShelfPrefs(u.prefs), shelves,
   };
+}
+
+/** Kullanıcının kayıtlı raf tercihleri ve görüntülenme sayısı. */
+export async function userShelfPrefs(userId: string): Promise<{ prefs: ShelfPrefs; views: number }> {
+  const [r] = await rows<{ prefs: unknown; views: number }>(sql`SELECT shelf_prefs AS prefs, shelf_views AS views FROM users WHERE id = ${userId}`);
+  return { prefs: sanitizeShelfPrefs(r?.prefs), views: r?.views ?? 0 };
 }
 
 export type PublicShelfSummary = {
@@ -816,9 +814,12 @@ export async function relatedMangaForNews(item: NewsCard): Promise<{ series: New
 }
 
 /** Kullanıcının kendi özel kitaplığı için sırt görünümlü raf verisi. */
-export const userOwnBookcase = (userId: string) => rows<ShelfSeries & { hasNote: boolean; rating: number | null }>(sql`
+export const userOwnBookcase = (userId: string) => rows<PersonalShelfRow>(sql`
   SELECT s.id, s.slug, s.title, s.author, p.name AS publisher, p.slug AS "publisherSlug", coalesce(s.shelf, 'Diğer') AS shelf, s.description, s.status = 'completed' AS completed,
     count(c.volume_id)::int AS volumes,
+    count(c.volume_id) FILTER (WHERE c.read)::int AS "readCount",
+    (SELECT count(*)::int FROM volumes vt WHERE vt.series_id = s.id) AS "totalVolumes",
+    (extract(epoch FROM max(c.created_at)) * 1000)::float8 AS "addedAt",
     (array_agg(v.slug ORDER BY v.number))[1] AS first,
     (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
     (array_agg(v.tone ORDER BY v.number) FILTER (WHERE v.tone IS NOT NULL))[1] AS tone,
@@ -832,6 +833,97 @@ export const userOwnBookcase = (userId: string) => rows<ShelfSeries & { hasNote:
   LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}) m ON true
   WHERE c.user_id = ${userId}
   GROUP BY s.id, p.name, p.slug, bn.id, bn.rating`);
+
+/** Kişisel kitaplığın oyunlaştırma ve istatistik verisi (rozetler, seviye, yıllık hedef, büyüme grafiği). */
+export async function shelfInsights(userId: string): Promise<ShelfInsights> {
+  const [[t], monthly] = await Promise.all([
+    rows<Omit<ShelfInsights, "monthly">>(sql`
+      WITH own AS (
+        SELECT c.volume_id, c.read, c.created_at, v.series_id, s.publisher_id
+        FROM collection_items c JOIN volumes v ON v.id = c.volume_id JOIN series s ON s.id = v.series_id
+        WHERE c.user_id = ${userId}
+      ), per AS (
+        SELECT series_id, count(*) AS n, (SELECT count(*) FROM volumes vt WHERE vt.series_id = own.series_id) AS total
+        FROM own GROUP BY series_id
+      )
+      SELECT (SELECT count(*)::int FROM own) AS owned,
+        (SELECT count(*)::int FROM own WHERE read) AS read,
+        (SELECT count(*)::int FROM per) AS series,
+        (SELECT count(*)::int FROM per WHERE n >= total AND total > 0) AS "completeSeries",
+        (SELECT count(*)::int FROM book_notes WHERE user_id = ${userId} AND jsonb_array_length(items) > 0) AS notes,
+        (SELECT count(*)::int FROM book_notes WHERE user_id = ${userId} AND rating IS NOT NULL) AS ratings,
+        (SELECT count(DISTINCT sg.genre_id)::int FROM per JOIN series_genres sg ON sg.series_id = per.series_id) AS genres,
+        (SELECT count(DISTINCT publisher_id)::int FROM own) AS publishers,
+        (SELECT count(*)::int FROM shelf_follows WHERE followed_user_id = ${userId}) AS followers,
+        (SELECT shelf_public AND handle IS NOT NULL FROM users WHERE id = ${userId}) AS "isPublic",
+        (SELECT count(*)::int FROM own WHERE created_at >= date_trunc('year', now())) AS "addedThisYear",
+        (SELECT count(*)::int FROM own WHERE created_at >= date_trunc('month', now())) AS "addedThisMonth"`),
+    rows<{ month: string; n: number }>(sql`
+      SELECT to_char(m, 'YYYY-MM') AS month,
+        (SELECT count(*)::int FROM collection_items c WHERE c.user_id = ${userId}
+           AND c.created_at >= m AND c.created_at < m + interval '1 month') AS n
+      FROM generate_series(date_trunc('month', now()) - interval '11 months', date_trunc('month', now()), interval '1 month') m
+      ORDER BY m`),
+  ]);
+  return { ...t, isPublic: Boolean(t.isPublic), monthly };
+}
+
+export type ShelfSuggestion = {
+  id: number; slug: string; title: string; publisher: string; volumes: number; coverUrl: string | null; tone: string | null; reason: string;
+};
+/** Rafa yakışacak seriler: kullanıcının en çok sahip olduğu türlerden, rafında olmayan popüler seriler. */
+export const shelfSuggestions = (userId: string, limit = 8) => rows<ShelfSuggestion>(sql`
+  WITH mine AS (
+    SELECT DISTINCT v.series_id FROM collection_items c JOIN volumes v ON v.id = c.volume_id WHERE c.user_id = ${userId}
+  ), taste AS (
+    SELECT sg.genre_id, count(*) AS w FROM mine JOIN series_genres sg ON sg.series_id = mine.series_id GROUP BY sg.genre_id
+  )
+  SELECT s.id, s.slug, s.title, p.name AS publisher, count(DISTINCT v.id)::int AS volumes,
+    (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
+    (array_agg(v.tone ORDER BY v.number) FILTER (WHERE v.tone IS NOT NULL))[1] AS tone,
+    coalesce((SELECT g.name FROM series_genres sg JOIN taste t ON t.genre_id = sg.genre_id JOIN genres g ON g.id = sg.genre_id
+              WHERE sg.series_id = s.id ORDER BY t.w DESC LIMIT 1), 'Popüler') AS reason
+  FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+  JOIN volumes v ON v.series_id = s.id AND ${HAS_LISTING}
+  WHERE s.id NOT IN (SELECT series_id FROM mine)
+  GROUP BY s.id, p.name
+  ORDER BY coalesce((SELECT sum(t.w) FROM series_genres sg JOIN taste t ON t.genre_id = sg.genre_id WHERE sg.series_id = s.id), 0) DESC,
+    s.popularity DESC, s.id
+  LIMIT ${limit}`);
+
+export type ShelfCompatibility = { pct: number; common: { slug: string; title: string }[]; fromThem: ShelfSuggestion[] };
+/** İki raf arasındaki uyum: ortak seriler ve ziyaretçinin rafında olmayan, sahibinin rafındaki seriler. */
+export async function shelfCompatibility(viewerId: string, ownerId: string): Promise<ShelfCompatibility> {
+  const [stats, common, fromThem] = await Promise.all([
+    rows<{ a: number; b: number; both: number }>(sql`
+      WITH va AS (SELECT DISTINCT v.series_id FROM collection_items c JOIN volumes v ON v.id = c.volume_id WHERE c.user_id = ${viewerId}),
+           vb AS (SELECT DISTINCT v.series_id FROM collection_items c JOIN volumes v ON v.id = c.volume_id WHERE c.user_id = ${ownerId})
+      SELECT (SELECT count(*)::int FROM va) AS a, (SELECT count(*)::int FROM vb) AS b,
+             (SELECT count(*)::int FROM va JOIN vb USING (series_id)) AS both`),
+    rows<{ slug: string; title: string }>(sql`
+      SELECT s.slug, s.title FROM series s
+      WHERE s.id IN (SELECT v.series_id FROM collection_items c JOIN volumes v ON v.id = c.volume_id WHERE c.user_id = ${viewerId})
+        AND s.id IN (SELECT v.series_id FROM collection_items c JOIN volumes v ON v.id = c.volume_id WHERE c.user_id = ${ownerId})
+      ORDER BY s.popularity DESC LIMIT 10`),
+    rows<ShelfSuggestion>(sql`
+      SELECT s.id, s.slug, s.title, p.name AS publisher,
+        (SELECT count(*)::int FROM volumes vt WHERE vt.series_id = s.id) AS volumes,
+        (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
+        (array_agg(v.tone ORDER BY v.number) FILTER (WHERE v.tone IS NOT NULL))[1] AS tone,
+        'Rafında var' AS reason
+      FROM collection_items c JOIN volumes v ON v.id = c.volume_id
+      JOIN series s ON s.id = v.series_id JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+      WHERE c.user_id = ${ownerId}
+        AND s.id NOT IN (SELECT v2.series_id FROM collection_items c2 JOIN volumes v2 ON v2.id = c2.volume_id WHERE c2.user_id = ${viewerId})
+      GROUP BY s.id, p.name
+      ORDER BY count(*) DESC, s.popularity DESC LIMIT 6`),
+  ]);
+  const st = stats[0] ?? { a: 0, b: 0, both: 0 };
+  const union = st.a + st.b - st.both;
+  // Jaccard tek başına küçük raflarda çok düşük çıkar; ortak serilerin küçük rafa oranıyla harmanlanır.
+  const pct = union ? Math.round(((st.both / union) * 0.5 + (st.both / Math.max(1, Math.min(st.a, st.b))) * 0.5) * 100) : 0;
+  return { pct: Math.min(100, pct), common, fromThem };
+}
 
 export const dropPct = (v: VolumeCard) => (v.price === null ? 0 : discountPct(v.price, v.prevPrice));
 export const labelPct = (v: VolumeCard) => (v.price === null ? 0 : discountPct(v.price, v.listPrice));

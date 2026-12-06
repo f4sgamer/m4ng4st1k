@@ -161,3 +161,22 @@ export async function deleteAccount(_: FormState, f: FormData): Promise<FormStat
   revalidatePath("/", "layout");
   redirect("/");
 }
+
+/** Kitaplığım sayfasından tek adımda rafı herkese açma (kullanıcı adı yoksa birlikte alınır). */
+export async function publishShelf(_: FormState, f: FormData): Promise<FormState> {
+  const u = await currentUser();
+  if (!u) return { error: "Oturumun kapanmış. Yeniden giriş yap." };
+  if (!allow(`profil:${u.id}`, 30, 15)) return { error: SLOW };
+  const handle = (u.handle ?? text(f, "handle")).trim().toLowerCase();
+  if (!/^[a-z0-9_-]{3,24}$/.test(handle)) {
+    return { error: "Kullanıcı adı 3–24 karakter, yalnızca küçük harf, rakam, - ve _ olabilir." };
+  }
+  if (!u.handle) {
+    const taken = await rows<{ id: string }>(sql`SELECT id FROM users WHERE handle = ${handle} AND id <> ${u.id}`);
+    if (taken.length) return { error: "Bu kullanıcı adı zaten alınmış, başka bir tane dene." };
+  }
+  const db = await getDb();
+  await db.update(s.users).set({ handle, shelfPublic: true }).where(eq(s.users.id, u.id));
+  revalidatePath("/", "layout");
+  return { ok: `Rafın yayında: /raf/${handle}` };
+}
