@@ -852,6 +852,28 @@ export function MangaAssistant({
                           )}
                         </div>
 
+                        {msg.meta?.recognized && msg.meta.recognized.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                            <span className="text-muted">Tanınan manga:</span>
+                            {msg.meta.recognized.map((r) =>
+                              r.href ? (
+                                <a
+                                  key={r.title}
+                                  href={r.href}
+                                  {...(r.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                                  className="mag-badge mag-badge-info !px-1.5 !py-0.5 !text-[10px] hover:underline"
+                                >
+                                  {r.title}
+                                </a>
+                              ) : (
+                                <span key={r.title} className="mag-badge mag-badge-info !px-1.5 !py-0.5 !text-[10px]">
+                                  {r.title}
+                                </span>
+                              ),
+                            )}
+                          </div>
+                        )}
+
                         <FormattedReply text={msg.content} />
 
                         {msg.recommendations.length > 0 && (

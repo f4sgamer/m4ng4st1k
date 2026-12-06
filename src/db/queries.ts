@@ -214,10 +214,17 @@ export const siteStats = cache(async (): Promise<SiteStats> => {
 
 /** Ana sayfa kapak panelleri için farklı popüler serilerden stoktaki güncel ciltler. */
 export const heroFeatured = async (limit = 5): Promise<VolumeCard[]> => {
+  // Her seriden yalnızca en güncel stoktaki cilt aday olur; aksi halde çok ciltli tek bir seri
+  // (ör. Blue Lock) aday listesini doldurup kapakta aynı serinin 4-5 cildini gösteriyordu.
   const list = await rows<VolumeCard>(sql`
-    ${cards()} WHERE b.price IS NOT NULL
+    ${cards()} WHERE b.price IS NOT NULL AND v.id IN (
+      SELECT DISTINCT ON (v.series_id) v.id FROM volumes v
+      JOIN listings l ON l.volume_id = v.id AND l.in_stock JOIN stores st ON st.id = l.store_id
+      WHERE ${ACTIVE}
+      ORDER BY v.series_id, (${COVER} IS NOT NULL) DESC, v.release_date DESC NULLS LAST, v.number DESC
+    )
     ORDER BY (${COVER} IS NOT NULL) DESC, s.popularity DESC, v.release_date DESC NULLS LAST, v.number DESC
-    LIMIT ${limit * 8}`);
+    LIMIT ${limit * 3}`);
   const picked: VolumeCard[] = [];
   const seen = new Set<string>();
   for (const item of list) {

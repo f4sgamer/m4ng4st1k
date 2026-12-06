@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { formatPrice } from "@/lib/text";
+import { formatPrice, volumeName } from "@/lib/text";
 
 export type FairEntry = { series: string; number: number; label: string | null; slug: string; price: number | null; store: string | null };
 const KEY = "mangastik_fuar_eksikler_v1";
@@ -35,7 +35,7 @@ export function OfflineFairSync({ items }: { items: FairEntry[] }) {
           <ul className="divide-y divide-line">
             {items.map((x) => (
               <li key={x.slug} className="flex items-baseline justify-between gap-4 py-2">
-                <span className="font-bold">{x.series} {x.label ?? x.number}. Cilt</span>
+                <span className="font-bold">{volumeName(x.series, x.number, x.label)}</span>
                 <span className="shrink-0 text-right text-xs">
                   {x.price !== null ? (
                     <>

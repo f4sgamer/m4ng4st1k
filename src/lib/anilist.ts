@@ -1,4 +1,4 @@
-import { fold } from "./text";
+import { fold, fuzzyScore } from "./text";
 
 const ANILIST_URL = "https://graphql.anilist.co";
 
@@ -68,7 +68,12 @@ type RawAniMedia = {
   siteUrl?: string | null;
   description?: string | null;
   isAdult?: boolean | null;
+  format?: string | null;
+  type?: string | null;
 };
+
+/** Yalnızca gerçek manga biçimleri (light novel / roman AniList'te de "MANGA" tipindedir, bu yüzden biçim ayrıca süzülür). */
+export const MANGA_FORMATS = new Set(["MANGA", "ONE_SHOT"]);
 
 function mapStatus(s: string | null | undefined): AniListMangaItem["status"] {
   if (s === "FINISHED") return "completed";
@@ -93,6 +98,8 @@ function cleanDescription(raw: string | null | undefined): string | null {
 
 function mapMedia(m: RawAniMedia): AniListMangaItem | null {
   if (!m?.id || m.isAdult) return null;
+  if (m.type && m.type !== "MANGA") return null;
+  if (m.format && !MANGA_FORMATS.has(m.format)) return null;
   const romaji = m.title?.romaji?.trim() || m.title?.english?.trim();
   if (!romaji) return null;
   const cover = m.coverImage?.large?.trim() || null;
@@ -135,6 +142,7 @@ query ($perPage: Int!, $sort: [MediaSort], $genre: String, $startGreater: FuzzyD
   Page(page: 1, perPage: $perPage) {
     media(
       type: MANGA
+      format_in: [MANGA, ONE_SHOT]
       isAdult: false
       sort: $sort
       genre: $genre
@@ -154,6 +162,7 @@ query ($perPage: Int!, $sort: [MediaSort], $genre: String, $startGreater: FuzzyD
       siteUrl
       description(asHtml: false)
       isAdult
+      format
     }
   }
 }`;
@@ -226,12 +235,12 @@ export async function fetchLiveAniListContext(
   return merged.slice(0, 14);
 }
 
-const LOOKUP_QUERY = `
-query ($search: String!) {
-  Page(page: 1, perPage: 3) {
-    media(search: $search, type: MANGA, isAdult: false, sort: SEARCH_MATCH) {
+const MEDIA_FIELDS = `
       id
-      title { romaji english }
+      title { romaji english native }
+      synonyms
+      type
+      format
       status
       startDate { year }
       volumes
@@ -241,32 +250,125 @@ query ($search: String!) {
       coverImage { large }
       siteUrl
       description(asHtml: false)
-      isAdult
+      isAdult`;
+
+const LOOKUP_QUERY = `
+query ($search: String!) {
+  Page(page: 1, perPage: 5) {
+    media(search: $search, type: MANGA, format_in: [MANGA, ONE_SHOT], isAdult: false, sort: SEARCH_MATCH) {
+${MEDIA_FIELDS}
     }
   }
 }`;
 
-/** Türkiye kataloğunda henüz olmayan yapay zeka önerisini canlı AniList bilgisi ve kapağıyla zenginleştirir. */
-export async function lookupAniListManga(title: string, altTitle?: string | null): Promise<AniListMangaItem | null> {
-  const candidates = [altTitle, title]
-    .map((s) => s?.trim())
-    .filter((s): s is string => Boolean(s && s.length >= 2));
-  const unique = [...new Set(candidates)];
+const IDENTIFY_QUERY = `
+query ($search: String!) {
+  Page(page: 1, perPage: 3) {
+    media(search: $search, type: MANGA, format_in: [MANGA, ONE_SHOT], isAdult: false, sort: SEARCH_MATCH) {
+${MEDIA_FIELDS}
+      recommendations(sort: RATING_DESC, perPage: 10) {
+        nodes {
+          rating
+          mediaRecommendation {
+${MEDIA_FIELDS}
+          }
+        }
+      }
+    }
+  }
+}`;
 
+type RawAniMediaFull = RawAniMedia & {
+  title?: { romaji?: string | null; english?: string | null; native?: string | null } | null;
+  synonyms?: string[] | null;
+  recommendations?: { nodes?: { rating?: number | null; mediaRecommendation?: RawAniMediaFull | null }[] | null } | null;
+};
+
+function mediaNames(m: RawAniMediaFull): string[] {
+  return [m.title?.romaji, m.title?.english, ...(m.synonyms ?? [])]
+    .map((x) => x?.trim() ?? "")
+    .filter((x) => x.length >= 2);
+}
+
+/**
+ * Bir sorgunun AniList sonucuyla gerçekten aynı eser olup olmadığını sıkı biçimde ölçer.
+ * (AniList "SEARCH_MATCH" her zaman bir şey döndürür; uydurma başlıkların gerçek bir seriye
+ * yapışmasını önlemek için ad benzerliği ayrıca doğrulanır.)
+ */
+export function aniListNameMatches(query: string, names: string[]): boolean {
+  const q = fold(query);
+  if (q.length < 2) return false;
+  for (const n of names) {
+    const f = fold(n);
+    if (!f) continue;
+    if (f === q) return true;
+    if (Math.min(f.length, q.length) >= 5 && (` ${f} `.includes(` ${q} `) || ` ${q} `.includes(` ${f} `))) {
+      const ratio = Math.min(f.length, q.length) / Math.max(f.length, q.length);
+      if (ratio >= 0.45) return true;
+    }
+    if (Math.min(f.length, q.length) >= 5 && fuzzyScore(q, f) >= 0.82) return true;
+  }
+  return false;
+}
+
+export type AniListVerifyResult =
+  | { status: "found"; item: AniListMangaItem }
+  | { status: "not_found" }
+  | { status: "unavailable" };
+
+/**
+ * Önerilen başlığın AniList'te gerçekten var olan bir MANGA (light novel / anime değil) olduğunu doğrular.
+ * Ağ hatasında "unavailable" döner ki geçici kesintide tüm öneriler silinmesin.
+ */
+export async function verifyAniListManga(title: string, altTitle?: string | null): Promise<AniListVerifyResult> {
+  const candidates = [...new Set([altTitle, title].map((s) => s?.trim()).filter((s): s is string => Boolean(s && s.length >= 2)))];
+  let reachable = false;
+  for (const q of candidates) {
+    const data = await runAniListQuery<{ Page?: { media?: RawAniMediaFull[] } }>(LOOKUP_QUERY, { search: q }, 3000);
+    if (!data) continue;
+    reachable = true;
+    for (const raw of data.Page?.media ?? []) {
+      const allNames = mediaNames(raw);
+      if (!candidates.some((c) => aniListNameMatches(c, allNames))) continue;
+      const item = mapMedia(raw);
+      if (item) return { status: "found", item };
+    }
+  }
+  return reachable ? { status: "not_found" } : { status: "unavailable" };
+}
+
+/** Geriye dönük uyumluluk: doğrulanmış AniList manga kaydını veya null döndürür. */
+export async function lookupAniListManga(title: string, altTitle?: string | null): Promise<AniListMangaItem | null> {
+  const r = await verifyAniListManga(title, altTitle);
+  return r.status === "found" ? r.item : null;
+}
+
+export type IdentifiedManga = {
+  item: AniListMangaItem;
+  /** AniList topluluğunun bu manga için en yüksek puanladığı benzer MANGALAR */
+  similar: AniListMangaItem[];
+};
+
+/**
+ * Kullanıcının adını verdiği mangayı (Türkçe/İngilizce/Romaji adlarından biriyle) AniList'te tanır
+ * ve topluluk onaylı benzer manga listesini getirir. Tanınamazsa null.
+ */
+export async function identifyAniListManga(names: string[]): Promise<IdentifiedManga | null> {
+  const unique = [...new Set(names.map((n) => n.trim()).filter((n) => n.length >= 2))].slice(0, 3);
   for (const q of unique) {
-    const data = await runAniListQuery<{ Page?: { media?: RawAniMedia[] } }>(LOOKUP_QUERY, { search: q }, 3000);
-    const items = (data?.Page?.media ?? []).map(mapMedia).filter((x): x is AniListMangaItem => x !== null);
-    if (!items.length) continue;
-    const qFold = fold(q);
-    const exact = items.find(
-      (it) =>
-        fold(it.titleRomaji) === qFold ||
-        (it.titleEnglish && fold(it.titleEnglish) === qFold) ||
-        fold(it.titleRomaji).includes(qFold) ||
-        qFold.includes(fold(it.titleRomaji)),
-    );
-    if (exact) return exact;
-    return items[0];
+    const data = await runAniListQuery<{ Page?: { media?: RawAniMediaFull[] } }>(IDENTIFY_QUERY, { search: q }, 3500);
+    for (const raw of data?.Page?.media ?? []) {
+      if (!unique.some((n) => aniListNameMatches(n, mediaNames(raw)))) continue;
+      const item = mapMedia(raw);
+      if (!item) continue;
+      const similar: AniListMangaItem[] = [];
+      for (const node of raw.recommendations?.nodes ?? []) {
+        if (!node?.mediaRecommendation || (node.rating ?? 0) <= 0) continue;
+        const rec = mapMedia(node.mediaRecommendation);
+        if (rec && rec.id !== item.id) similar.push(rec);
+      }
+      return { item, similar: similar.slice(0, 8) };
+    }
   }
   return null;
 }

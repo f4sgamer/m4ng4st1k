@@ -58,12 +58,38 @@ const EXCLUDE = /\b(art ?book|sanat kitabi|sanati|roman|light novel|novel|boyama
 /** Mağazaların manga kategorisine koyduğu, manga olmayan (Batı) çizgi romanlar. */
 const COMICS = /\b(spider man|minik gotham|black hammer|conan|crossover|lady killer|paper girls|marvel comics|dark souls|miraculous|thor|x men|avengers|star wars)\b/;
 
+/** Yayınevinin kutulu seti: "JoJo Part 1 + Part 2 Bunkobon Kutulu Set", "Berserk Kutu Seti". Mağazanın 1-5 paketleri sayılmaz. */
+const BOX = /\b(kutulu|kutu|box ?set|boxset)\b/;
+/** Kutulu setlerde de manga olmadığını gösteren sözcükler. */
+const SET_EXCLUDE = /\b(art ?book|sanat kitabi|sanati|roman|light novel|novel|boyama|cizim|cizmeyi|cizin|nasil cizilir|ajanda|defter|poster|figur|rehber|guide|ansiklopedi|takvim|fasikul|dergi|kartpostal seti|kart seti|bardak|kupa)\b/;
+export const isBoxSet = (title: string) => BOX.test(fold(title));
+
+export type ParsedBoxSet = { series: string; label: string; number: number };
+/** Setin adını taşımayan, seri adının bittiğini gösteren sözcükler (fold edilmiş). */
+const SET_WORD = /^(part|parca|bolum|kutulu|kutu|box|boxset|set|seti|bunkobon|sert|ciltli|bez|ozel|koleksiyon|koleksiyoner|edisyon|deluxe|limited|cilt|c[iı]lt|vol|volume|tam|komple|[0-9]+.*|[+&\-–(]|ve)$/;
+/** "JoJo Part 1 + Part 2 Bunkobon Kutulu Set" → { series: "JoJo", label: "Part 1 + Part 2 Bunkobon Kutulu Set", number: 1 } */
+export function parseBoxSet(title: string): ParsedBoxSet {
+  const words = title.replace(/\s+/g, " ").trim().split(" ");
+  let n = words.findIndex((w, i) => i > 0 && SET_WORD.test(fold(w) || w));
+  if (n < 0) n = words.length;
+  const series = trimSep(words.slice(0, n).join(" ")) || trimSep(title);
+  const rest = words.slice(n).join(" ").replace(/^[\s\-–:/,]+/, "").trim();
+  const label = rest && BOX.test(fold(rest)) ? rest : `${rest ? `${rest} ` : ""}Kutu Set`.trim();
+  const first = rest.match(/(?<![\d.,])(\d{1,3})(?!\d)/);
+  return { series, label, number: first ? Math.max(1, Number(first[1])) : 1 };
+}
+
 export type FilterResult = { ok: boolean; reason?: string };
 /** Yayınevinden bağımsız kontroller; yayınevi izin listesi ayrıca uygulanır. */
 export function mangaFilter(i: RawItem): FilterResult {
   if (!fold(i.category).includes("manga")) return { ok: false, reason: "kategori" };
   if (i.language && !fold(i.language).startsWith("turkce")) return { ok: false, reason: "dil" };
   const t = fold(i.title);
+  if (BOX.test(t)) {
+    if (SET_EXCLUDE.test(t)) return { ok: false, reason: "tür" };
+    if (COMICS.test(t) && !t.includes("manga")) return { ok: false, reason: "çizgi roman" };
+    return { ok: true };
+  }
   if (EXCLUDE.test(t)) return { ok: false, reason: "tür" };
   if (COMICS.test(t) && !t.includes("manga")) return { ok: false, reason: "çizgi roman" };
   if (/bir arada/.test(t) || /\b\d+ (kitap|cilt) (bir|set|takim)/.test(t)) return { ok: false, reason: "çoklu paket" };

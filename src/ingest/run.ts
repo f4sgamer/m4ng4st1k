@@ -70,9 +70,9 @@ async function crawl(a: StoreAdapter, http: PoliteClient) {
           if (a.lists) break;
           throw new Error("İlk sayfada ürün yok: sayfa yapısı değişmiş olabilir");
         }
-        if (p === 1 || a.catalogOnly) last = Math.min(Math.max(last, r.lastPage), 300);
+        if (p === 1 || a.catalogOnly || a.pagedUntilEmpty) last = Math.min(Math.max(last, r.lastPage), 300);
         // Bazı mağazalar toplamı fazla bildirir: boş sayfa listenin sonudur.
-        if (!r.cards && a.catalogOnly) break;
+        if (!r.cards && (a.catalogOnly || a.pagedUntilEmpty)) break;
         if (!r.cards) { complete = false; lastError = `Sayfa ${p} boş`; if (++errors > 5) break scan; }
         r.items.forEach((i) => items.set(i.externalId, i));
       } catch (e) {
@@ -164,13 +164,17 @@ async function saveListings(storeId: number, items: RawItem[], complete: boolean
       await db.insert(s.priceHistory).values(gone.map((x) => ({ listingId: x.id, price: x.price, inStock: false, recordedAt: now })));
     }
   }
-  // Ciltlerin ön sipariş bayrağını güncel ilanlara ve gelecekteki çıkış tarihlerine göre eşitle.
-  await db.execute(sql`
+  await syncPreorders();
+  return changed;
+}
+
+/** Ciltlerin ön sipariş bayrağını güncel ilanlara ve gelecekteki çıkış tarihlerine göre eşitler. */
+export async function syncPreorders() {
+  await (await getDb()).execute(sql`
     UPDATE volumes v SET is_preorder = (
       (v.release_date IS NOT NULL AND v.release_date > current_date)
       OR EXISTS (SELECT 1 FROM listings l WHERE l.volume_id = v.id AND l.is_preorder)
     )`);
-  return changed;
 }
 
 /** Ürün sayfasındaki barkodu (gtin13) alır; her çalışmada sınırlı sayıda. */
@@ -270,8 +274,13 @@ export async function matchAll() {
       } else seriesId = d.seriesId;
       const se = allSeries.get(seriesId)!;
       const isbn = t.isbn && !m.volumeByIsbn(t.isbn) ? t.isbn : null;
+      const isSet = Boolean(d.isSet);
+      let slug = isSet ? `${se.slug}-${slugify(d.label ?? "kutu-set") || "kutu-set"}` : d.number ? `${se.slug}-cilt-${d.label ?? d.number}` : `${se.slug}-tek-cilt`;
+      if (isSet && !/kutu|set/.test(slug.slice(se.slug.length))) slug += "-kutu-set";
+      const base = slug;
+      if (isSet) for (let n = 2; (await db.select({ id: s.volumes.id }).from(s.volumes).where(eq(s.volumes.slug, slug))).length; n++) slug = `${base}-${n}`;
       const [v] = await db.insert(s.volumes).values({
-        seriesId, number: d.number, label: d.label, slug: d.number ? `${se.slug}-cilt-${d.label ?? d.number}` : `${se.slug}-tek-cilt`, isbn,
+        seriesId, number: d.number, label: d.label, slug, isbn, isSet,
         searchText: fold(`${se.title} ${se.aliases.join(" ")} ${d.label ?? (d.number || "")} ${se.author ?? ""} ${pub.name}`),
       }).returning();
       m.addVolume(v); volumeId = v.id;
@@ -283,6 +292,8 @@ export async function matchAll() {
       releaseDate: sql`coalesce(${s.volumes.releaseDate}, ${t.released}::date)`,
     }).where(eq(s.volumes.id, volumeId));
   }
+  // Bu turda yeni bağlanan ön sipariş ilanlarının cildi de hemen "ön sipariş" görünsün.
+  await syncPreorders();
 }
 
 /** Mağaza listesindeki sıra, gerçek tıklama verisi birikene kadar popülerlik göstergesidir. */

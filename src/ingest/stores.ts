@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { clean, cover, detectPreorder, parsePrice, type PageResult, type RawItem, type StoreAdapter } from "./adapters";
-import { publisherKey } from "./parse";
+import { fold } from "@/lib/text";
+import { isBoxSet, publisherKey } from "./parse";
 
 /**
  * Ek mağazalar. Hepsi catalogOnly: yalnızca kataloğa kayıtlı serilere bağlanır, yeni seri açmaz;
@@ -203,8 +204,62 @@ export const destekDukkan: StoreAdapter = {
   },
 };
 
+const KSY = "https://komikseyler.com.tr";
+const KSY_PER_PAGE = 100;
+type WooProduct = {
+  id: number; name: string; permalink: string; sku?: string; short_description?: string;
+  prices?: { price?: string; regular_price?: string; currency_minor_unit?: number };
+  is_purchasable?: boolean; is_in_stock?: boolean; is_on_backorder?: boolean;
+  stock_availability?: { text?: string }; add_to_cart?: { text?: string; description?: string };
+  images?: { src?: string }[]; categories?: { name: string }[]; tags?: { name: string }[];
+  attributes?: { name: string; terms?: { name: string }[] }[];
+};
+/** WooCommerce mağaza API'sindeki fiyat: en küçük para biriminde metin ("315000", 2 hane) → kuruş */
+const wooPrice = (v: string | undefined, minor = 2) => Math.round(Number(v) * 10 ** (2 - minor)) || null;
+const htmlText = (s: string | undefined) => clean(cheerio.load(s ?? "").text());
+
+/**
+ * Komik Şeyler'in kendi mağazası (WooCommerce, yayınevi fiyatı ve ön siparişler: ör. JoJo kutulu setleri).
+ * HTML yerine WooCommerce'in herkese açık mağaza API'si okunur. Batı çizgi romanları da satıldığı için
+ * yalnızca "manga" kategorisindeki/etiketindeki ürünler filtreden geçer.
+ */
+export const komikSeyler: StoreAdapter = {
+  key: "komik-seyler", pagedUntilEmpty: true,
+  store: { name: "Komik Şeyler", slug: "komik-seyler", homepage: `${KSY}/` },
+  origin: KSY,
+  pageUrl: (p) => `${KSY}/wp-json/wc/store/v1/products?per_page=${KSY_PER_PAGE}&page=${p}&orderby=date&order=desc`,
+  parsePage(body): PageResult {
+    let list: WooProduct[];
+    try { list = JSON.parse(body); } catch { throw new Error("Mağaza API'si JSON döndürmedi (WooCommerce değil ya da engellendi)"); }
+    if (!Array.isArray(list)) return { items: [], cards: 0, lastPage: 1 };
+    const items = found(list.map((x) => {
+      const title = htmlText(x.name);
+      const groups = [...(x.categories ?? []), ...(x.tags ?? [])].map((c) => htmlText(c.name) ?? "").filter(Boolean);
+      const attr = (re: RegExp) => x.attributes?.find((a) => re.test(fold(a.name)))?.terms?.map((t) => t.name).join(", ") || null;
+      const signals = [x.add_to_cart?.text, x.add_to_cart?.description, x.stock_availability?.text, htmlText(x.short_description), title].join(" ");
+      const isbn = [x.sku, attr(/isbn|barkod/)].map((v) => v?.replace(/[^\d]/g, "")).find((v) => v && /^97[89]\d{10}$/.test(v)) ?? null;
+      const minor = x.prices?.currency_minor_unit ?? 2;
+      const price = wooPrice(x.prices?.price, minor);
+      const regular = wooPrice(x.prices?.regular_price, minor);
+      const raw = item(KSY, {
+        externalId: String(x.id), href: x.permalink, title, price,
+        listPrice: regular && price && regular > price ? regular : null,
+        publisher: "Komikşeyler", author: clean(attr(/yazar|cizer|author/) ?? ""), isbn,
+        inStock: x.is_purchasable !== false && (x.is_in_stock !== false || x.is_on_backorder === true),
+        isPreorder: x.is_on_backorder === true || detectPreorder(signals, null),
+        coverUrl: cover(x.images?.[0]?.src, "komikseyler.com.tr"),
+      });
+      // Kutulu setler çoğu zaman ayrı "Kutu Set" kategorisinde durur; Batı çizgi romanı değilse manga sayılır.
+      const g = fold(groups.join(" "));
+      const manga = /\bmanga\b/.test(g) || (isBoxSet(title ?? "") && !/\b(comic|comics|cizgi roman|marvel|dc)\b/.test(g));
+      return raw && { ...raw, category: [...groups, ...(manga && !/\bmanga\b/.test(g) ? ["Manga"] : [])].join(" > ") || "Kategorisiz" };
+    }));
+    return { items, cards: list.length, lastPage: list.length >= KSY_PER_PAGE ? 300 : 1 };
+  },
+};
+
 /** Ürünleriyle yeni seri açılmayacak (karışık katalog) mağaza anahtarları. */
 export const MIXED_CATALOG_KEYS: ReadonlySet<string> = new Set(["destek-dukkan"]);
 
 /** Yalnızca canlı taramada ve ürün bağlantılarında doğrulanmış çalışan mağazalar. */
-export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, destekDukkan, marmaraCizgi, ravza, kitapsec, istanbulKitapcisi, kitapAmbari];
+export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, destekDukkan, komikSeyler, marmaraCizgi, ravza, kitapsec, istanbulKitapcisi, kitapAmbari];

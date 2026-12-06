@@ -206,18 +206,21 @@ export default async function Home() {
                         borrowed={v.borrowed}
                         sizes={isBig ? "(max-width: 640px) 48vw, 460px" : "(max-width: 640px) 48vw, 220px"}
                       />
-                      {isBig && pct >= 5 && <span className="mag-tag">%{pct}</span>}
+                      {pct >= 5 && <span className="mag-tag">%{pct}</span>}
                     </div>
                     <h3>{volumeName(v.seriesTitle, v.number, v.label)}</h3>
                     <span className="mag-pr">{v.price !== null ? formatPrice(v.price) : "Stok yok"}</span>
                     {v.store ? (
-                      <span className="mag-sm flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                      <span className="mag-sm flex flex-col items-start gap-0.5">
+                        {/* Liste/önceki fiyat satırı her kartta yer tutar: yan yana kartların fiyatları aynı hizada kalır */}
                         {v.listPrice && v.price !== null && v.listPrice > v.price ? (
-                          <span>Liste {formatPrice(v.listPrice)} ·</span>
+                          <span>Liste {formatPrice(v.listPrice)}</span>
                         ) : v.prevPrice && v.price !== null && v.prevPrice > v.price ? (
-                          <span>Önceki {formatPrice(v.prevPrice)} ·</span>
-                        ) : null}
-                        <span className="inline-flex min-w-0 items-center gap-1">
+                          <span>Önceki {formatPrice(v.prevPrice)}</span>
+                        ) : (
+                          <span aria-hidden>&nbsp;</span>
+                        )}
+                        <span className="inline-flex max-w-full min-w-0 items-center gap-1">
                           <StoreLogo slug={v.storeSlug} name={v.store} size="xs" />
                           <span className="truncate">{v.store}</span>
                         </span>
