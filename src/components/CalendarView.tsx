@@ -11,9 +11,12 @@ import { PageBand, PageHero } from "./PageBand";
 const MONTH_FMT = new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" });
 const SHORT_FMT = new Intl.DateTimeFormat("tr-TR", { month: "short", timeZone: "UTC" });
 const DAY_LONG_FMT = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", weekday: "long", timeZone: "UTC" });
-const DAY_SHORT_FMT = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", timeZone: "UTC" });
+const WEEKDAY_FMT = new Intl.DateTimeFormat("tr-TR", { weekday: "short", timeZone: "UTC" });
 
-const WEEKDAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"] as const;
+const WEEKDAYS = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"] as const;
+const DAY_MS = 86_400_000;
+
+const isoDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 function shiftMonth(y: number, m: number, delta: number) {
   const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
@@ -37,6 +40,16 @@ function buildMonthGrid(year: number, month: number): (string | null)[] {
   }
   while (cells.length % 7 !== 0) cells.push(null);
   return cells;
+}
+
+/** "Bugün çıkıyor", "Yarın", "3 gün kaldı", "2 gün önce çıktı" gibi göreli gün etiketi. */
+function relativeDay(iso: string, todayIso: string): string | null {
+  const diff = Math.round((isoDate(iso).getTime() - isoDate(todayIso).getTime()) / DAY_MS);
+  if (diff === 0) return "Bugün çıkıyor";
+  if (diff === 1) return "Yarın";
+  if (diff === -1) return "Dün çıktı";
+  if (diff > 0) return `${diff} gün kaldı`;
+  return diff >= -14 ? `${-diff} gün önce çıktı` : null;
 }
 
 type TabMode = "ay" | "onsiparis" | "benim";
@@ -68,12 +81,13 @@ export function CalendarView({
   const [publisher, setPublisher] = useState<string>("Tümü");
   const [query, setQuery] = useState<string>("");
   const [view, setView] = useState<ViewMode>("list");
-  const [showGrid, setShowGrid] = useState<boolean>(true);
+  const [mobileGrid, setMobileGrid] = useState<boolean>(false);
 
   const cur = shiftMonth(year, month, 0);
   const prev = shiftMonth(year, month, -1);
   const next = shiftMonth(year, month, 1);
-  const quickMonths = [-3, -2, -1, 0, 1, 2].map((d) => shiftMonth(year, month, d));
+  const quickMonths = [-2, -1, 0, 1, 2, 3].map((d) => shiftMonth(year, month, d));
+  const isThisMonth = todayIso.slice(0, 7) === cur.iso;
 
   const navigate = (iso?: string, nextTab: TabMode = tab) => {
     const p = new URLSearchParams();
@@ -105,29 +119,32 @@ export function CalendarView({
     return [...map.entries()].sort((a, b) => b[1] - a[1]);
   }, [items]);
 
-  const dayCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const it of items) {
-      if (!it.releaseDate) continue;
-      if (publisher !== "Tümü" && it.publisher !== publisher) continue;
-      if (query.trim() && !fold(`${it.seriesTitle} ${it.publisher}`).includes(fold(query))) continue;
-      map.set(it.releaseDate, (map.get(it.releaseDate) ?? 0) + 1);
-    }
-    return map;
-  }, [items, publisher, query]);
-
-  const activeDays = useMemo(() => [...dayCounts.entries()].sort((a, b) => a[0].localeCompare(b[0])), [dayCounts]);
-  const gridCells = useMemo(() => buildMonthGrid(year, month), [year, month]);
-
-  const filtered = useMemo(() => {
-    const q = fold(query);
+  // Yayınevi + arama filtresine uyan ciltler (gün seçiminden bağımsız) → takvim hücre sayıları
+  const baseFiltered = useMemo(() => {
+    const q = fold(query.trim());
     return items.filter((it) => {
-      if (selectedDay && it.releaseDate !== selectedDay) return false;
       if (publisher !== "Tümü" && it.publisher !== publisher) return false;
       if (q && !fold(`${it.seriesTitle} ${it.publisher} ${it.number}`).includes(q)) return false;
       return true;
     });
-  }, [items, selectedDay, publisher, query]);
+  }, [items, publisher, query]);
+
+  const dayItems = useMemo(() => {
+    const map = new Map<string, CalendarItem[]>();
+    for (const it of baseFiltered) {
+      if (!it.releaseDate) continue;
+      map.set(it.releaseDate, [...(map.get(it.releaseDate) ?? []), it]);
+    }
+    return map;
+  }, [baseFiltered]);
+
+  const activeDays = useMemo(() => [...dayItems.keys()].sort(), [dayItems]);
+  const gridCells = useMemo(() => buildMonthGrid(year, month), [year, month]);
+
+  const filtered = useMemo(
+    () => (selectedDay ? baseFiltered.filter((it) => it.releaseDate === selectedDay) : baseFiltered),
+    [baseFiltered, selectedDay],
+  );
 
   const byDay = useMemo(() => {
     const map = new Map<string, CalendarItem[]>();
@@ -140,125 +157,147 @@ export function CalendarView({
 
   const priced = filtered.filter((i) => i.price !== null);
   const totalBudget = priced.reduce((sum, i) => sum + i.price!, 0);
+  const hasFilter = Boolean(selectedDay || publisher !== "Tümü" || query.trim());
+
+  const pickDay = (iso: string) => setSelectedDay((d) => (d === iso ? null : iso));
+  const clearFilters = () => {
+    setSelectedDay(null);
+    setPublisher("Tümü");
+    setQuery("");
+  };
+
+  /** Kompakt aylık ızgara (masaüstü kenar çubuğu & mobil açılır). */
+  const miniGrid = (
+    <div className="cal-mini" role="group" aria-label={`${cur.label} çıkış günleri`}>
+      <div className="cal-wd" aria-hidden>
+        {WEEKDAYS.map((w, i) => (
+          <span key={w} className={i >= 5 ? "cal-we" : undefined}>{w}</span>
+        ))}
+      </div>
+      <div className="cal-days">
+        {gridCells.map((iso, idx) => {
+          if (!iso) return <span key={`e-${idx}`} aria-hidden />;
+          const list = dayItems.get(iso);
+          const cnt = list?.length ?? 0;
+          const dayNum = Number(iso.slice(8, 10));
+          const cls = [
+            "cal-d",
+            cnt > 0 ? "cal-has" : "",
+            iso === todayIso ? "cal-today" : "",
+            selectedDay === iso ? "cal-sel" : "",
+            iso < todayIso ? "cal-past" : "",
+          ].join(" ");
+          return (
+            <button
+              key={iso}
+              type="button"
+              disabled={cnt === 0}
+              aria-pressed={selectedDay === iso}
+              aria-label={`${DAY_LONG_FMT.format(isoDate(iso))}: ${cnt ? `${cnt} cilt` : "çıkış yok"}`}
+              title={list ? list.map((v) => volumeName(v.seriesTitle, v.number, v.label)).join("\n") : undefined}
+              onClick={() => pickDay(iso)}
+              className={cls}
+            >
+              <span>{dayNum}</span>
+              {cnt > 1 && <i className="cal-n">{cnt}</i>}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const monthNav = (
+    <div className="flex items-center justify-between gap-2">
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() => navigate(prev.iso)}
+        aria-label={`Önceki ay: ${prev.label}`}
+        className="cal-arrow"
+      >
+        ‹
+      </button>
+      <div className="min-w-0 text-center leading-tight">
+        <div className="font-display text-lg capitalize">{cur.label}</div>
+        {!isThisMonth && (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => navigate(undefined)}
+            className="text-[11px] font-extrabold underline underline-offset-2 opacity-80 hover:opacity-100"
+          >
+            Bugüne dön
+          </button>
+        )}
+      </div>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() => navigate(next.iso)}
+        aria-label={`Sonraki ay: ${next.label}`}
+        className="cal-arrow"
+      >
+        ›
+      </button>
+    </div>
+  );
 
   return (
     <div className="relative">
-      {isPending && (
-        <div className="fixed inset-x-0 top-0 z-50 h-1 bg-[var(--mag-yellow)]" aria-hidden />
-      )}
+      {isPending && <div className="fixed inset-x-0 top-0 z-50 h-1 bg-[var(--mag-yellow)]" aria-hidden />}
 
-      {/* ÜST MAVİ KÂĞIT BANDI (Ana sayfadaki takvim şeridiyle 1:1 uyumlu) */}
+      {/* ÜST MAVİ KÂĞIT BANDI — sade başlık + sekmeler tek satırda */}
       <PageHero
         tone="bu"
+        className="cal-hero"
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Çıkış Takvimi" }]}
-        title={
-          tab === "onsiparis" ? (
-            "Ön Sipariş & Yakında Çıkacaklar"
-          ) : (
-            <span className="capitalize">{cur.label}</span>
-          )
-        }
+        title={tab === "onsiparis" ? "Ön Sipariş & Yakında" : "Manga Çıkış Takvimi"}
         subtitle={
-          tab === "onsiparis" ? (
-            "Yayınevi ve mağaza listelerinden otomatik yakalanan ön sipariş ve gelecek tarihli ciltler."
-          ) : (
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>{isPending ? "Yükleniyor…" : `${filtered.length} cilt`}</span>
-              {priced.length > 0 && (
-                <span>
-                  · Tahmini toplam:{" "}
-                  <b className="mag-price text-base">{formatPrice(totalBudget)}</b>
-                </span>
-              )}
-            </span>
-          )
+          tab === "onsiparis"
+            ? "Yayınevi ve mağaza listelerinden otomatik yakalanan ön sipariş ve gelecek tarihli ciltler."
+            : "Türkçe manga ciltlerinin çıkış günleri, fiyatları ve takip ettiğin serilerin yeni ciltleri."
         }
         actions={
-          tab !== "onsiparis" ? (
-            <nav aria-label="Ay değiştir" className="flex flex-wrap items-center gap-1.5">
-              <button type="button" disabled={isPending} onClick={() => navigate(prev.iso)} className="glass-btn px-3 text-xs">
-                ← {prev.short}
-              </button>
-              <button type="button" disabled={isPending} onClick={() => navigate(undefined)} className="glass-btn px-3 text-xs">
-                Bu ay
-              </button>
-              <button type="button" disabled={isPending} onClick={() => navigate(next.iso)} className="glass-btn px-3 text-xs">
-                {next.short} →
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowGrid((v) => !v)}
-                className="glass-btn hidden px-3 text-xs md:inline-flex"
-              >
-                {showGrid ? "Izgarayı gizle" : "Izgarayı aç"}
-              </button>
-            </nav>
-          ) : undefined
-        }
-      >
-        {/* Ana sekmeler */}
-        <div className="mag-tabs pt-1" role="tablist" aria-label="Takvim görünümü">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "ay"}
-            onClick={() => switchTab("ay")}
-            className={`tab text-xs sm:text-sm ${tab === "ay" ? "tab-on" : ""}`}
-          >
-            Aylık Takvim
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "onsiparis"}
-            onClick={() => switchTab("onsiparis")}
-            className={`tab text-xs sm:text-sm ${tab === "onsiparis" ? "tab-on" : ""}`}
-          >
-            Ön Siparişler ({preorders.length})
-          </button>
-          {loggedIn ? (
+          <div className="mag-tabs max-w-full" role="tablist" aria-label="Takvim görünümü">
             <button
               type="button"
               role="tab"
-              aria-selected={tab === "benim"}
-              onClick={() => switchTab("benim")}
-              className={`tab text-xs sm:text-sm ${tab === "benim" ? "tab-on" : ""}`}
+              aria-selected={tab === "ay"}
+              onClick={() => switchTab("ay")}
+              className={`tab text-xs sm:text-sm ${tab === "ay" ? "tab-on" : ""}`}
             >
-              Takip Ettiklerim
+              Aylık Takvim
             </button>
-          ) : (
-            <Link href={`/giris?don=${encodeURIComponent("/takvim?benim=1")}`} className="tab text-xs sm:text-sm">
-              Takip Ettiklerim
-            </Link>
-          )}
-        </div>
-
-        {/* 6 aylık hızlı şerit */}
-        {tab !== "onsiparis" && (
-          <div className="mag-tabs border-t-2 border-current/25 pt-3">
-            {quickMonths.map((qm) => {
-              const isCur = qm.iso === cur.iso;
-              const cnt = monthCounts[qm.iso] ?? 0;
-              return (
-                <button
-                  key={qm.iso}
-                  type="button"
-                  disabled={isPending}
-                  aria-current={isCur ? "date" : undefined}
-                  onClick={() => navigate(qm.iso)}
-                  className={`tab min-h-9 gap-1.5 text-xs capitalize ${isCur ? "tab-on" : ""}`}
-                >
-                  <span>{qm.label}</span>
-                  <span className="opacity-75">({cnt})</span>
-                </button>
-              );
-            })}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "onsiparis"}
+              onClick={() => switchTab("onsiparis")}
+              className={`tab text-xs sm:text-sm ${tab === "onsiparis" ? "tab-on" : ""}`}
+            >
+              Ön Siparişler ({preorders.length})
+            </button>
+            {loggedIn ? (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "benim"}
+                onClick={() => switchTab("benim")}
+                className={`tab text-xs sm:text-sm ${tab === "benim" ? "tab-on" : ""}`}
+              >
+                Takip Ettiklerim
+              </button>
+            ) : (
+              <Link href={`/giris?don=${encodeURIComponent("/takvim?benim=1")}`} className="tab text-xs sm:text-sm">
+                Takip Ettiklerim
+              </Link>
+            )}
           </div>
-        )}
-      </PageHero>
+        }
+      />
 
-      {/* GÖVDE BANDI */}
-      <PageBand tone="wh" innerClassName="space-y-6">
+      <PageBand tone="wh">
         {tab === "onsiparis" ? (
           preorders.length === 0 ? (
             <div className="mag-panel p-8 text-center text-sm text-muted">
@@ -272,110 +311,149 @@ export function CalendarView({
             </div>
           )
         ) : (
-          <>
-            {/* MASAÜSTÜ ETKİLEŞİMLİ AYLIK TAKVİM IZGARASI */}
-            {showGrid && (
-              <section aria-label="Aylık gün seçici" className="mag-panel hidden p-4 md:block">
-                <div className="grid grid-cols-7 border-b-2 border-[var(--mag-border)] pb-2 text-center text-xs font-extrabold tracking-wide uppercase">
-                  {WEEKDAYS.map((w) => (
-                    <div key={w}>{w}</div>
-                  ))}
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 md:grid-cols-[264px_minmax(0,1fr)] md:gap-7 lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-9">
+            {/* KENAR ÇUBUĞU: mini takvim + ay şeridi + yayınevleri */}
+            <aside className="cal-side min-w-0 space-y-4" aria-label="Takvim gezgini">
+              <section className="mag-panel p-3.5">
+                {monthNav}
+
+                {/* Masaüstü: her zaman açık kompakt ızgara */}
+                <div className="mt-3 hidden md:block">{miniGrid}</div>
+
+                {/* Mobil: tek satırlık çıkış günü şeridi + isteğe bağlı ızgara */}
+                <div className="mt-3 md:hidden">
+                  {mobileGrid ? (
+                    miniGrid
+                  ) : activeDays.length > 0 ? (
+                    <div className="mag-tabs -mx-1 px-1">
+                      {activeDays.map((iso) => {
+                        const isSel = selectedDay === iso;
+                        const d = isoDate(iso);
+                        return (
+                          <button
+                            key={iso}
+                            type="button"
+                            onClick={() => pickDay(iso)}
+                            aria-pressed={isSel}
+                            className={`cal-chip ${isSel ? "cal-chip-on" : ""} ${iso === todayIso ? "cal-chip-today" : ""}`}
+                          >
+                            <small>{WEEKDAY_FMT.format(d)}</small>
+                            <b>{d.getUTCDate()}</b>
+                            <small className="cal-chip-n">{dayItems.get(iso)?.length} cilt</small>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="py-1 text-center text-xs text-muted">Bu ay çıkış günü yok.</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setMobileGrid((v) => !v)}
+                    aria-expanded={mobileGrid}
+                    className="mt-2 w-full text-center text-xs font-extrabold underline underline-offset-2 opacity-80"
+                  >
+                    {mobileGrid ? "Takvimi kapat" : "Tüm ayı takvimde gör"}
+                  </button>
                 </div>
-                <div className="mt-2 grid grid-cols-7 gap-1.5">
-                  {gridCells.map((iso, idx) => {
-                    if (!iso) return <div key={`e-${idx}`} className="h-14 border border-line/50 bg-bg/40" />;
-                    const cnt = dayCounts.get(iso) ?? 0;
-                    const dayNum = Number(iso.slice(8, 10));
-                    const isToday = iso === todayIso;
-                    const isSel = selectedDay === iso;
+
+                {/* Özet */}
+                <div className="mt-3 flex items-center justify-between gap-2 border-t-2 border-[var(--mag-border)] pt-2.5 text-xs">
+                  <span>
+                    <b className="text-sm">{isPending ? "…" : filtered.length}</b> cilt
+                    {priced.length > 0 && (
+                      <>
+                        {" · "}
+                        <b className="mag-price text-sm">{formatPrice(totalBudget)}</b>
+                      </>
+                    )}
+                  </span>
+                  {hasFilter ? (
+                    <button type="button" onClick={clearFilters} className="font-extrabold text-accent2 hover:underline">
+                      Filtreyi temizle ✕
+                    </button>
+                  ) : (
+                    <span className="hidden items-center gap-3 text-[11px] text-muted md:flex">
+                      <span className="inline-flex items-center gap-1"><i className="cal-key cal-key-has" />Çıkış</span>
+                      <span className="inline-flex items-center gap-1"><i className="cal-key cal-key-today" />Bugün</span>
+                    </span>
+                  )}
+                </div>
+              </section>
+
+              {/* Ay şeridi (masaüstü) */}
+              <section className="mag-panel hidden p-3 md:block" aria-label="Aylar">
+                <h2 className="mb-2 text-[11px] font-extrabold tracking-wide uppercase opacity-75">Aylara göre çıkış</h2>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {quickMonths.map((qm) => {
+                    const isCur = qm.iso === cur.iso;
+                    const cnt = monthCounts[qm.iso] ?? 0;
                     return (
                       <button
-                        key={iso}
+                        key={qm.iso}
                         type="button"
-                        disabled={cnt === 0}
-                        onClick={() => setSelectedDay(isSel ? null : iso)}
-                        className={`flex h-14 flex-col items-center justify-center border-2 text-xs transition-colors ${
-                          isSel
-                            ? "cursor-pointer border-[var(--c-accent)] bg-accent font-extrabold text-on-accent"
-                            : cnt > 0
-                              ? "cursor-pointer border-[var(--mag-border)] bg-card text-ink hover:bg-[var(--mag-bu-bg)] hover:text-[var(--mag-bu-ink)]"
-                              : "cursor-default border-line/60 bg-bg text-muted/45"
-                        } ${isToday && !isSel ? "!border-[var(--mag-cover-bg)] !bg-[var(--mag-yl-bg)] !text-[var(--mag-yl-ink)]" : ""}`}
+                        disabled={isPending || isCur}
+                        aria-current={isCur ? "date" : undefined}
+                        aria-label={`${qm.label}: ${cnt} cilt`}
+                        title={qm.label}
+                        onClick={() => navigate(qm.iso)}
+                        className={`cal-month ${isCur ? "cal-month-on" : ""} ${cnt === 0 ? "opacity-55" : ""}`}
                       >
-                        <span className="font-display text-sm leading-none">{dayNum}</span>
-                        {cnt > 0 && (
-                          <span className="mt-1 text-[10px] font-extrabold leading-tight opacity-85">
-                            {cnt} cilt
-                          </span>
-                        )}
+                        <span className="capitalize">{qm.short}{qm.y !== year ? ` '${String(qm.y).slice(2)}` : ""}</span>
+                        <b>{cnt}</b>
                       </button>
                     );
                   })}
                 </div>
               </section>
-            )}
 
-            {/* MOBİL YATAY GÜN SEÇİCİ ŞERİDİ */}
-            {activeDays.length > 0 && (
-              <div className="mag-tabs md:hidden">
-                <button
-                  type="button"
-                  onClick={() => setSelectedDay(null)}
-                  className={`tab text-xs ${selectedDay === null ? "tab-on" : ""}`}
-                >
-                  Tüm ay ({items.length})
-                </button>
-                {activeDays.map(([iso, cnt]) => {
-                  const isSel = selectedDay === iso;
-                  return (
-                    <button
-                      key={iso}
-                      type="button"
-                      onClick={() => setSelectedDay(isSel ? null : iso)}
-                      className={`tab text-xs ${isSel ? "tab-on" : ""}`}
-                    >
-                      {DAY_SHORT_FMT.format(new Date(`${iso}T00:00:00Z`))} ({cnt})
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* FİLTRE & GÖRÜNÜM ÇUBUĞU */}
-            {items.length > 0 && (
-              <div className="mag-panel flex flex-col gap-2.5 p-3.5 sm:flex-row sm:flex-wrap sm:items-center">
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Bu ayda seri veya yayınevi ara…"
-                  aria-label="Bu ayda manga ara"
-                  className="mag-input w-full sm:min-w-52 sm:flex-1"
-                />
-                {publishers.length > 1 && (
-                  <select
-                    aria-label="Yayınevi filtresi"
-                    value={publisher}
-                    onChange={(e) => { setPublisher(e.target.value); setSelectedDay(null); }}
-                    className="mag-select w-full cursor-pointer sm:w-auto"
-                  >
-                    <option value="Tümü">Tüm yayınevleri ({items.length})</option>
-                    {publishers.map(([name, cnt]) => (
-                      <option key={name} value={name}>{name} ({cnt})</option>
+              {/* Yayınevi filtresi (masaüstü) */}
+              {publishers.length > 1 && (
+                <section className="mag-panel hidden p-3 md:block" aria-label="Yayınevleri">
+                  <h2 className="mb-2 text-[11px] font-extrabold tracking-wide uppercase opacity-75">Yayınevi</h2>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[["Tümü", items.length] as const, ...publishers].map(([name, cnt]) => (
+                      <button
+                        key={name}
+                        type="button"
+                        aria-pressed={publisher === name}
+                        onClick={() => { setPublisher(name); setSelectedDay(null); }}
+                        className={`cal-pub ${publisher === name ? "cal-pub-on" : ""}`}
+                      >
+                        {name} <span className="opacity-70">{cnt}</span>
+                      </button>
                     ))}
-                  </select>
-                )}
-                <div className="flex items-center justify-between gap-2 sm:ml-auto">
-                  {selectedDay && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedDay(null)}
-                      className="glass-btn px-3 text-xs text-accent2"
+                  </div>
+                </section>
+              )}
+            </aside>
+
+            {/* İÇERİK: araç çubuğu + gün gün çıkış ajandası */}
+            <div className="min-w-0 space-y-5">
+              {items.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Bu ayda seri veya yayınevi ara…"
+                    aria-label="Bu ayda manga ara"
+                    className="mag-input min-w-0 flex-1 basis-full sm:basis-60"
+                  />
+                  {publishers.length > 1 && (
+                    <select
+                      aria-label="Yayınevi filtresi"
+                      value={publisher}
+                      onChange={(e) => { setPublisher(e.target.value); setSelectedDay(null); }}
+                      className="mag-select min-w-0 flex-1 cursor-pointer md:hidden"
                     >
-                      {DAY_SHORT_FMT.format(new Date(`${selectedDay}T00:00:00Z`))} ✕
-                    </button>
+                      <option value="Tümü">Tüm yayınevleri ({items.length})</option>
+                      {publishers.map(([name, cnt]) => (
+                        <option key={name} value={name}>{name} ({cnt})</option>
+                      ))}
+                    </select>
                   )}
-                  <div className="flex gap-1" role="group" aria-label="Görünüm biçimi">
+                  <div className="flex shrink-0 gap-1" role="group" aria-label="Görünüm biçimi">
                     <button
                       type="button"
                       onClick={() => setView("list")}
@@ -394,100 +472,131 @@ export function CalendarView({
                     </button>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* ÇIKIŞ LİSTESİ / KARTLARI */}
-            {!byDay.length ? (
-              <div className="mag-panel p-8 text-center text-sm text-muted">
-                <p>
-                  {items.length > 0
-                    ? "Seçili gün veya filtreye uyan manga çıkışı yok."
-                    : tab === "benim"
-                      ? "Bu ay takip ettiğin serilerden yeni cilt kaydı yok."
-                      : "Bu ay için kayıtlı yeni manga çıkışı bulunamadı."}
-                </p>
-                <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs">
-                  {items.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => { setSelectedDay(null); setPublisher("Tümü"); setQuery(""); }}
-                      className="btn-primary text-xs"
-                    >
-                      Filtreleri temizle
-                    </button>
-                  ) : (
-                    <>
-                      <button type="button" onClick={() => navigate(prev.iso)} className="glass-btn text-xs">
-                        ← {prev.label} ({monthCounts[prev.iso] ?? 0})
-                      </button>
-                      <button type="button" onClick={() => navigate(next.iso)} className="glass-btn text-xs">
-                        {next.label} ({monthCounts[next.iso] ?? 0}) →
-                      </button>
-                    </>
-                  )}
+              {selectedDay && (
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="font-bold">{DAY_LONG_FMT.format(isoDate(selectedDay))} çıkışları</span>
+                  <button type="button" onClick={() => setSelectedDay(null)} className="glass-btn min-h-8 px-2.5 text-xs">
+                    Tüm ay ✕
+                  </button>
                 </div>
-              </div>
-            ) : (
-              <div className="space-y-8">
-                {byDay.map(([date, list]) => (
-                  <section key={date} className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="flex flex-wrap items-center gap-2.5 font-display text-lg sm:text-xl">
-                        <time dateTime={date}>
-                          {date === "Tarihsiz" ? "Tarih bekleniyor" : DAY_LONG_FMT.format(new Date(`${date}T00:00:00Z`))}
-                        </time>
-                        <span className="mag-badge mag-badge-info font-sans">{list.length} cilt</span>
-                      </h2>
-                    </div>
+              )}
 
-                    {view === "list" ? (
-                      <ul className="mag-toc mag-toc-grid">
-                        {list.map((v) => (
-                          <li key={v.id}>
-                            <Link href={`/manga/${v.slug}`} prefetch={false}>
-                              <span className="mag-th">
-                                <Cover
-                                  title={v.seriesTitle}
-                                  number={v.number}
-                                  url={v.coverUrl}
-                                  small
-                                  compact
-                                  fillContainer
-                                  objectPosition="50% 25%"
-                                  sizes="54px"
-                                />
-                              </span>
-                              <span className="min-w-0">
-                                <b className="line-clamp-2">{volumeName(v.seriesTitle, v.number, v.label)}</b>
-                                <span className="mag-sm mt-0.5 flex flex-wrap items-center gap-1.5">
-                                  <span>
-                                    {v.publisher}
-                                    {v.store ? ` · ${v.store}` : ""}
-                                  </span>
-                                  {v.isPreorder && <span className="mag-badge mag-badge-preorder">Ön Sipariş</span>}
-                                  {v.followed && <span className="mag-badge mag-badge-ok">Takibinde</span>}
-                                </span>
-                              </span>
-                              <span className="mag-pp">
-                                {v.price !== null ? formatPrice(v.price) : v.upcoming ? "Yakında" : "Stok yok"}
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
+              {!byDay.length ? (
+                <div className="mag-panel p-8 text-center text-sm text-muted">
+                  <p>
+                    {items.length > 0
+                      ? "Seçili gün veya filtreye uyan manga çıkışı yok."
+                      : tab === "benim"
+                        ? "Bu ay takip ettiğin serilerden yeni cilt kaydı yok."
+                        : "Bu ay için kayıtlı yeni manga çıkışı bulunamadı."}
+                  </p>
+                  <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs">
+                    {items.length > 0 ? (
+                      <button type="button" onClick={clearFilters} className="btn-primary text-xs">
+                        Filtreleri temizle
+                      </button>
                     ) : (
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-                        {list.map((v) => (
-                          <MangaCard key={v.id} v={v} />
-                        ))}
-                      </div>
+                      <>
+                        <button type="button" onClick={() => navigate(prev.iso)} className="glass-btn text-xs capitalize">
+                          ← {prev.label} ({monthCounts[prev.iso] ?? 0})
+                        </button>
+                        <button type="button" onClick={() => navigate(next.iso)} className="glass-btn text-xs capitalize">
+                          {next.label} ({monthCounts[next.iso] ?? 0}) →
+                        </button>
+                      </>
                     )}
-                  </section>
-                ))}
-              </div>
-            )}
-          </>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {byDay.map(([date, list]) => {
+                    const known = date !== "Tarihsiz";
+                    const d = known ? isoDate(date) : null;
+                    const rel = known ? relativeDay(date, todayIso) : "Tarih bekleniyor";
+                    return (
+                      <section
+                        key={date}
+                        aria-label={known ? DAY_LONG_FMT.format(d!) : "Tarih bekleniyor"}
+                        className="cal-day"
+                      >
+                        <time
+                          dateTime={known ? date : undefined}
+                          className={`cal-tile ${date === todayIso ? "cal-tile-today" : known && date < todayIso ? "cal-tile-past" : ""}`}
+                        >
+                          {d ? (
+                            <>
+                              <small>{WEEKDAY_FMT.format(d)}</small>
+                              <b>{d.getUTCDate()}</b>
+                              <small>{SHORT_FMT.format(d)}</small>
+                            </>
+                          ) : (
+                            <b>?</b>
+                          )}
+                        </time>
+
+                        <div className="min-w-0">
+                          <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                            {rel && (
+                              <>
+                                <span className="font-extrabold">{rel}</span>
+                                <span className="opacity-60">·</span>
+                              </>
+                            )}
+                            <span className="opacity-80">{list.length} cilt</span>
+                          </div>
+
+                          {view === "list" ? (
+                            <ul className="mag-toc cal-toc">
+                              {list.map((v) => (
+                                <li key={v.id}>
+                                  <Link href={`/manga/${v.slug}`} prefetch={false}>
+                                    <span className="mag-th">
+                                      <Cover
+                                        title={v.seriesTitle}
+                                        number={v.number}
+                                        url={v.coverUrl}
+                                        small
+                                        compact
+                                        fillContainer
+                                        objectPosition="50% 25%"
+                                        sizes="48px"
+                                      />
+                                    </span>
+                                    <span className="min-w-0">
+                                      <b className="line-clamp-2">{volumeName(v.seriesTitle, v.number, v.label)}</b>
+                                      <span className="mag-sm mt-0.5 flex flex-wrap items-center gap-1.5">
+                                        <span>
+                                          {v.publisher}
+                                          {v.store ? ` · ${v.store}` : ""}
+                                        </span>
+                                        {v.isPreorder && <span className="mag-badge mag-badge-preorder">Ön Sipariş</span>}
+                                        {v.followed && <span className="mag-badge mag-badge-ok">Takibinde</span>}
+                                      </span>
+                                    </span>
+                                    <span className="mag-pp">
+                                      {v.price !== null ? formatPrice(v.price) : v.upcoming ? "Yakında" : "Stok yok"}
+                                    </span>
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                              {list.map((v) => (
+                                <MangaCard key={v.id} v={v} />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </section>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
         )}
       </PageBand>
     </div>

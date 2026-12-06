@@ -1169,6 +1169,124 @@
     flex-shrink: 0;
   }
 
+  /* ============================================================
+     ÇIKIŞ TAKVİMİ (/takvim) — kompakt mini takvim + gün ajandası
+     ============================================================ */
+  .cal-hero { padding: 20px 0 22px; }
+  .mag-shell { --cal-sticky-top: 72px; }
+  .cal-hero .mag-page-h1 { font-size: clamp(24px, 3cqw, 36px); }
+  @media (min-width: 768px) {
+    .cal-side {
+      position: sticky; top: calc(var(--cal-sticky-top) + 14px);
+      max-height: calc(100dvh - var(--cal-sticky-top) - 28px);
+      overflow-y: auto; overscroll-behavior: contain;
+      scrollbar-width: thin; padding: 0 4px 4px 0; margin-right: -4px;
+    }
+  }
+  .cal-arrow {
+    display: inline-grid; place-items: center;
+    width: 34px; height: 34px; flex-shrink: 0;
+    border: 2px solid var(--mag-border); background: var(--c-card-solid); color: var(--c-text);
+    font-size: 20px; font-weight: 800; line-height: 1; cursor: pointer;
+    transition: background-color .15s ease;
+  }
+  .cal-arrow:hover:not(:disabled) { background: var(--mag-yl-bg); color: var(--mag-yl-ink); }
+  .cal-arrow:disabled { opacity: .45; cursor: wait; }
+
+  .cal-mini { font-variant-numeric: tabular-nums; }
+  .cal-wd, .cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .cal-wd span {
+    text-align: center; font-size: 10.5px; font-weight: 800; letter-spacing: .04em;
+    text-transform: uppercase; opacity: .6; padding-bottom: 4px;
+  }
+  .cal-wd .cal-we { color: var(--c-accent2); opacity: .8; }
+  .cal-days { margin-top: 2px; }
+  .cal-d {
+    position: relative; display: grid; place-items: center;
+    aspect-ratio: 1; min-height: 30px; max-height: 44px; width: 100%;
+    font-size: 12.5px; font-weight: 700; color: var(--c-muted);
+    border: 2px solid transparent; background: transparent;
+    cursor: default; transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+  }
+  .cal-d.cal-past:not(.cal-has) { opacity: .5; }
+  .cal-d.cal-has {
+    cursor: pointer; color: var(--mag-bu-ink); background: var(--mag-bu-bg);
+    border-color: var(--mag-border); font-weight: 900;
+  }
+  .cal-d.cal-has:hover { background: var(--mag-yl-bg); color: var(--mag-yl-ink); }
+  .cal-d.cal-today { box-shadow: inset 0 0 0 2px var(--c-accent2); color: var(--c-accent2); font-weight: 900; }
+  .cal-d.cal-today.cal-has { box-shadow: 0 0 0 2px var(--c-accent2); color: var(--mag-bu-ink); }
+  .cal-d.cal-sel,
+  .cal-d.cal-sel:hover { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
+  .cal-n {
+    position: absolute; top: -6px; right: -6px; z-index: 1;
+    min-width: 16px; height: 16px; padding: 0 3px;
+    display: grid; place-items: center;
+    font-style: normal; font-size: 9.5px; font-weight: 900; line-height: 1;
+    background: var(--c-accent2); color: #ffffff; border-radius: 999px;
+  }
+  .cal-key { display: inline-block; width: 10px; height: 10px; }
+  .cal-key-has { background: var(--mag-bu-bg); border: 2px solid var(--mag-border); }
+  .cal-key-today { box-shadow: inset 0 0 0 2px var(--c-accent2); }
+
+  .cal-chip {
+    display: grid; justify-items: center; gap: 1px;
+    min-width: 58px; padding: 5px 8px;
+    border: 2px solid var(--mag-border); background: var(--mag-bu-bg); color: var(--mag-bu-ink);
+    cursor: pointer;
+  }
+  .cal-chip small { font-size: 10px; font-weight: 800; text-transform: uppercase; opacity: .8; line-height: 1.1; }
+  .cal-chip b { font-family: var(--font-display); font-weight: 400; font-size: 19px; line-height: 1.05; }
+  .cal-chip .cal-chip-n { text-transform: none; font-weight: 700; }
+  .cal-chip-today { box-shadow: inset 0 0 0 2px var(--c-accent2); }
+  .cal-chip-on { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
+
+  .cal-month {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 4px;
+    padding: 5px 8px; font-size: 12px; font-weight: 700;
+    border: 2px solid var(--glass-border); background: var(--c-card-solid); color: var(--c-text);
+    cursor: pointer; transition: background-color .12s ease;
+  }
+  .cal-month b { font-weight: 900; }
+  .cal-month:hover:not(:disabled) { background: var(--mag-yl-bg); color: var(--mag-yl-ink); }
+  .cal-month-on, .cal-month-on:disabled { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); opacity: 1; cursor: default; }
+
+  .cal-pub {
+    padding: 3px 8px; font-size: 12px; font-weight: 700;
+    border: 2px solid var(--glass-border); background: var(--c-card-solid); color: var(--c-text);
+    cursor: pointer; transition: background-color .12s ease;
+  }
+  .cal-pub:hover { background: var(--mag-yl-bg); color: var(--mag-yl-ink); }
+  .cal-pub-on, .cal-pub-on:hover { background: var(--c-accent); color: var(--c-on-accent); border-color: var(--c-accent); }
+
+  .cal-day { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .cal-tile {
+    display: grid; justify-items: center; padding: 6px 0 7px;
+    border: 2.5px solid var(--mag-border); background: var(--mag-bu-bg); color: var(--mag-bu-ink);
+    box-shadow: 3px 3px 0 var(--mag-border);
+  }
+  @media (min-width: 768px) {
+    .cal-tile { position: sticky; top: calc(var(--cal-sticky-top) + 14px); }
+  }
+  .cal-tile small { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; line-height: 1.2; }
+  .cal-tile b { font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1.05; }
+  .cal-tile-today { background: var(--mag-yl-bg); color: var(--mag-yl-ink); border-color: var(--c-accent2); box-shadow: 3px 3px 0 var(--c-accent2); }
+  .cal-tile-past { background: var(--c-card-solid); color: var(--c-muted); box-shadow: none; }
+
+  .cal-toc li { border-top: 0; border-bottom: 2px solid currentColor; }
+  .cal-toc li:first-child { border-top: 2px solid currentColor; }
+  .cal-toc a { min-height: 62px; padding: 7px 0; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; }
+  .cal-toc .mag-th { width: 48px; height: 48px; }
+  .cal-toc .mag-pp { font-size: 17px; }
+  @container (max-width: 640px) {
+    .cal-hero { padding: 14px 0 16px; }
+    .cal-hero .mag-page-h1 { font-size: 24px; }
+    .cal-hero p { display: none; }
+    .cal-day { grid-template-columns: 46px minmax(0, 1fr); gap: 12px; }
+    .cal-tile b { font-size: 20px; }
+    .cal-tile small { font-size: 9px; }
+  }
+
   /* Keskin köşeli semantik dergi rozetleri */
   .mag-badge {
     display: inline-flex;
