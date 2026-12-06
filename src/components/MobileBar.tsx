@@ -845,14 +845,16 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
             aria-label="Ara: seri, cilt, ISBN veya barkod"
             aria-haspopup="dialog"
             aria-expanded={searchOpen}
-            className={`group relative flex h-full cursor-pointer flex-col items-center justify-end gap-1 pb-[7px] ${
+            className={`group relative flex h-full cursor-pointer flex-col items-center justify-center gap-1 ${
               isSearch && !overlayOpen ? "text-accent2" : "text-ink"
             }`}
           >
-            <span className="mob-fab-glow absolute -top-5 left-1/2 flex h-[3.25rem] w-[3.25rem] -translate-x-1/2 items-center justify-center transition-transform group-active:scale-90">
+            <span className="mob-fab-glow absolute -top-5 left-1/2 z-10 flex h-[3.25rem] w-[3.25rem] -translate-x-1/2 items-center justify-center transition-transform group-active:scale-90">
               <Icon d={I.search} className="size-6" sw={2.6} />
             </span>
-            <span className="text-[11px] leading-none font-extrabold">Ara</span>
+            {/* Diğer sekmelerdeki ikon yüksekliği kadar boşluk: "Ara" etiketi aynı satıra hizalanır */}
+            <span aria-hidden className="block size-[22px]" />
+            <span className="text-[11px] leading-none whitespace-nowrap font-extrabold">Ara</span>
           </button>
 
           {right.map(renderTab)}
