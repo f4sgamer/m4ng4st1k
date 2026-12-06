@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AssistantCatalogSeries } from "@/db/queries";
 import { maskApiKey, resolveAiConfigFromRow, validateCustomBaseUrl } from "./ai-config";
 import { getDeprecatedModelNotice } from "./ai-providers-meta";
 import {
+  callAiModel,
   extractJsonObject,
+  geminiModelChain,
   isGeminiThinkingLevelModel,
   isOpenAiReasoningModel,
   sortGeminiModelIds,
@@ -290,5 +292,48 @@ describe("assistant catalog slicing, matching & prompt", () => {
     expect(prompt).toContain("Ichi the Witch");
     expect(prompt).toContain("Favoriler: Elveda Eri");
     expect(prompt).toContain("Google Search");
+  });
+});
+
+describe("Gemini kota yedeği", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const cfg = resolveAiConfigFromRow(
+    { enabled: true, provider: "gemini", apiKey: "AIzaTEST", model: "gemini-4-hydrogen", baseUrl: null, webSearch: true, dailyLimitPerIp: 30 },
+    {},
+  );
+  const ok = (text: string) =>
+    new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200 });
+  const quota = () =>
+    new Response(JSON.stringify({ error: { message: "Quota exceeded ... limit: 0, model: x" } }), { status: 429 });
+
+  it("yedek zinciri seçili modeli başa alır ve tekrar etmez", () => {
+    expect(geminiModelChain("gemini-4-hydrogen")).toEqual(["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-2.5-flash"]);
+    expect(geminiModelChain("gemini-2.5-flash")).toEqual(["gemini-2.5-flash", "gemini-3.8-flash"]);
+  });
+
+  it("arama kotası dolunca aramasız, model kotası dolunca yedek modelle yanıt verir", async () => {
+    const calls: { model: string; search: boolean }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        const model = decodeURIComponent(url.split("/models/")[1].split(":")[0]);
+        const search = String(init.body).includes("google_search");
+        calls.push({ model, search });
+        return model === "gemini-2.5-flash" ? ok('{"ok":true}') : quota();
+      }),
+    );
+    const res = await callAiModel(cfg, { systemPrompt: "s", messages: [{ role: "user", content: "m" }], allowSearch: true });
+    expect(res.model).toBe("gemini-2.5-flash");
+    expect(calls[0]).toEqual({ model: "gemini-4-hydrogen", search: true });
+    expect(calls[1]).toEqual({ model: "gemini-4-hydrogen", search: false });
+    expect(calls.at(-1)?.model).toBe("gemini-2.5-flash");
+  });
+
+  it("tüm modeller kotadaysa ilk modelin anlaşılır hatasını döndürür", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => quota()));
+    await expect(
+      callAiModel(cfg, { systemPrompt: "s", messages: [{ role: "user", content: "m" }] }),
+    ).rejects.toMatchObject({ status: 429, message: expect.stringContaining("ücretsiz katmanında") });
   });
 });
