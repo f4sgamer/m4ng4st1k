@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { completeSeries } from "./complete";
 import { filterUrl, parseFilters } from "./filters";
-import { dailySeries, lowest } from "./history";
+import { dailySeries, lowest, priceLog } from "./history";
 
 const DAY = 86_400_000;
 
@@ -37,6 +37,23 @@ describe("fiyat geçmişi", () => {
   });
   it("pencere öncesi kayıt ilk güne taşınır", () => expect(dailySeries([p(1, 1, 10, 50)], 30, now)).toHaveLength(30));
   it("boş", () => expect(dailySeries([], 30, now)).toEqual([]));
+  it("tablo: yalnızca değişen günler, en yeni üstte, en ucuz işaretli", () => {
+    const rows = [
+      { t: 1, s1: 200, s2: 150 },
+      { t: 2, s1: 200, s2: 150 },
+      { t: 3, s1: 120, s2: 150 },
+      { t: 4, s1: 120, s2: null },
+    ];
+    const log = priceLog(rows, [1, 2]);
+    expect(log.map((e) => e.t)).toEqual([4, 3, 1]);
+    expect(log[2]).toMatchObject({ first: true, min: 150, cheapest: [2] });
+    expect(log[1].cells[0]).toEqual({ id: 1, price: 120, prev: 200, changed: true });
+    expect(log[1].cells[1].changed).toBe(false);
+    expect(log[0]).toMatchObject({ min: 120, cheapest: [1] });
+    expect(log[0].cells[1]).toMatchObject({ price: null, prev: 150, changed: true });
+    // Seçili mağazada değişim yoksa gün listelenmez.
+    expect(priceLog(rows, [2]).map((e) => e.t)).toEqual([4, 1]);
+  });
 });
 
 describe("seri tamamlama", () => {
