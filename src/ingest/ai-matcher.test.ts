@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  blocksNewSeries,
   cleanListingTitle,
   decideBuiltIn,
   detectNonManga,
@@ -188,5 +189,14 @@ describe("Harici LLM JSON ayrıştırma ve güvenlik", () => {
       if (prev.o) process.env.OPENAI_API_KEY = prev.o;
       if (prev.a) process.env.AI_API_KEY = prev.a;
     }
+  });
+});
+
+describe("karışık katalog mağazaları", () => {
+  it("yayınevinin roman + manga karışık dükkânından otomatik yeni seri açılmaz", () => {
+    expect(blocksNewSeries({ adapterKey: "destek-dukkan" })).toBe(true);
+    expect(blocksNewSeries({ adapterKey: "kitapyurdu" })).toBe(false);
+    expect(blocksNewSeries({ adapterKey: "marmara-cizgi" })).toBe(false);
+    expect(blocksNewSeries({ adapterKey: null })).toBe(false);
   });
 });

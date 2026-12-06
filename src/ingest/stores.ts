@@ -173,7 +173,8 @@ export const kitapAmbari: StoreAdapter = {
 const DD = "https://destekdukkan.com";
 /** Athica'nın bağlı olduğu Destek Medya Grubu'nun kendi mağazası (yayınevi fiyatı, ön sipariş). */
 export const destekDukkan: StoreAdapter = {
-  key: "destek-dukkan", catalogOnly: true,
+  // Athica Books listesi roman, Wattpad ve K-pop kitaplarını da içerir.
+  key: "destek-dukkan", catalogOnly: true, mixedCatalog: true,
   store: { name: "Athica (Destek Dükkan)", slug: "destek-dukkan", homepage: `${DD}/athica` },
   origin: DD,
   pageUrl: (p) => `${DD}/athica${p > 1 ? `?p=${p}` : ""}`,
@@ -201,6 +202,9 @@ export const destekDukkan: StoreAdapter = {
     return { items, cards: cards.length, lastPage: Math.max(1, ...[...html.matchAll(/[?&]p=(\d+)/g)].map((m) => Number(m[1]))) };
   },
 };
+
+/** Ürünleriyle yeni seri açılmayacak (karışık katalog) mağaza anahtarları. */
+export const MIXED_CATALOG_KEYS: ReadonlySet<string> = new Set(["destek-dukkan"]);
 
 /** Yalnızca canlı taramada ve ürün bağlantılarında doğrulanmış çalışan mağazalar. */
 export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, destekDukkan, marmaraCizgi, ravza, kitapsec, istanbulKitapcisi, kitapAmbari];

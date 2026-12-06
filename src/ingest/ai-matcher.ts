@@ -9,7 +9,7 @@ import { matchAll, removeEmpty } from "./run";
 import { applyShelves, fillTones } from "./shelves";
 import { downloadCovers } from "./covers";
 import { mapAniListStatus, matchesAniListTitle, syncCatalogMetadata } from "./catalog-sync";
-import { dropPublisher } from "./stores";
+import { dropPublisher, MIXED_CATALOG_KEYS } from "./stores";
 
 export type AiProvider = "auto" | "builtin" | "gemini" | "openai";
 export type AiEngineUsed = "builtin" | "gemini" | "openai";
@@ -33,6 +33,8 @@ export type PendingListingInput = {
   storeId: number;
   storeName: string;
   catalogOnly: boolean;
+  /** Mağazanın bağdaştırıcı anahtarı (karışık katalog kontrolü için). */
+  adapterKey?: string | null;
   title: string;
   author: string | null;
   publisherId: number;
@@ -1090,6 +1092,11 @@ async function loadRuntimeCatalog(): Promise<RuntimeCatalog> {
 }
 
 /** Tek bir AI (veya manuel 1-tık) kararını veritabanına güvenli şekilde uygular. */
+/** Bu ilanla otomatik yeni seri açılması engelli mi? */
+export function blocksNewSeries(item: Pick<PendingListingInput, "adapterKey">): boolean {
+  return Boolean(item.adapterKey && MIXED_CATALOG_KEYS.has(item.adapterKey));
+}
+
 async function applyDecision(
   item: PendingListingInput,
   decision: AiDecision,
@@ -1101,6 +1108,15 @@ async function applyDecision(
   seriesSlug?: string;
 }> {
   const db = await getDb();
+
+  // Karışık katalog mağazaları (roman + manga) otomatik yeni seri açamaz; yalnızca yönetici açabilir.
+  if (engine !== "manual" && decision.kind === "create_series" && blocksNewSeries(item)) {
+    decision = {
+      kind: "skip",
+      confidence: decision.confidence,
+      reason: `${item.storeName} karışık katalog: katalogda olmayan ürünle yeni seri açılmaz (manga olduğu başka mağazadan doğrulanmalı)`,
+    };
+  }
 
   if (decision.kind === "skip") {
     await db.insert(s.aiMatchLogs).values({
@@ -1409,6 +1425,8 @@ export async function runAiAutoMatcher(opts: {
              l.store_id AS "storeId",
              st.name AS "storeName",
              (st.adapter_key NOT IN ('kitapyurdu', 'dr')) AS "catalogOnly",
+           st.adapter_key AS "adapterKey",
+             st.adapter_key AS "adapterKey",
              l.raw_title AS title,
              l.raw_author AS author,
              l.publisher_id AS "publisherId",
@@ -1625,6 +1643,7 @@ export async function createDedicatedPageForListing(listingId: number): Promise<
            l.store_id AS "storeId",
            st.name AS "storeName",
            (st.adapter_key NOT IN ('kitapyurdu', 'dr')) AS "catalogOnly",
+           st.adapter_key AS "adapterKey",
            l.raw_title AS title,
            l.raw_author AS author,
            l.publisher_id AS "publisherId",
@@ -1755,6 +1774,47 @@ export async function undoAiMatchLog(logId: number): Promise<{ ok?: string; erro
   });
 
   return { ok: "İşlem geri alındı; ürün tekrar bekleyen listesine döndü." };
+}
+
+/**
+ * Karışık katalog mağazalarının (MIXED_CATALOG_KEYS) ürünleriyle yapay zekânın otomatik açtığı serileri
+ * geri alır. O serilere sonradan bağlanan otomatik eşleşmeler de geri alınır; yönetici (manual) işlemlerine
+ * ve kullanıcı verisi (kitaplık, favori, alarm) olan kayıtlara dokunulmaz. İdempotenttir: engelleme
+ * kuralından sonra yeni kayıt oluşmadığı için sonraki çalışmalarda hiçbir şey yapmaz.
+ */
+export async function undoMixedCatalogSeries(): Promise<{ series: number; undone: number }> {
+  const keys = [...MIXED_CATALOG_KEYS];
+  if (!keys.length) return { series: 0, undone: 0 };
+  const keyList = sql.join(keys.map((k) => sql`${k}`), sql`, `);
+  const created = await rows<{ seriesId: number }>(sql`
+    SELECT DISTINCT a.series_id AS "seriesId"
+    FROM ai_match_logs a
+    JOIN listings l ON l.id = a.listing_id
+    JOIN stores st ON st.id = l.store_id
+    WHERE a.action = 'created_series' AND a.created_new_series AND a.undone_at IS NULL
+      AND a.engine <> 'manual' AND a.series_id IS NOT NULL AND st.adapter_key IN (${keyList})`);
+  if (!created.length) return { series: 0, undone: 0 };
+  const idList = sql.join(created.map((c) => sql`${c.seriesId}`), sql`, `);
+
+  // En son işlemden başlayarak geri al: önce sonradan bağlananlar, en son seriyi açan işlem.
+  const logs = await rows<{ id: number }>(sql`
+    SELECT a.id FROM ai_match_logs a
+    WHERE a.undone_at IS NULL AND a.engine <> 'manual'
+      AND a.action IN ('matched', 'created_volume', 'created_series')
+      AND (a.series_id IN (${idList}) OR a.volume_id IN (SELECT v.id FROM volumes v WHERE v.series_id IN (${idList})))
+    ORDER BY a.id DESC`);
+  let undone = 0;
+  for (const l of logs) if ((await undoAiMatchLog(l.id)).ok) undone++;
+
+  // Kural tabanlı eşleştiricinin bu serilere bağladığı karışık mağaza ilanlarını da çöz.
+  await (await getDb()).execute(sql`
+    UPDATE listings l SET volume_id = NULL, match_status = 'pending', match_score = NULL
+    FROM stores st
+    WHERE st.id = l.store_id AND st.adapter_key IN (${keyList})
+      AND l.match_status IN ('auto', 'pending')
+      AND l.volume_id IN (SELECT v.id FROM volumes v WHERE v.series_id IN (${idList}))`);
+  await removeEmpty();
+  return { series: created.length, undone };
 }
 
 /** Bekleyen eşleşmemiş ürün sayısını döndürür (zamanlayıcı için hızlı sorgu). */
