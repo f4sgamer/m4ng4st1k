@@ -62,6 +62,12 @@ function friendlyProviderError(providerLabel: string, status: number, rawMessage
     return new AiProviderError(`${providerLabel} API anahtarı geçersiz veya yetkisiz. Yönetim panelinden anahtarı kontrol edin.`, 502);
   }
   if (status === 429) {
+    if (rawMessage && /limit:\s*0\b/i.test(rawMessage)) {
+      return new AiProviderError(
+        `${providerLabel}: seçili model bu API anahtarının ücretsiz katmanında kullanılamıyor (kota 0). Faturalandırmayı aç veya yönetim panelinden başka bir model seç.`,
+        429,
+      );
+    }
     return new AiProviderError(`${providerLabel} istek kotası şu an dolu. Birkaç saniye bekleyip tekrar dene.`, 429);
   }
   if (status === 404) {
@@ -139,8 +145,8 @@ async function callGemini(
   let usedWebSearch = false;
   let attempt = await runOnce(opts.allowSearch, nextGen);
 
-  // Seçilen Gemini modeli google_search aracını desteklemiyorsa otomatik araçsız dene
-  if (!attempt.ok && opts.allowSearch && attempt.status === 400) {
+  // Model google_search aracını desteklemiyorsa (400) veya arama (grounding) kotası dolduysa (429) araçsız dene
+  if (!attempt.ok && opts.allowSearch && (attempt.status === 400 || attempt.status === 429)) {
     attempt = await runOnce(false, nextGen);
   } else if (attempt.ok && opts.allowSearch) {
     const queries = attempt.json?.candidates?.[0]?.groundingMetadata?.webSearchQueries;
@@ -284,14 +290,29 @@ export async function callAiModel(
 
   try {
     if (config.provider === "gemini") {
-      return await callGemini(config, {
+      const geminiOpts = {
         systemPrompt: opts.systemPrompt,
         messages: opts.messages,
         temperature,
         maxTokens,
         allowSearch: Boolean(opts.allowSearch && config.webSearch),
         jsonMode,
-      });
+      };
+      const chain = geminiModelChain(config.model);
+      let firstError: AiProviderError | null = null;
+      for (let i = 0; i < chain.length; i++) {
+        try {
+          return await callGemini({ ...config, model: chain[i] }, geminiOpts);
+        } catch (err) {
+          if (!(err instanceof AiProviderError)) throw err;
+          firstError ??= err;
+          // Yalnızca kota (429) veya yedek modelin bulunamaması (404'ten gelen 502) durumunda sıradaki modele geç
+          const quota = err.status === 429;
+          const missingFallback = i > 0 && /bulunamadı/.test(err.message);
+          if (!quota && !missingFallback) throw i === 0 ? err : firstError;
+        }
+      }
+      throw firstError ?? new AiProviderError("Gemini yanıt üretemedi.", 502);
     }
     return await callOpenAiCompatible(config, {
       systemPrompt: opts.systemPrompt,
@@ -307,6 +328,15 @@ export async function callAiModel(
     }
     throw new AiProviderError("Yapay zeka servisine bağlanılamadı. Lütfen birazdan tekrar dene.", 502);
   }
+}
+
+/** Seçili model kota hatası verirse sırayla denenecek yedek Gemini modelleri (en akıllıdan en ekonomiğe). */
+export const GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash"];
+
+/** Seçili modeli başa alıp tekrarsız yedek model zincirini döndürür. */
+export function geminiModelChain(selected: string): string[] {
+  const first = selected.trim();
+  return [first, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== first.toLowerCase())];
 }
 
 /** Gemini model listesini güncellik önceliğine göre sıralar (Gemini 4 → 3 → 2.5). */
