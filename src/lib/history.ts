@@ -34,3 +34,27 @@ export function lowest(rows: ChartRow[]): { price: number; t: number } | null {
     if (k !== "t" && v !== null && (!best || v < best.price)) best = { price: v, t: r.t };
   return best;
 }
+
+export type LogCell = { id: number; price: number | null; prev: number | null; changed: boolean };
+export type LogEntry = { t: number; cells: LogCell[]; min: number | null; cheapest: number[]; first: boolean };
+
+/**
+ * Tablo görünümü: yalnızca verilen mağazalarda fiyatı/stoğu değişen günler, en yeni üstte.
+ * Her hücre bir önceki kayda göre değişimi, her satır o günün en ucuz mağaza(lar)ını taşır.
+ */
+export function priceLog(rows: ChartRow[], storeIds: number[]): LogEntry[] {
+  const out: LogEntry[] = [];
+  rows.forEach((r, i) => {
+    const prev = i ? rows[i - 1] : null;
+    const cells = storeIds.map((id) => {
+      const price = r[`s${id}`] ?? null;
+      const before = prev ? (prev[`s${id}`] ?? null) : null;
+      return { id, price, prev: before, changed: prev !== null && price !== before };
+    });
+    if (prev && !cells.some((c) => c.changed)) return;
+    const prices = cells.map((c) => c.price).filter((x): x is number => x !== null);
+    const min = prices.length ? Math.min(...prices) : null;
+    out.push({ t: r.t, cells, min, cheapest: min === null ? [] : cells.filter((c) => c.price === min).map((c) => c.id), first: !prev });
+  });
+  return out.reverse();
+}
