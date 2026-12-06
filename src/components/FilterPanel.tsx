@@ -33,7 +33,7 @@ const Check = ({ name, on, children }: { name: string; on: boolean; children: Re
   </label>
 );
 
-/** Masaüstünde keskin dergi kenar çubuğu, mobilde MobileBar (z-45) üstünde açılan z-[60] çekmece. */
+/** Masaüstünde keskin dergi kenar çubuğu, mobilde MobileBar (z-50) üstünde açılan z-[60] çekmece. */
 export function FilterPanel({ f, opts }: { f: Filters; opts: Opts }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
