@@ -211,20 +211,24 @@ type WooProduct = {
   prices?: { price?: string; regular_price?: string; currency_minor_unit?: number };
   is_purchasable?: boolean; is_in_stock?: boolean; is_on_backorder?: boolean;
   stock_availability?: { text?: string }; add_to_cart?: { text?: string; description?: string };
-  images?: { src?: string }[]; categories?: { name: string }[]; tags?: { name: string }[];
+  images?: { src?: string }[]; categories?: { name: string }[]; tags?: { name: string }[]; brands?: { name: string }[];
   attributes?: { name: string; terms?: { name: string }[] }[];
 };
 /** WooCommerce mağaza API'sindeki fiyat: en küçük para biriminde metin ("315000", 2 hane) → kuruş */
 const wooPrice = (v: string | undefined, minor = 2) => Math.round(Number(v) * 10 ** (2 - minor)) || null;
 const htmlText = (s: string | undefined) => clean(cheerio.load(s ?? "").text());
 
+/** İthal İngilizce baskıların adlarındaki işaretler (Türkçe baskılar "Cilt" der). */
+const ENGLISH_EDITION = /\b(vol|volume|omnibus|perfect edition|full color|deluxe edition|collector s edition|hardcover|paperback|3 in 1|2 in 1)\b/;
+
 /**
- * Komik Şeyler'in kendi mağazası (WooCommerce, yayınevi fiyatı ve ön siparişler: ör. JoJo kutulu setleri).
- * HTML yerine WooCommerce'in herkese açık mağaza API'si okunur. Batı çizgi romanları da satıldığı için
- * yalnızca "manga" kategorisindeki/etiketindeki ürünler filtreden geçer.
+ * Komik Şeyler'in mağazası (WooCommerce): kendi yayınları ve ön siparişleri (ör. JoJo kutulu setleri), ama aynı
+ * zamanda başka yayınevlerinin Türkçe mangaları ve ithal İngilizce baskılar. Bu yüzden yayınevi ürünün kendi
+ * marka/yayınevi alanından okunur (yoksa ürün alınmaz), yalnızca onaylı yayınevleri ve Türkçe baskılar kalır.
+ * HTML yerine WooCommerce'in herkese açık mağaza API'si okunur.
  */
 export const komikSeyler: StoreAdapter = {
-  key: "komik-seyler", pagedUntilEmpty: true,
+  key: "komik-seyler", pagedUntilEmpty: true, allowedPublishersOnly: true,
   store: { name: "Komik Şeyler", slug: "komik-seyler", homepage: `${KSY}/` },
   origin: KSY,
   pageUrl: (p) => `${KSY}/wp-json/wc/store/v1/products?per_page=${KSY_PER_PAGE}&page=${p}&orderby=date&order=desc`,
@@ -244,7 +248,9 @@ export const komikSeyler: StoreAdapter = {
       const raw = item(KSY, {
         externalId: String(x.id), href: x.permalink, title, price,
         listPrice: regular && price && regular > price ? regular : null,
-        publisher: "Komikşeyler", author: clean(attr(/yazar|cizer|author/) ?? ""), isbn,
+        publisher: htmlText(x.brands?.[0]?.name) ?? htmlText(attr(/yayinevi|yayin evi|publisher|marka/) ?? ""),
+        language: attr(/^(dil|basim dili|language)$/) ?? (ENGLISH_EDITION.test(fold(title ?? "")) && !/\bcilt\b/.test(fold(title ?? "")) ? "İngilizce" : null),
+        author: clean(attr(/yazar|cizer|author/) ?? ""), isbn,
         inStock: x.is_purchasable !== false && (x.is_in_stock !== false || x.is_on_backorder === true),
         isPreorder: x.is_on_backorder === true || detectPreorder(signals, null),
         coverUrl: cover(x.images?.[0]?.src, "komikseyler.com.tr"),

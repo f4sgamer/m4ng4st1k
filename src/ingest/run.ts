@@ -93,7 +93,7 @@ export async function ingestStore(a: StoreAdapter, opts: { items?: RawItem[]; is
   try {
     const c = opts.items ? { items: opts.items, errors: 0, lastError: null, complete: true } : await crawl(a, http);
     let kept = [...new Map(c.items.map((i) => [i.externalId, i])).values()].filter((i) => mangaFilter(i).ok);
-    if (a.catalogOnly) {
+    if (a.catalogOnly || a.allowedPublishersOnly) {
       const ok = new Set((await db.select().from(s.publishers).where(eq(s.publishers.allowed, true))).map((p) => publisherKey(p.name)));
       kept = kept.filter((i) => i.publisher && ok.has(publisherKey(i.publisher)));
     }

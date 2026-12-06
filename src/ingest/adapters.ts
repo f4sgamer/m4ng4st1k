@@ -34,6 +34,8 @@ export interface StoreAdapter {
    * Yapay zekâ eşleştirici bu mağazanın ürünleriyle yeni seri açmaz; yalnızca mevcut serilere bağlar.
    */
   mixedCatalog?: boolean;
+  /** Bayi mağazası: yeni seri açabilir ama yalnızca onaylı yayınevlerinin ürünleri alınır. */
+  allowedPublishersOnly?: boolean;
   /** Toplam sayfa sayısı bilinmiyor: boş sayfa gelene kadar sırayla ilerlenir (ör. JSON API'ler). */
   pagedUntilEmpty?: boolean;
   pageUrl(page: number, list?: string): string;

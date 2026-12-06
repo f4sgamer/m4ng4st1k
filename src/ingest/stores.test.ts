@@ -74,17 +74,26 @@ describe("Komik Şeyler (WooCommerce mağaza API'si)", () => {
     id: 7, name: "JoJo Part 1 + Part 2 Bunkobon Kutulu Set", permalink: "https://komikseyler.com.tr/urun/jojo-part-1-part-2-bunkobon-kutulu-set/",
     prices: { price: "315000", regular_price: "350000", currency_minor_unit: 2 }, is_purchasable: true, is_in_stock: true,
     add_to_cart: { text: "Ön Sipariş Ver" }, images: [{ src: "https://komikseyler.com.tr/wp-content/uploads/jojo.jpg" }],
-    categories: [{ name: "Kutu Setler" }], attributes: [{ name: "Yazar", terms: [{ name: "Hirohiko Araki" }] }], ...o,
+    categories: [{ name: "Kutu Setler" }], brands: [{ name: "Komik Şeyler Yayınları" }], attributes: [{ name: "Yazar", terms: [{ name: "Hirohiko Araki" }] }], ...o,
   });
   it("ürünü, fiyatı ve ön siparişi okur", () => {
     const r = komikSeyler.parsePage(JSON.stringify([p({}), p({ id: 8, name: "Saga 1", categories: [{ name: "Çizgi Roman" }], add_to_cart: { text: "Sepete Ekle" } })]));
     expect(r.cards).toBe(2);
     expect(r.lastPage).toBe(1);
     expect(r.items[0]).toMatchObject({
-      externalId: "7", price: 315000, listPrice: 350000, isPreorder: true, inStock: true, publisher: "Komikşeyler", author: "Hirohiko Araki",
+      externalId: "7", price: 315000, listPrice: 350000, isPreorder: true, inStock: true, publisher: "Komik Şeyler Yayınları", author: "Hirohiko Araki", language: null,
       coverUrl: "https://komikseyler.com.tr/wp-content/uploads/jojo.jpg", category: "Kutu Setler > Manga",
     });
     expect(r.items[1]).toMatchObject({ isPreorder: false, category: "Çizgi Roman" });
+  });
+  it("yayınevini ürünün kendisinden alır, yoksa boş bırakır; ithal baskıyı ayırır", () => {
+    const r = komikSeyler.parsePage(JSON.stringify([
+      p({ id: 1, name: "Nana Cilt 3", brands: [], attributes: [{ name: "Yayınevi", terms: [{ name: "Gerekli Şeyler" }] }] }),
+      p({ id: 2, name: "Vinland Saga Vol. 3", brands: [{ name: "Kodansha" }] }),
+      p({ id: 3, name: "Bir Manga 1", brands: undefined, attributes: [] }),
+      p({ id: 4, name: "Berserk Cilt 2", attributes: [{ name: "Dil", terms: [{ name: "İngilizce" }] }] }),
+    ]));
+    expect(r.items.map((i) => [i.publisher, i.language])).toEqual([["Gerekli Şeyler", null], ["Kodansha", "İngilizce"], [null, null], ["Komik Şeyler Yayınları", "İngilizce"]]);
   });
   it("tam dolu sayfadan sonra devam eder, JSON değilse hata verir", () => {
     expect(komikSeyler.parsePage(JSON.stringify(Array.from({ length: 100 }, (_, i) => p({ id: i })))).lastPage).toBe(300);
