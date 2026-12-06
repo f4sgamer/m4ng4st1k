@@ -43,6 +43,16 @@ export function fuzzyScore(a: string, b: string): number {
   return (2 * hit) / (x.length + y.length - 2);
 }
 
+/**
+ * Bir seriyi yazım hatalı sorguyla puanlar. Yazar adı eşleşmesi başlıktan daha düşük ağırlık alır:
+ * aksi halde "bersek" araması, yazarı "Bekir Sert" olan bir seriyi Berserk'in önüne geçiriyordu.
+ */
+export function seriesMatchScore(q: string, title: string, aliases: readonly string[] = [], author?: string | null): number {
+  const t = Math.max(fuzzyScore(q, title), ...aliases.map((a) => fuzzyScore(q, a)));
+  const a = author ? fuzzyScore(q, author) * 0.85 : 0;
+  return Math.max(t, a);
+}
+
 /** 13 haneli ISBN doğrulama ve temizleme (tire/boşlukları atar). */
 export function cleanIsbn13(raw: string): string | null {
   const d = raw.replace(/[^0-9]/g, "");

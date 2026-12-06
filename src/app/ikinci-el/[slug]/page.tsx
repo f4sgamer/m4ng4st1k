@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const item = await getMarketListingBySlug((await params).slug);
   if (!item) return { title: "İlan bulunamadı" };
   return {
-    title: `${item.title} — ${formatPrice(item.price)} | Mangastik İkinci El`,
+    title: `${item.title} — ${formatPrice(item.price)} · İkinci El`,
     description: `${item.title} (${CONDITIONS[item.condition]?.label ?? item.condition}, ${item.city}). ${formatPrice(item.price)} — şeffaf ve güvenceli Mangastik İkinci El Manga Pazarı.`,
     alternates: { canonical: `/ikinci-el/${item.slug}` },
   };

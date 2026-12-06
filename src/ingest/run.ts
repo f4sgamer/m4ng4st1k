@@ -45,11 +45,25 @@ async function ensureStore(a: StoreAdapter) {
   return (await db.select().from(s.stores).where(eq(s.stores.slug, a.store.slug)))[0];
 }
 
+/**
+ * Tek mağaza taramasının üst süresi. 6 saatlik zamanlanmış iş tüm mağazaları sırayla tarar;
+ * yavaş bir mağaza (ör. 8 listeli Kitap Ambarı) işi zaman aşımına sokup alarm, haber ve kapak
+ * adımlarını hiç çalıştırmıyordu. Süre dolunca taranan kadarı kaydedilir, tarama "eksik" sayılır
+ * (eksik taramada görülmeyen ürünler stoktan düşülmez).
+ */
+export const CRAWL_BUDGET_MS = Number(process.env.INGEST_STORE_BUDGET_MS) || 12 * 60_000;
+
 async function crawl(a: StoreAdapter, http: PoliteClient) {
   const items = new Map<string, RawItem>();
   let errors = 0, lastError: string | null = null, complete = true;
+  const deadline = Date.now() + CRAWL_BUDGET_MS;
   scan: for (const list of a.lists ?? [undefined])
     for (let p = 1, last = 1; p <= last; p++) {
+      if (Date.now() > deadline) {
+        complete = false;
+        lastError = `Süre sınırı (${Math.round(CRAWL_BUDGET_MS / 60_000)} dk) doldu; tarama kısmi kaydedildi`;
+        break scan;
+      }
       try {
         const r = a.parsePage(await http.get(a.pageUrl(p, list)));
         if (p === 1 && !r.items.length) {
@@ -87,7 +101,7 @@ export async function ingestStore(a: StoreAdapter, opts: { items?: RawItem[]; is
     const isbn = await fillIsbns(store.id, http, opts.isbnBudget ?? 0);
     await matchAll();
     if (!a.catalogOnly) await refreshRanks(store.id, kept);
-    const runStatus = c.errors + isbn.errors ? (c.items.length ? "partial" : "failed") : "success";
+    const runStatus = c.errors + isbn.errors || !c.complete ? (c.items.length ? "partial" : "failed") : "success";
     await db.update(s.scraperRuns).set({
       status: runStatus, finishedAt: new Date(),
       itemsSeen: c.items.length, itemsUpdated: updated, errorCount: c.errors + isbn.errors, lastError: c.lastError ?? isbn.lastError,

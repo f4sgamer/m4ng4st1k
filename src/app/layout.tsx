@@ -7,8 +7,11 @@ import { currentUser } from "@/lib/auth";
 import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import "./globals.css";
 
-const displayFace = Dela_Gothic_One({ subsets: ["latin", "latin-ext"], weight: "400", variable: "--font-display-face" });
-const body = M_PLUS_1p({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "700", "800"], variable: "--font-body" });
+// Dela Gothic One ve M PLUS 1p Japonca fontlar: Google bunları yüzlerce unicode-range parçasına böler.
+// preload açıkken her sayfa ~316 dosya (~3 MB) önceden indiriyordu; kapalıyken tarayıcı yalnızca
+// sayfadaki karakterlerin (Latin + Türkçe) gerektirdiği birkaç parçayı indirir.
+const displayFace = Dela_Gothic_One({ subsets: ["latin", "latin-ext"], weight: "400", preload: false, variable: "--font-display-face" });
+const body = M_PLUS_1p({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "700", "800"], preload: false, variable: "--font-body" });
 const serif = Newsreader({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700"], preload: false, variable: "--font-serif" });
 const hand = Caveat({ subsets: ["latin", "latin-ext"], weight: ["500", "600", "700"], preload: false, variable: "--font-hand" });
 const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext"], weight: ["400", "500"], preload: false, variable: "--font-mono" });

@@ -39,6 +39,13 @@ export type VolumeSeriesInfo = {
 
 const PER_PAGE = 28;
 
+// Mağaza satırı: mobilde iki katman (üstte logo + ad/rozetler, altta fiyat + Git), sm ve üstünde tek satır.
+// Dar ekranda tek satıra sıkıştırmak mağaza adını "Ki…" diye kesiyor, rozetleri fiyatın üstüne bindiriyordu.
+const STORE_ROW = "flex flex-col gap-2.5 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4";
+const STORE_LEFT = "flex min-w-0 items-center gap-3 sm:flex-1";
+const STORE_RIGHT =
+  "flex items-center justify-between gap-3 border-t border-dashed border-[var(--mag-border)] pt-2.5 sm:ml-auto sm:shrink-0 sm:justify-end sm:border-t-0 sm:pt-0";
+
 function shippingLabel(n: number | null): { text: string; free: boolean } {
   if (n === 0) return { text: "Kargo dahil (Ücretsiz)", free: true };
   if (n !== null && n > 0) return { text: `Kargo hariç (+${formatPrice(n)})`, free: false };
@@ -292,12 +299,14 @@ export function VolumeDetailView({
               </div>
 
               <div className="min-w-0 flex-1">
-                <h1 className="font-display text-xl leading-tight sm:text-2xl">{shortTitle(series.title)}</h1>
-                {cur.v.number > 0 && (
-                  <p className="mt-1 text-sm font-extrabold text-accent2 sm:text-base">
-                    {volumeShort(cur.v.number, cur.v.label)}
-                  </p>
-                )}
+                <h1 className="font-display text-xl leading-tight sm:text-2xl">
+                  {shortTitle(series.title)}
+                  {cur.v.number > 0 && (
+                    <span className="mt-1 block font-sans text-sm font-extrabold text-accent2 sm:text-base">
+                      {volumeShort(cur.v.number, cur.v.label)}
+                    </span>
+                  )}
+                </h1>
 
                 <dl className="mt-3 space-y-1.5 border-t-2 border-[var(--mag-border)] pt-3 text-xs sm:text-sm">
                   {series.author && (
@@ -516,11 +525,11 @@ export function VolumeDetailView({
                       target="_blank"
                       rel="sponsored nofollow noopener"
                       aria-label={`Amazon.com.tr: Avantajlı fiyat ${formatPrice(amazonOffer.price)}. Mağazaya git`}
-                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-3 sm:flex-nowrap sm:px-4"
+                      className={STORE_ROW}
                     >
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <div className={STORE_LEFT}>
                         <StoreLogo slug="amazon-tr" name={amazonOffer.store} size="md" variant="full" />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="mag-badge mag-badge-ok">★ Avantajlı Fiyat</span>
                             {amazonOffer.isPreorder && <span className="mag-badge mag-badge-preorder">Ön Sipariş</span>}
@@ -535,8 +544,8 @@ export function VolumeDetailView({
                         </div>
                       </div>
 
-                      <div className="ml-auto flex shrink-0 items-center gap-3">
-                        <div className="text-right">
+                      <div className={STORE_RIGHT}>
+                        <div className="sm:text-right">
                           <span className="mag-price block text-lg text-drop sm:text-xl">
                             {formatPrice(amazonOffer.price)}
                           </span>
@@ -563,11 +572,11 @@ export function VolumeDetailView({
                       rel="sponsored nofollow noopener"
                       onClick={() => trackDirectClick(amazonLink)}
                       aria-label={`Amazon.com.tr üzerinde ${subjectName} avantajlı fiyatını gör`}
-                      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-3 sm:flex-nowrap sm:px-4"
+                      className={STORE_ROW}
                     >
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <div className={STORE_LEFT}>
                         <StoreLogo slug="amazon-tr" name={amazonLink.name} size="md" variant="full" />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="mag-badge mag-badge-ok">★ Avantajlı Fiyat</span>
                           </div>
@@ -577,8 +586,8 @@ export function VolumeDetailView({
                         </div>
                       </div>
 
-                      <div className="ml-auto flex shrink-0 items-center gap-3">
-                        <div className="text-right">
+                      <div className={STORE_RIGHT}>
+                        <div className="sm:text-right">
                           <span className="mag-price block text-base text-drop sm:text-lg">
                             Avantajlı Fiyat
                           </span>
@@ -608,13 +617,13 @@ export function VolumeDetailView({
                         target="_blank"
                         rel="sponsored nofollow noopener"
                         aria-label={`${o.store}: ${formatPrice(o.price)}${o.inStock ? `, ${ship.text}` : ", stokta yok"}. Mağazaya git`}
-                        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-3 sm:flex-nowrap sm:px-4"
+                        className={STORE_ROW}
                       >
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <div className={STORE_LEFT}>
                           <StoreLogo slug={o.storeSlug} name={o.store} size="md" />
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="truncate text-sm font-extrabold text-ink sm:text-[0.95rem]">
+                              <span className="break-words text-sm font-extrabold text-ink sm:text-[0.95rem]">
                                 {o.store}
                               </span>
                               {isBest && <span className="mag-badge mag-badge-ok">En Ucuz</span>}
@@ -631,8 +640,8 @@ export function VolumeDetailView({
                           </div>
                         </div>
 
-                        <div className="ml-auto flex shrink-0 items-center gap-3">
-                          <div className="text-right">
+                        <div className={STORE_RIGHT}>
+                          <div className="sm:text-right">
                             <span className={`mag-price block text-lg sm:text-xl ${isBest ? "text-drop" : "text-ink"}`}>
                               {formatPrice(o.price)}
                             </span>

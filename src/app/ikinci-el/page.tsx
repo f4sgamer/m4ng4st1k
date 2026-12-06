@@ -10,7 +10,7 @@ import { formatPrice } from "@/lib/text";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "İkinci El Manga Pazarı — Adil ve Şeffaf Komisyon | Mangastik",
+  title: "İkinci El Manga Pazarı — Adil ve Şeffaf Komisyon",
   description:
     "Mangastik İkinci El Manga Pazarı: Yalnızca %5 satıcı komisyonu (tavan 125 TL), iadede %100 geri ödemeli alıcı güvencesi, elden teslimde %0 ücret. 30 saniyede ilan ver!",
   alternates: { canonical: "/ikinci-el" },

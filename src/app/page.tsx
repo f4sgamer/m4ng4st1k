@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   activeSponsored,
@@ -57,6 +58,8 @@ function discountSubline(v: VolumeCard): string {
   else if (parts.length === 0) parts.push(v.publisher);
   return parts.join(", ");
 }
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const now = new Date();

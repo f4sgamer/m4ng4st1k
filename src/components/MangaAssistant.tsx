@@ -580,7 +580,7 @@ export function MangaAssistant({
                   key={b.label}
                   type="button"
                   onClick={() => setMaxBudgetTl(b.value)}
-                  className={`cursor-pointer border-2 px-2 py-0.5 text-[11px] font-extrabold transition-colors ${
+                  className={`min-h-10 cursor-pointer border-2 px-3 py-1 text-xs font-extrabold transition-colors md:min-h-0 md:px-2 md:py-0.5 md:text-[11px] ${
                     active
                       ? "border-[var(--mag-border)] bg-[var(--mag-yellow)] text-[#15152b]"
                       : "border-line bg-bg text-muted hover:border-[var(--mag-border)] hover:text-ink"
@@ -598,7 +598,7 @@ export function MangaAssistant({
               id="asistan-durum"
               value={status}
               onChange={(e) => setStatus(e.target.value as AssistantStatusPref)}
-              className="mag-select !min-h-8 !py-0.5 text-xs"
+              className="mag-select !min-h-10 !py-0.5 text-base md:!min-h-8 md:text-xs"
             >
               <option value="any">Durum: Tümü</option>
               <option value="completed">Tamamlanmış</option>

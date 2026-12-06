@@ -109,7 +109,7 @@ export function AssistantPromoBand({ seriesCount }: { seriesCount: number }) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Örn: Vinland Saga tarzı sürükleyici, kısa bir seri…"
-                  className="mag-input flex-1 text-sm"
+                  className="mag-input flex-1 md:text-sm"
                 />
                 <button
                   type="submit"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanIsbn13, fold, fuzzyScore, searchTokens, slugify } from "./text";
+import { cleanIsbn13, fold, fuzzyScore, searchTokens, seriesMatchScore, slugify } from "./text";
 import { affiliateUrl, compareOffers, discountPct, shippingFor } from "./pricing";
 import { parseOp } from "./mine";
 
@@ -17,6 +17,13 @@ describe("metin", () => {
     expect(fuzzyScore("bersek", "E. K.")).toBeLessThan(0.4);
     expect(fuzzyScore("jujitsu kaysen", "Jujutsu Kaisen")).toBeGreaterThan(0.55);
     expect(fuzzyScore("naruto", "Berserk")).toBeLessThan(0.3);
+  });
+  it("yazım hatasında başlık eşleşmesi yazar eşleşmesinin önüne geçer", () => {
+    // "Bekir Sert" yazar adı "bersek" ile Berserk başlığından daha çok bigram paylaşır.
+    const berserk = seriesMatchScore("bersek", "Berserk", [], "Kentaro Miura");
+    const barclay = seriesMatchScore("bersek", "Mr. Barclay", [], "Bekir Sert");
+    expect(berserk).toBeGreaterThan(barclay);
+    expect(seriesMatchScore("kentaro miura", "Berserk", [], "Kentaro Miura")).toBeGreaterThan(0.8);
   });
   it("ISBN-13 doğrular", () => {
     expect(cleanIsbn13("978-605-5686-39-0")).toBe("9786055686390");

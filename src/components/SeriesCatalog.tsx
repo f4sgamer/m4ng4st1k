@@ -1,12 +1,15 @@
 "use client";
 import Link from "next/link";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { Shelf } from "@/lib/shelf";
 import { fold, formatPrice } from "@/lib/text";
 import { Cover } from "./Cover";
 import { PageBand, PageHero, type Crumb } from "./PageBand";
 
 type SortBy = "az" | "cilt" | "ucuz";
+
+/** İlk çizimde ve her "daha fazla" adımında gösterilen seri sayısı (mobilde 740 kapağı birden çizmemek için). */
+const STEP = 48;
 
 /** Tüm manga serileri kataloğu: sarı dergi başlık bandı, raf/tür sekmeleri ve keskin dergi kapak ızgarası. */
 export function SeriesCatalog({
@@ -26,6 +29,8 @@ export function SeriesCatalog({
   const [cat, setCat] = useState<string>("");
   const [sort, setSort] = useState<SortBy>("cilt");
   const dq = useDeferredValue(q);
+  const [limit, setLimit] = useState(STEP);
+  const more = useRef<HTMLDivElement>(null);
 
   const allItems = useMemo(
     () => shelves.flatMap((s) => s.items.map((item) => ({ ...item, shelfId: s.id, shelfName: s.name }))),
@@ -39,6 +44,19 @@ export function SeriesCatalog({
     if (sort === "ucuz") return [...list].sort((a, b) => (a.minPrice ?? 1e12) - (b.minPrice ?? 1e12));
     return [...list].sort((a, b) => b.volumes - a.volumes || a.title.localeCompare(b.title, "tr"));
   }, [allItems, cat, dq, sort]);
+
+  // Filtre/sıralama değişince listeyi başa sar.
+  useEffect(() => setLimit(STEP), [cat, dq, sort]);
+
+  // Liste sonuna yaklaşınca sıradaki grubu otomatik yükle (buton da erişilebilir yedek olarak kalır).
+  const hasMore = filtered.length > limit;
+  useEffect(() => {
+    const el = more.current;
+    if (!el || !hasMore || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((e) => { if (e[0]?.isIntersecting) setLimit((n) => n + STEP); }, { rootMargin: "800px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, limit]);
 
   return (
     <>
@@ -99,7 +117,7 @@ export function SeriesCatalog({
           </div>
         ) : (
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {filtered.map((s) => (
+            {filtered.slice(0, limit).map((s) => (
               <li key={s.id}>
                 <Link href={`/seri/${s.slug}`} prefetch={false} className="mag-it group h-full">
                   <div className="mag-cv">
@@ -121,6 +139,14 @@ export function SeriesCatalog({
               </li>
             ))}
           </ul>
+        )}
+        {hasMore && (
+          <div ref={more} className="mt-8 flex flex-col items-center gap-2">
+            <button type="button" onClick={() => setLimit((n) => n + STEP)} className="btn-primary min-h-11 px-6 text-sm">
+              Daha fazla seri göster
+            </button>
+            <span className="text-xs text-muted">{Math.min(limit, filtered.length)} / {filtered.length} seri</span>
+          </div>
         )}
       </PageBand>
     </>

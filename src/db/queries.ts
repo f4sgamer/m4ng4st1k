@@ -3,7 +3,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { rows } from "./client";
 import { compareOffers, discountPct, shippingFor } from "@/lib/pricing";
 import type { Filters, SortKey } from "@/lib/filters";
-import { fold, fuzzyScore, searchTokens } from "@/lib/text";
+import { fold, fuzzyScore, searchTokens, seriesMatchScore } from "@/lib/text";
 import { matchCatalogSeries, type CatalogSeriesEntry } from "@/ingest/news";
 
 export type VolumeCard = {
@@ -133,8 +133,7 @@ async function fuzzyMatchSeries(rawQuery: string): Promise<{ ids: number[]; best
     SELECT s.id, s.title, s.author, s.aliases FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed`);
   const scored = all
     .map((s) => {
-      const candidates = [s.title, ...(s.aliases ?? []), ...(s.author ? [s.author] : [])];
-      const score = Math.max(...candidates.map((c) => fuzzyScore(textPart, c)));
+      const score = seriesMatchScore(textPart, s.title, s.aliases ?? [], s.author);
       return { id: s.id, title: s.title, score };
     })
     .filter((x) => x.score >= 0.56)
@@ -532,7 +531,7 @@ export async function searchSuggestions(rawQ: string): Promise<SearchSuggestion>
     .map((s) => {
       const hay = fold(`${s.title} ${s.author ?? ""} ${s.publisher}`);
       const exact = tokens.length > 0 && tokens.every((t) => hay.includes(t)) ? 1 : 0;
-      const fuzzy = Math.max(fuzzyScore(q, s.title), s.author ? fuzzyScore(q, s.author) : 0);
+      const fuzzy = seriesMatchScore(q, s.title, [], s.author);
       return { s, score: Math.max(exact, fuzzy) };
     })
     .filter((x) => x.score >= 0.52)

@@ -4,7 +4,7 @@ import { CommissionCalculator } from "@/components/CommissionCalculator";
 import { PageBand, PageHero } from "@/components/PageBand";
 
 export const metadata: Metadata = {
-  title: "İkinci El Ücretler ve Alıcı Güvencesi — Mangastik",
+  title: "İkinci El Ücretler ve Alıcı Güvencesi",
   description:
     "Mangastik İkinci El Manga Pazarı şeffaf ücret tarifesi: Yalnızca %5 satıcı komisyonu (tavan 125 TL), %4,9 + 4,90 TL alıcı güvencesi (tavan 79 TL, iadede %100 geri ödemeli) ve elden teslimde %0 ücret.",
   alternates: { canonical: "/ikinci-el/komisyonlar" },

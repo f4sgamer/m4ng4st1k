@@ -8,7 +8,7 @@ import { seriesVolumesForSell, userShelfForSell } from "@/lib/market";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "İkinci El Manga Sat | Mangastik",
+  title: "İkinci El Manga Sat",
   description: "30 saniyede ikinci el mangalarını yalnızca %5 satıcı komisyonu ve otomatik başlık/açıklama oluşturucu ile satışa koy.",
   robots: { index: false },
 };
