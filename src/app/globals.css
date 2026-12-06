@@ -344,8 +344,9 @@
     align-items: center;
     gap: 22px;
   }
+  /* Mobilde üst menü satırı gizli: aynı bağlantılar alt bardaki Menü'de (üç çizgi) var */
   @media (max-width: 767px) {
-    .mag-bar nav.mag-bar-sub-nav {
+    .mag-bar nav {
       display: none;
     }
   }
@@ -932,14 +933,18 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       column-gap: 18px;
-      grid-template-rows: 1fr auto auto auto;
+      grid-template-rows: 1fr auto auto auto 1fr;
     }
     .mag-big .mag-cv {
-      grid-row: 1 / 5;
+      grid-column: 1;
+      grid-row: 1 / 6;
       aspect-ratio: 2/3;
       min-height: 0;
     }
-    .mag-big h3 { align-self: end; }
+    .mag-big > :not(.mag-cv) { grid-column: 2; }
+    .mag-big h3 { grid-row: 2; margin-top: 0; }
+    .mag-big .mag-pr { grid-row: 3; margin-top: 0; }
+    .mag-big > .mag-sm { grid-row: 4; }
     .mag-row {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
@@ -964,6 +969,9 @@
     }
     .mag-sets a:first-child { border-top: 0; }
     .mag-sets .mag-top {
+      aspect-ratio: auto;
+      height: 100%;
+      min-height: 120px;
       border-bottom: 0;
       border-right: 3px solid var(--mag-sets-border);
     }
@@ -1499,7 +1507,6 @@
     background: var(--fab-bg);
     color: var(--fab-fg);
     border: 3px solid var(--fab-border);
-    box-shadow: 0 4px 0 rgba(21, 21, 43, 0.35);
   }
 
   /* Otomatik kayan / yatay kaydırmalı şerit (gizli scrollbar) */
