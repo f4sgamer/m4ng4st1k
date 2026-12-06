@@ -56,6 +56,11 @@ export const STORE_LOGOS: Record<string, StoreLogoAsset> = {
     icon: "/logos/destek-dukkan.png",
     compactFull: true,
   },
+  /** Geçici yazı logosu: resmi logo dosyası eklenince değiştirilmeli. */
+  "komik-seyler": {
+    full: "/logos/komik-seyler.svg",
+    icon: "/logos/komik-seyler-icon.svg",
+  },
   "kitap-ambari": {
     full: "/logos/kitap-ambari.png",
     icon: "/logos/kitap-ambari-icon.png",
@@ -94,6 +99,7 @@ export function resolveStoreLogo(slug?: string | null, name?: string): StoreLogo
   if (f.includes("kitapyurdu")) return STORE_LOGOS.kitapyurdu;
   if (f === "dr" || f.includes("d r") || f.includes("d&r")) return STORE_LOGOS.dr;
   if (f.includes("idefix")) return STORE_LOGOS.idefix;
+  if (f.includes("komik seyler") || f.includes("komikseyler")) return STORE_LOGOS["komik-seyler"];
   if (f.includes("gerekli")) return STORE_LOGOS["gerekli-seyler"];
   if (f.includes("ravza")) return STORE_LOGOS["ravza-kitap"];
   if (f.includes("kitapsec")) return STORE_LOGOS.kitapsec;

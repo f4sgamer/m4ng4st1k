@@ -70,9 +70,9 @@ async function crawl(a: StoreAdapter, http: PoliteClient) {
           if (a.lists) break;
           throw new Error("İlk sayfada ürün yok: sayfa yapısı değişmiş olabilir");
         }
-        if (p === 1 || a.catalogOnly) last = Math.min(Math.max(last, r.lastPage), 300);
+        if (p === 1 || a.catalogOnly || a.pagedUntilEmpty) last = Math.min(Math.max(last, r.lastPage), 300);
         // Bazı mağazalar toplamı fazla bildirir: boş sayfa listenin sonudur.
-        if (!r.cards && a.catalogOnly) break;
+        if (!r.cards && (a.catalogOnly || a.pagedUntilEmpty)) break;
         if (!r.cards) { complete = false; lastError = `Sayfa ${p} boş`; if (++errors > 5) break scan; }
         r.items.forEach((i) => items.set(i.externalId, i));
       } catch (e) {
