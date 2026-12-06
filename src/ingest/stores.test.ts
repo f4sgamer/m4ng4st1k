@@ -90,10 +90,18 @@ describe("Komik Şeyler (WooCommerce mağaza API'si)", () => {
     const r = komikSeyler.parsePage(JSON.stringify([
       p({ id: 1, name: "Nana Cilt 3", brands: [], attributes: [{ name: "Yayınevi", terms: [{ name: "Gerekli Şeyler" }] }] }),
       p({ id: 2, name: "Vinland Saga Vol. 3", brands: [{ name: "Kodansha" }] }),
-      p({ id: 3, name: "Bir Manga 1", brands: undefined, attributes: [] }),
+      p({ id: 3, name: "Bir Manga 1", brands: undefined, attributes: [], add_to_cart: { text: "Sepete Ekle" } }),
       p({ id: 4, name: "Berserk Cilt 2", attributes: [{ name: "Dil", terms: [{ name: "İngilizce" }] }] }),
     ]));
     expect(r.items.map((i) => [i.publisher, i.language])).toEqual([["Gerekli Şeyler", null], ["Kodansha", "İngilizce"], [null, null], ["Komik Şeyler Yayınları", "İngilizce"]]);
+  });
+  it("yayınevi alanı yoksa kategoriden veya mağazanın kendi ön siparişinden Komikşeyler sayılır", () => {
+    const r = komikSeyler.parsePage(JSON.stringify([
+      p({ id: 1, brands: [], attributes: [] }),
+      p({ id: 2, name: "Berserk 3", brands: [], attributes: [], add_to_cart: { text: "Sepete Ekle" }, categories: [{ name: "Komikşeyler Yayınları" }, { name: "Manga" }] }),
+      p({ id: 3, name: "Chainsaw Man Vol. 4", brands: [], attributes: [] }),
+    ]));
+    expect(r.items.map((i) => [i.publisher, i.language])).toEqual([["Komikşeyler", null], ["Komikşeyler", null], [null, "İngilizce"]]);
   });
   it("tam dolu sayfadan sonra devam eder, JSON değilse hata verir", () => {
     expect(komikSeyler.parsePage(JSON.stringify(Array.from({ length: 100 }, (_, i) => p({ id: i })))).lastPage).toBe(300);

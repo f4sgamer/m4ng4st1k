@@ -245,14 +245,19 @@ export const komikSeyler: StoreAdapter = {
       const minor = x.prices?.currency_minor_unit ?? 2;
       const price = wooPrice(x.prices?.price, minor);
       const regular = wooPrice(x.prices?.regular_price, minor);
+      const english = ENGLISH_EDITION.test(fold(title ?? "")) && !/\bcilt\b/.test(fold(title ?? ""));
+      const isPreorder = x.is_on_backorder === true || detectPreorder(signals, null);
+      const own = htmlText(x.brands?.[0]?.name);
       const raw = item(KSY, {
         externalId: String(x.id), href: x.permalink, title, price,
         listPrice: regular && price && regular > price ? regular : null,
-        publisher: htmlText(x.brands?.[0]?.name) ?? htmlText(attr(/yayinevi|yayin evi|publisher|marka/) ?? ""),
-        language: attr(/^(dil|basim dili|language)$/) ?? (ENGLISH_EDITION.test(fold(title ?? "")) && !/\bcilt\b/.test(fold(title ?? "")) ? "İngilizce" : null),
+        publisher: own ?? htmlText(attr(/yayinevi|yayin evi|publisher|marka/) ?? "")
+          // Sayfadaki "Yayınevi" bazen API'de yok: kategori/etiketten ya da mağazanın kendi ön siparişinden çıkarılır.
+          ?? (groups.some((c) => /\bkomik ?seyler\b/.test(fold(c))) || (isPreorder && !english) ? "Komikşeyler" : null),
+        language: attr(/^(dil|basim dili|language)$/) ?? (english ? "İngilizce" : null),
         author: clean(attr(/yazar|cizer|author/) ?? ""), isbn,
         inStock: x.is_purchasable !== false && (x.is_in_stock !== false || x.is_on_backorder === true),
-        isPreorder: x.is_on_backorder === true || detectPreorder(signals, null),
+        isPreorder,
         coverUrl: cover(x.images?.[0]?.src, "komikseyler.com.tr"),
       });
       // Kutulu setler çoğu zaman ayrı "Kutu Set" kategorisinde durur; Batı çizgi romanı değilse manga sayılır.
