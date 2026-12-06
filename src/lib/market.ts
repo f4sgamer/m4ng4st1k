@@ -1,31 +1,44 @@
+/**
+ * Mangastik İkinci El Pazarı — ilan çekirdeği: listeleme/arama sorguları, vitrin, ilan oluşturma ve düzenleme.
+ * Teklif/sipariş: market-orders.ts · Mesaj/favori/alarm/şikayet: market-social.ts · Gelir: market-revenue.ts
+ */
 import { randomBytes } from "node:crypto";
 import { cache } from "react";
-import { and, eq, sql, type SQL } from "drizzle-orm";
-import { getDb, rows } from "@/db/client";
+import { sql, type SQL } from "drizzle-orm";
+import { getDb, rows, rowsOn } from "@/db/client";
 import * as s from "@/db/schema";
 import { fold, searchTokens, slugify } from "@/lib/text";
+import { notifyMany } from "./market-notify";
 import {
-  calculateMangastikFees,
   CONDITIONS,
   CONDITION_TAGS,
   DELIVERY_MODES,
+  MARKET_LIMITS,
   TURKEY_CITIES,
+  generateListingCopy,
   type DeliveryMode,
   type MarketCondition,
 } from "./market-shared";
+import { formatPrice } from "./text";
 
-const ACTIVE_STORE = sql`l.match_status IN ('auto','approved') AND st.active`;
+export const ACTIVE_STORE = sql`l.match_status IN ('auto','approved') AND st.active`;
 const COVER_SQL = sql`coalesce('/kapak/' || v.cover_file, CASE WHEN v.cover_url LIKE 'https://img.kitapyurdu.com/%' OR v.cover_url LIKE 'https://i.dr.com.tr/%' THEN v.cover_url END)`;
 
 export type MarketListingCard = {
   id: number;
   slug: string;
   sellerId: string;
+  sellerKey: string;
   sellerName: string;
   sellerHandle: string | null;
   sellerShelfPublic: boolean;
   sellerRating: number | null;
   sellerReviewCount: number;
+  sellerSales: number;
+  sellerPro: boolean;
+  shopName: string | null;
+  sellerOnVacation: boolean;
+  vacationNote: string | null;
   seriesId: number | null;
   seriesTitle: string | null;
   seriesSlug: string | null;
@@ -41,16 +54,28 @@ export type MarketListingCard = {
   condition: MarketCondition;
   conditionTags: string[];
   price: number;
+  previousPrice: number | null;
   retailPrice: number | null;
   retailStore: string | null;
+  rare: boolean;
   city: string;
   district: string | null;
   deliveryMode: DeliveryMode;
   shippingPayer: "alici" | "satici";
+  swapOk: boolean;
+  swapWants: string | null;
   photos: string[];
   fallbackCover: string | null;
   status: string;
+  flagged: boolean;
   views: number;
+  favoriteCount: number;
+  highlighted: boolean;
+  promotedTop: boolean;
+  showcase: boolean;
+  seriesTop: boolean;
+  bumpedAt: string;
+  expiresAt: string | null;
   createdAt: string;
   total?: number;
 };
@@ -58,42 +83,68 @@ export type MarketListingCard = {
 const BASE_SELECT = sql`
   SELECT
     m.id, m.slug, m.seller_id AS "sellerId",
-    coalesce('@' || u.handle, 'Üye #' || left(u.id::text, 6)) AS "sellerName",
+    coalesce(u.handle, u.id::text) AS "sellerKey",
+    coalesce(nullif(ms.shop_name, ''), '@' || u.handle, 'Üye #' || left(u.id::text, 6)) AS "sellerName",
     u.handle AS "sellerHandle",
     u.shelf_public AS "sellerShelfPublic",
     sr.avg_rating AS "sellerRating",
     coalesce(sr.review_count, 0)::int AS "sellerReviewCount",
+    coalesce(sr.sales, 0)::int AS "sellerSales",
+    coalesce(ms.pro_until > now(), false) AS "sellerPro",
+    CASE WHEN ms.pro_until > now() THEN ms.shop_name END AS "shopName",
+    coalesce(ms.vacation_until > now(), false) AS "sellerOnVacation",
+    CASE WHEN ms.vacation_until > now() THEN ms.vacation_note END AS "vacationNote",
     m.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
     p.name AS publisher, se.author,
     m.volume_id AS "volumeId", v.slug AS "volumeSlug",
     m.is_set AS "isSet", m.volume_spec AS "volumeSpec", m.volume_count AS "volumeCount",
     m.title, m.description, m.condition, m.condition_tags AS "conditionTags",
-    m.price,
+    m.price, m.previous_price AS "previousPrice",
     coalesce(vol_best.price, ser_best.price * m.volume_count)::int AS "retailPrice",
     coalesce(vol_best.store, ser_best.store) AS "retailStore",
+    (m.volume_id IS NOT NULL AND vol_best.price IS NULL AND coalesce(vol_any.n, 0) > 0) AS rare,
     m.city, m.district,
     m.delivery_mode AS "deliveryMode", m.shipping_payer AS "shippingPayer",
+    m.swap_ok AS "swapOk", m.swap_wants AS "swapWants",
     m.photos,
     coalesce(${COVER_SQL}, ser_cov.cover) AS "fallbackCover",
-    m.status, m.views, m.created_at::text AS "createdAt"
+    m.status, m.flagged, m.views,
+    (SELECT count(*)::int FROM market_favorites f WHERE f.listing_id = m.id) AS "favoriteCount",
+    coalesce(pr.highlight, false) AS highlighted,
+    coalesce(pr.top, false) AS "promotedTop",
+    coalesce(pr.showcase, false) AS showcase,
+    coalesce(pr.series_top, false) AS "seriesTop",
+    m.bumped_at::text AS "bumpedAt", m.expires_at::text AS "expiresAt", m.created_at::text AS "createdAt"
 `;
 
 const BASE_FROM = sql`
   FROM market_listings m
   JOIN users u ON u.id = m.seller_id
+  LEFT JOIN market_sellers ms ON ms.user_id = m.seller_id
   LEFT JOIN series se ON se.id = m.series_id
   LEFT JOIN publishers p ON p.id = se.publisher_id
   LEFT JOIN volumes v ON v.id = m.volume_id
   LEFT JOIN LATERAL (
-    SELECT round(avg(r.rating)::numeric, 1)::float AS avg_rating, count(*)::int AS review_count
+    SELECT round(avg(r.rating)::numeric, 1)::float AS avg_rating, count(*)::int AS review_count,
+      (SELECT count(*)::int FROM market_orders o WHERE o.seller_id = m.seller_id AND o.status = 'completed') AS sales
     FROM market_reviews r WHERE r.seller_id = m.seller_id
   ) sr ON true
+  LEFT JOIN LATERAL (
+    SELECT bool_or(kind = 'vurgu') AS highlight, bool_or(kind = 'ust_sira') AS top,
+      bool_or(kind = 'vitrin') AS showcase, bool_or(kind = 'seri') AS series_top
+    FROM market_promotions pr WHERE pr.listing_id = m.id AND pr.starts_at <= now() AND pr.ends_at > now()
+  ) pr ON true
   LEFT JOIN LATERAL (
     SELECT l.price, st.name AS store
     FROM listings l JOIN stores st ON st.id = l.store_id
     WHERE m.volume_id IS NOT NULL AND l.volume_id = m.volume_id AND l.in_stock AND ${ACTIVE_STORE}
     ORDER BY l.price ASC LIMIT 1
   ) vol_best ON true
+  LEFT JOIN LATERAL (
+    SELECT count(*)::int AS n
+    FROM listings l JOIN stores st ON st.id = l.store_id
+    WHERE m.volume_id IS NOT NULL AND l.volume_id = m.volume_id AND ${ACTIVE_STORE}
+  ) vol_any ON true
   LEFT JOIN LATERAL (
     SELECT min(l.price)::int AS price, (array_agg(st.name ORDER BY l.price ASC))[1] AS store
     FROM volumes v2
@@ -110,6 +161,11 @@ const BASE_FROM = sql`
   ) ser_cov ON true
 `;
 
+/** Alıcıya görünür ilan: yayında, şikayetle gizlenmemiş, satıcısı tatilde değil. */
+const VISIBLE = sql`m.status = 'active' AND NOT m.flagged AND (ms.vacation_until IS NULL OR ms.vacation_until <= now())`;
+
+export type MarketSort = "yeni" | "ucuz" | "avantaj" | "pahali";
+
 export type MarketFilter = {
   q?: string;
   city?: string;
@@ -118,52 +174,77 @@ export type MarketFilter = {
   type?: "tek" | "set" | "";
   min?: number | null;
   max?: number | null;
-  sort?: "yeni" | "ucuz" | "avantaj" | "pahali";
+  sort?: MarketSort;
   page?: number;
   limit?: number;
+  seriesId?: number;
+  volumeIds?: number[];
+  sellerId?: string;
+  swap?: boolean;
+  rare?: boolean;
+  excludeIds?: number[];
 };
 
-export async function listMarketListings(f: MarketFilter = {}) {
-  const limit = Math.min(48, Math.max(1, f.limit ?? 24));
-  const page = Math.max(1, f.page ?? 1);
-  const conds: SQL[] = [sql`m.status = 'active'`];
-
-  if (f.q) {
-    for (const tok of searchTokens(f.q)) conds.push(sql`m.search_text LIKE ${`%${tok}%`}`);
-  }
-  if (f.city && (TURKEY_CITIES as readonly string[]).includes(f.city)) {
-    conds.push(sql`m.city = ${f.city}`);
-  }
-  if (f.condition && Object.hasOwn(CONDITIONS, f.condition)) {
-    conds.push(sql`m.condition = ${f.condition}`);
-  }
-  if (f.delivery === "elden") {
-    conds.push(sql`m.delivery_mode IN ('elden', 'ikisi')`);
-  } else if (f.delivery === "kargo") {
-    conds.push(sql`m.delivery_mode IN ('kargo', 'ikisi')`);
-  }
+function filterConds(f: MarketFilter): SQL[] {
+  const conds: SQL[] = [VISIBLE];
+  if (f.q) for (const tok of searchTokens(f.q)) conds.push(sql`m.search_text LIKE ${`%${tok}%`}`);
+  if (f.city && (TURKEY_CITIES as readonly string[]).includes(f.city)) conds.push(sql`m.city = ${f.city}`);
+  if (f.condition && Object.hasOwn(CONDITIONS, f.condition)) conds.push(sql`m.condition = ${f.condition}`);
+  if (f.delivery === "elden") conds.push(sql`m.delivery_mode IN ('elden', 'ikisi')`);
+  else if (f.delivery === "kargo") conds.push(sql`m.delivery_mode IN ('kargo', 'ikisi')`);
   if (f.type === "set") conds.push(sql`m.is_set = true`);
   else if (f.type === "tek") conds.push(sql`m.is_set = false`);
   if (f.min && f.min > 0) conds.push(sql`m.price >= ${Math.round(f.min * 100)}`);
   if (f.max && f.max > 0) conds.push(sql`m.price <= ${Math.round(f.max * 100)}`);
+  if (f.seriesId) conds.push(sql`m.series_id = ${f.seriesId}`);
+  if (f.volumeIds?.length) conds.push(sql`m.volume_id IN (${sql.join(f.volumeIds.map((id) => sql`${id}`), sql`, `)})`);
+  if (f.sellerId) conds.push(sql`m.seller_id = ${f.sellerId}`);
+  if (f.swap) conds.push(sql`m.swap_ok`);
+  if (f.rare) conds.push(sql`m.volume_id IS NOT NULL AND vol_best.price IS NULL AND coalesce(vol_any.n, 0) > 0`);
+  if (f.excludeIds?.length) conds.push(sql`m.id NOT IN (${sql.join(f.excludeIds.map((id) => sql`${id}`), sql`, `)})`);
+  return conds;
+}
 
-  const order =
-    f.sort === "ucuz"
-      ? sql`m.price ASC, m.created_at DESC`
-      : f.sort === "pahali"
-        ? sql`m.price DESC, m.created_at DESC`
-        : f.sort === "avantaj"
-          ? sql`CASE WHEN coalesce(vol_best.price, ser_best.price * m.volume_count) > m.price THEN (coalesce(vol_best.price, ser_best.price * m.volume_count) - m.price)::float / coalesce(vol_best.price, ser_best.price * m.volume_count) ELSE -1 END DESC, m.created_at DESC`
-          : sql`m.created_at DESC, m.id DESC`;
+const RETAIL = sql`coalesce(vol_best.price, ser_best.price * m.volume_count)`;
+function sortSql(sort: MarketSort | undefined): SQL {
+  if (sort === "ucuz") return sql`m.price ASC, m.bumped_at DESC`;
+  if (sort === "pahali") return sql`m.price DESC, m.bumped_at DESC`;
+  if (sort === "avantaj") {
+    return sql`CASE WHEN ${RETAIL} > m.price THEN (${RETAIL} - m.price)::float / ${RETAIL} ELSE -1 END DESC, m.bumped_at DESC`;
+  }
+  return sql`m.bumped_at DESC, m.id DESC`;
+}
 
+export async function listMarketListings(f: MarketFilter = {}) {
+  const limit = Math.min(48, Math.max(1, f.limit ?? 24));
+  const page = Math.max(1, f.page ?? 1);
   const items = await rows<MarketListingCard>(sql`
     ${BASE_SELECT}, count(*) OVER ()::int AS total
     ${BASE_FROM}
-    WHERE ${sql.join(conds, sql` AND `)}
-    ORDER BY ${order}
+    WHERE ${sql.join(filterConds(f), sql` AND `)}
+    ORDER BY ${sortSql(f.sort)}
     LIMIT ${limit} OFFSET ${(page - 1) * limit}`);
-
   return { items, total: items[0]?.total ?? 0 };
+}
+
+/** "Aramalarda Üst Sıra" paketli, filtreye uyan ilanlar (rastgele döner; adil gösterim). */
+export async function featuredListings(f: MarketFilter = {}, limit = 4) {
+  return rows<MarketListingCard>(sql`
+    ${BASE_SELECT}
+    ${BASE_FROM}
+    WHERE ${sql.join(filterConds(f), sql` AND `)} AND coalesce(pr.top, false)
+    ORDER BY random()
+    LIMIT ${limit}`);
+}
+
+/** Ana sayfa vitrini: YALNIZCA "Ana Sayfa Vitrini" paketi aktif ilanlar. */
+export async function homeShowcase(limit = 12) {
+  return rows<MarketListingCard>(sql`
+    ${BASE_SELECT}
+    ${BASE_FROM}
+    WHERE ${VISIBLE} AND coalesce(pr.showcase, false)
+    ORDER BY random()
+    LIMIT ${limit}`);
 }
 
 export const getMarketListingBySlug = cache(async (slug: string) =>
@@ -173,23 +254,54 @@ export const getMarketListingBySlug = cache(async (slug: string) =>
     WHERE m.slug = ${slug} AND m.status <> 'removed'
     LIMIT 1`))[0] ?? null);
 
+/** Seri sayfası ikinci el kutusu: Seri Vitrini paketliler önce, sonra en ucuzlar. */
 export const marketListingsForSeries = (seriesId: number, limit = 6) => rows<MarketListingCard>(sql`
   ${BASE_SELECT}
   ${BASE_FROM}
-  WHERE m.series_id = ${seriesId} AND m.status = 'active'
-  ORDER BY m.price ASC, m.created_at DESC
+  WHERE m.series_id = ${seriesId} AND ${VISIBLE}
+  ORDER BY coalesce(pr.series_top, false) DESC, m.price ASC, m.bumped_at DESC
   LIMIT ${limit}`);
 
+/** Belirli ciltlerin en ucuz ikinci el ilanları (eksik cilt tamamlama). */
+export async function cheapestForVolumes(volumeIds: number[]) {
+  if (!volumeIds.length) return [];
+  return rows<MarketListingCard>(sql`
+    SELECT DISTINCT ON (x."volumeId") x.* FROM (
+      ${BASE_SELECT}
+      ${BASE_FROM}
+      WHERE ${VISIBLE} AND m.volume_id IN (${sql.join(volumeIds.map((id) => sql`${id}`), sql`, `)})
+    ) x
+    ORDER BY x."volumeId", x.price ASC`);
+}
+
+/** Aynı satıcının paket siparişe eklenebilecek diğer yayındaki ilanları. */
+export async function sellerOtherListings(sellerId: string, excludeId: number, limit = 12) {
+  return rows<MarketListingCard>(sql`
+    ${BASE_SELECT}
+    ${BASE_FROM}
+    WHERE ${VISIBLE} AND m.seller_id = ${sellerId} AND m.id <> ${excludeId}
+    ORDER BY m.series_id NULLS LAST, m.price ASC
+    LIMIT ${limit}`);
+}
+
 export async function marketStats() {
-  const [row] = await rows<{ active: number; sold: number; avgSavingsPct: number | null }>(sql`
-    SELECT
-      count(*) FILTER (WHERE status = 'active')::int AS active,
-      count(*) FILTER (WHERE status = 'sold')::int AS sold
+  const [row] = await rows<{ active: number; sold: number }>(sql`
+    SELECT count(*) FILTER (WHERE status = 'active' AND NOT flagged)::int AS active, count(*) FILTER (WHERE status = 'sold')::int AS sold
     FROM market_listings`);
   const cities = await rows<{ city: string; count: number }>(sql`
-    SELECT city, count(*)::int AS count FROM market_listings WHERE status = 'active' GROUP BY city ORDER BY count DESC LIMIT 12`);
-  return { active: row?.active ?? 0, sold: row?.sold ?? 0, cities };
+    SELECT city, count(*)::int AS count FROM market_listings WHERE status = 'active' AND NOT flagged GROUP BY city ORDER BY count DESC LIMIT 12`);
+  const series = await rows<{ slug: string; title: string; count: number }>(sql`
+    SELECT se.slug, se.title, count(*)::int AS count FROM market_listings m JOIN series se ON se.id = m.series_id
+    WHERE m.status = 'active' AND NOT m.flagged GROUP BY se.slug, se.title ORDER BY count DESC LIMIT 12`);
+  return { active: row?.active ?? 0, sold: row?.sold ?? 0, cities, series };
 }
+
+/** İlan görüntülenme sayacı (satıcının kendi ziyareti sayılmaz). */
+export async function countListingView(listingId: number) {
+  await rows(sql`UPDATE market_listings SET views = views + 1 WHERE id = ${listingId} RETURNING id`);
+}
+
+/* ---------------- Satış sihirbazı katalog yardımcıları ---------------- */
 
 /** Satıcı için hızlı katalog arama (seri + ciltler + güncel en ucuz sıfır fiyat). */
 export async function searchCatalogForSell(q: string) {
@@ -260,8 +372,12 @@ export async function userShelfForSell(userId: string) {
     LIMIT 40`);
 }
 
+
+/* ---------------- İlan oluşturma ve düzenleme ---------------- */
+
 const VALID_PHOTO = /^\/api\/pazar\/foto\/ilan-[0-9a-f]{16,32}\.webp$/;
 const ALLOWED_TAGS = new Set<string>(CONDITION_TAGS);
+export const isValidPhoto = (p: unknown): p is string => typeof p === "string" && VALID_PHOTO.test(p);
 
 export type CreateListingInput = {
   seriesId?: number | null;
@@ -279,342 +395,271 @@ export type CreateListingInput = {
   deliveryMode: string;
   shippingPayer?: string;
   photos?: string[];
+  swapOk?: boolean;
+  swapWants?: string;
 };
 
-export async function createMarketListing(sellerId: string, input: CreateListingInput): Promise<{ ok: true; slug: string; id: number } | { ok: false; error: string }> {
-  const title = input.title.trim().slice(0, 140);
-  const description = input.description.trim().slice(0, 2000);
-  if (title.length < 5) return { ok: false, error: "İlan başlığı en az 5 karakter olmalı." };
-  if (description.length < 10) return { ok: false, error: "İlan açıklaması en az 10 karakter olmalı." };
+type Limits = { maxActive: number; maxPrice: number; isPro: boolean; isNew: boolean; active: number };
 
+/** Satıcının ilan limitleri: yeni hesap < ücretsiz < Pro Dükkan. */
+export async function sellerLimits(sellerId: string): Promise<Limits> {
+  const [r] = await rows<{ isPro: boolean; isNew: boolean; active: number }>(sql`
+    SELECT
+      coalesce((SELECT pro_until > now() FROM market_sellers WHERE user_id = ${sellerId}), false) AS "isPro",
+      (u.created_at > now() - interval '7 days'
+        AND NOT EXISTS (SELECT 1 FROM market_orders o WHERE o.seller_id = u.id AND o.status = 'completed')) AS "isNew",
+      (SELECT count(*)::int FROM market_listings WHERE seller_id = u.id AND status IN ('active','reserved')) AS active
+    FROM users u WHERE u.id = ${sellerId}`);
+  const isPro = Boolean(r?.isPro);
+  const isNew = Boolean(r?.isNew) && !isPro;
+  return {
+    isPro,
+    isNew,
+    active: r?.active ?? 0,
+    maxActive: isPro ? MARKET_LIMITS.proActiveListings : isNew ? MARKET_LIMITS.newSellerActiveListings : MARKET_LIMITS.freeActiveListings,
+    maxPrice: isNew ? MARKET_LIMITS.newSellerMaxPriceKurus : 5_000_000,
+  };
+}
+
+function limitError(l: Limits, adding = 1): string | null {
+  if (l.active + adding <= l.maxActive) return null;
+  if (l.isNew) return `Yeni satıcılar ilk satışlarını tamamlayana veya hesapları 7 günlük olana kadar en fazla ${l.maxActive} aktif ilan açabilir.`;
+  if (!l.isPro) return `Ücretsiz hesaplarda en fazla ${l.maxActive} aktif ilan olabilir. Pro Dükkan ile sınırsız ilan açabilirsin.`;
+  return `En fazla ${l.maxActive} aktif ilan olabilir.`;
+}
+
+type Normalized = Omit<CreateListingInput, "priceTl" | "district" | "swapWants" | "condition" | "deliveryMode" | "shippingPayer" | "conditionTags" | "photos" | "isSet" | "volumeCount" | "volumeSpec" | "swapOk"> & {
+  price: number; condition: MarketCondition; deliveryMode: DeliveryMode; shippingPayer: "alici" | "satici";
+  isSet: boolean; volumeCount: number; volumeSpec: string; conditionTags: string[]; photos: string[];
+  district: string | null; swapOk: boolean; swapWants: string | null;
+};
+
+function normalize(input: CreateListingInput, maxPrice: number): Normalized | { error: string } {
+  const title = String(input.title ?? "").trim().slice(0, 140);
+  const description = String(input.description ?? "").trim().slice(0, 2000);
+  if (title.length < 5) return { error: "İlan başlığı en az 5 karakter olmalı." };
+  if (description.length < 10) return { error: "İlan açıklaması en az 10 karakter olmalı." };
   const price = Math.round(Number(input.priceTl) * 100);
-  if (!Number.isFinite(price) || price < 2000 || price > 5_000_000) {
-    return { ok: false, error: "Fiyat 20 TL ile 50.000 TL arasında olmalı." };
+  if (!Number.isFinite(price) || price < 2000 || price > maxPrice) {
+    return { error: `Fiyat 20 TL ile ${formatPrice(maxPrice)} arasında olmalı.` };
   }
-  const condition: MarketCondition = Object.hasOwn(CONDITIONS, input.condition) ? (input.condition as MarketCondition) : "cok_iyi";
-  const deliveryMode: DeliveryMode = Object.hasOwn(DELIVERY_MODES, input.deliveryMode) ? (input.deliveryMode as DeliveryMode) : "ikisi";
-  const shippingPayer = input.shippingPayer === "satici" ? "satici" : "alici";
-  const city = (TURKEY_CITIES as readonly string[]).includes(input.city) ? input.city : "İstanbul";
-  const district = input.district?.trim().slice(0, 60) || null;
   const isSet = Boolean(input.isSet);
   const volumeCount = Math.min(200, Math.max(1, Math.round(Number(input.volumeCount) || 1)));
-  const volumeSpec = input.volumeSpec?.trim().slice(0, 60) || (isSet ? `${volumeCount} Cilt Set` : "1. Cilt");
-  const conditionTags = (input.conditionTags ?? []).filter((t) => ALLOWED_TAGS.has(t)).slice(0, 8);
-  const photos = (input.photos ?? []).filter((p) => typeof p === "string" && VALID_PHOTO.test(p)).slice(0, 5);
+  return {
+    ...input,
+    title,
+    description,
+    price,
+    condition: Object.hasOwn(CONDITIONS, input.condition) ? (input.condition as MarketCondition) : "cok_iyi",
+    deliveryMode: Object.hasOwn(DELIVERY_MODES, input.deliveryMode) ? (input.deliveryMode as DeliveryMode) : "ikisi",
+    shippingPayer: input.shippingPayer === "satici" ? "satici" : "alici",
+    city: (TURKEY_CITIES as readonly string[]).includes(input.city) ? input.city : "İstanbul",
+    district: input.district?.trim().slice(0, 60) || null,
+    isSet,
+    volumeCount,
+    volumeSpec: input.volumeSpec?.trim().slice(0, 60) || (isSet ? `${volumeCount} Cilt Set` : "1. Cilt"),
+    conditionTags: (input.conditionTags ?? []).filter((t) => ALLOWED_TAGS.has(t)).slice(0, 8),
+    photos: (input.photos ?? []).filter(isValidPhoto).slice(0, 8),
+    swapOk: Boolean(input.swapOk),
+    swapWants: input.swapOk ? input.swapWants?.trim().slice(0, 200) || null : null,
+  };
+}
 
+async function insertListing(sellerId: string, n: Normalized): Promise<{ id: number; slug: string }> {
   let seriesId: number | null = null;
   let seriesMeta = "";
-  if (input.seriesId && Number.isInteger(input.seriesId)) {
-    const [se] = await rows<{ id: number; title: string; author: string | null; pub: string }>(sql`
-      SELECT s.id, s.title, s.author, p.name AS pub FROM series s JOIN publishers p ON p.id = s.publisher_id WHERE s.id = ${input.seriesId}`);
+  if (n.seriesId && Number.isInteger(n.seriesId)) {
+    const [se] = await rows<{ id: number; meta: string }>(sql`
+      SELECT s.id, s.title || ' ' || coalesce(s.author, '') || ' ' || p.name AS meta
+      FROM series s JOIN publishers p ON p.id = s.publisher_id WHERE s.id = ${n.seriesId}`);
     if (se) {
       seriesId = se.id;
-      seriesMeta = `${se.title} ${se.author ?? ""} ${se.pub}`;
+      seriesMeta = se.meta;
     }
   }
   let volumeId: number | null = null;
-  if (!isSet && input.volumeId && Number.isInteger(input.volumeId)) {
-    const [vo] = await rows<{ id: number; seriesId: number }>(sql`SELECT id, series_id AS "seriesId" FROM volumes WHERE id = ${input.volumeId}`);
+  if (!n.isSet && n.volumeId && Number.isInteger(n.volumeId)) {
+    const [vo] = await rows<{ id: number; seriesId: number; meta: string }>(sql`
+      SELECT v.id, v.series_id AS "seriesId", s.title || ' ' || coalesce(s.author, '') || ' ' || p.name AS meta
+      FROM volumes v JOIN series s ON s.id = v.series_id JOIN publishers p ON p.id = s.publisher_id WHERE v.id = ${n.volumeId}`);
     if (vo) {
       volumeId = vo.id;
       seriesId = vo.seriesId;
+      seriesMeta = vo.meta;
     }
   }
-
-  const suffix = randomBytes(3).toString("hex");
-  const slug = `${slugify(title).slice(0, 68) || "manga-ilan"}-${suffix}`;
-  const searchText = fold(`${title} ${description} ${seriesMeta} ${volumeSpec} ${city} ${district ?? ""} ${CONDITIONS[condition].label} ${conditionTags.join(" ")}`);
-
+  const slug = `${slugify(n.title).slice(0, 68) || "manga-ilan"}-${randomBytes(3).toString("hex")}`;
+  const searchText = fold(`${n.title} ${n.description} ${seriesMeta} ${n.volumeSpec} ${n.city} ${n.district ?? ""} ${CONDITIONS[n.condition].label} ${n.conditionTags.join(" ")} ${n.swapOk ? "takas" : ""}`);
+  const now = new Date();
   const [created] = await (await getDb()).insert(s.marketListings).values({
-    slug,
-    sellerId,
-    seriesId,
-    volumeId,
-    isSet,
-    volumeSpec,
-    volumeCount,
-    title,
-    description,
-    condition,
-    conditionTags,
-    price,
-    city,
-    district,
-    deliveryMode,
-    shippingPayer,
-    photos,
-    status: "active",
-    searchText,
+    slug, sellerId, seriesId, volumeId,
+    isSet: n.isSet, volumeSpec: n.volumeSpec, volumeCount: n.volumeCount,
+    title: n.title, description: n.description, condition: n.condition, conditionTags: n.conditionTags,
+    price: n.price, city: n.city, district: n.district, deliveryMode: n.deliveryMode, shippingPayer: n.shippingPayer,
+    photos: n.photos, status: "active", searchText, swapOk: n.swapOk, swapWants: n.swapWants,
+    bumpedAt: now, expiresAt: new Date(now.getTime() + MARKET_LIMITS.listingDays * 86_400_000),
   }).returning({ id: s.marketListings.id, slug: s.marketListings.slug });
-
-  return { ok: true, id: created.id, slug: created.slug };
+  return created;
 }
+
+export async function createMarketListing(
+  sellerId: string,
+  input: CreateListingInput,
+): Promise<{ ok: true; slug: string; id: number } | { ok: false; error: string }> {
+  const limits = await sellerLimits(sellerId);
+  const err = limitError(limits);
+  if (err) return { ok: false, error: err };
+  const n = normalize(input, limits.maxPrice);
+  if ("error" in n) return { ok: false, error: n.error };
+  const created = await insertListing(sellerId, n);
+  return { ok: true, ...created };
+}
+
+export type BulkItem = { volumeId: number; condition: string; priceTl: number };
+export type BulkCommon = { city: string; district?: string; deliveryMode: string; shippingPayer?: string };
+
+/** Kitaplıktan toplu ilan: her cilt için otomatik başlık/açıklama üretir. Ücretsiz 10, Pro 50 cilde kadar. */
+export async function createBulkListings(sellerId: string, items: BulkItem[], common: BulkCommon) {
+  const limits = await sellerLimits(sellerId);
+  const max = limits.isPro ? 50 : 10;
+  const list = items.filter((i) => Number.isInteger(i.volumeId) && i.volumeId > 0).slice(0, max);
+  if (!list.length) return { ok: false as const, error: "En az bir cilt seç." };
+  const err = limitError(limits, list.length);
+  if (err) return { ok: false as const, error: err };
+  const ids = list.map((i) => i.volumeId);
+  const meta = await rows<{ id: number; seriesId: number; title: string; author: string | null; publisher: string; number: number; label: string | null; owned: boolean }>(sql`
+    SELECT v.id, s.id AS "seriesId", s.title, s.author, p.name AS publisher, v.number, v.label,
+      EXISTS (SELECT 1 FROM collection_items c WHERE c.user_id = ${sellerId} AND c.volume_id = v.id) AS owned
+    FROM volumes v JOIN series s ON s.id = v.series_id JOIN publishers p ON p.id = s.publisher_id
+    WHERE v.id IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`);
+  const byId = new Map(meta.map((m) => [m.id, m]));
+  const created: { id: number; slug: string }[] = [];
+  const errors: string[] = [];
+  for (const it of list) {
+    const m = byId.get(it.volumeId);
+    if (!m || !m.owned) {
+      errors.push(`#${it.volumeId}: kitaplığında bulunamadı`);
+      continue;
+    }
+    const condition = (Object.hasOwn(CONDITIONS, it.condition) ? it.condition : "cok_iyi") as MarketCondition;
+    const spec = `${m.label ?? m.number}. Cilt`;
+    const deliveryMode = (Object.hasOwn(DELIVERY_MODES, common.deliveryMode) ? common.deliveryMode : "ikisi") as DeliveryMode;
+    const copy = generateListingCopy({
+      seriesTitle: m.title, publisher: m.publisher, author: m.author, isSet: false, volumeSpec: spec, condition,
+      conditionTags: [], city: common.city, deliveryMode, shippingPayer: common.shippingPayer === "satici" ? "satici" : "alici",
+    });
+    const n = normalize({
+      seriesId: m.seriesId, volumeId: m.id, isSet: false, volumeSpec: spec, volumeCount: 1, ...copy, condition,
+      priceTl: it.priceTl, city: common.city, district: common.district, deliveryMode, shippingPayer: common.shippingPayer,
+    }, limits.maxPrice);
+    if ("error" in n) {
+      errors.push(`${m.title} ${spec}: ${n.error}`);
+      continue;
+    }
+    created.push(await insertListing(sellerId, n));
+  }
+  return { ok: true as const, created, errors };
+}
+
+export type ListingAction = "sold" | "active" | "removed" | "price" | "swap";
 
 export async function updateSellerListing(
   userId: string,
   listingId: number,
-  action: "sold" | "active" | "removed" | "price",
-  priceTl?: number,
-): Promise<{ ok: boolean; error?: string }> {
-  const db = await getDb();
-  const [cur] = await rows<{ id: number; sellerId: string; status: string }>(sql`
-    SELECT id, seller_id AS "sellerId", status FROM market_listings WHERE id = ${listingId}`);
-  if (!cur || cur.sellerId !== userId) return { ok: false, error: "İlan bulunamadı." };
-  if (action === "price") {
-    const p = Math.round(Number(priceTl) * 100);
-    if (!Number.isFinite(p) || p < 2000 || p > 5_000_000) return { ok: false, error: "Geçersiz fiyat." };
-    await db.update(s.marketListings).set({ price: p, updatedAt: new Date() }).where(eq(s.marketListings.id, listingId));
-    return { ok: true };
-  }
-  await db.update(s.marketListings).set({ status: action, updatedAt: new Date() }).where(eq(s.marketListings.id, listingId));
-  return { ok: true };
-}
-
-export async function createMarketOffer(
-  buyerId: string,
-  listingId: number,
-  offerPriceTl: number,
-  message?: string,
-): Promise<{ ok: boolean; error?: string }> {
-  const [l] = await rows<{ id: number; sellerId: string; price: number; status: string }>(sql`
-    SELECT id, seller_id AS "sellerId", price, status FROM market_listings WHERE id = ${listingId}`);
-  if (!l || l.status !== "active") return { ok: false, error: "Bu ilan artık aktif değil." };
-  if (l.sellerId === buyerId) return { ok: false, error: "Kendi ilanına teklif veremezsin." };
-  const offerPrice = Math.round(Number(offerPriceTl) * 100);
-  const minAllowed = Math.max(1500, Math.round(l.price * 0.45));
-  if (!Number.isFinite(offerPrice) || offerPrice < minAllowed || offerPrice >= l.price) {
-    return { ok: false, error: `Teklif ${(minAllowed / 100).toFixed(0)} TL ile ilan fiyatı arasında olmalı.` };
-  }
-  await (await getDb()).insert(s.marketOffers).values({
-    listingId,
-    buyerId,
-    offerPrice,
-    message: message?.trim().slice(0, 300) || null,
-    status: "pending",
-  });
-  return { ok: true };
-}
-
-export async function respondMarketOffer(
-  userId: string,
-  offerId: number,
-  decision: "accepted" | "rejected" | "cancelled",
-  reply?: string,
-): Promise<{ ok: boolean; error?: string }> {
-  const [o] = await rows<{ id: number; buyerId: string; sellerId: string; status: string }>(sql`
-    SELECT o.id, o.buyer_id AS "buyerId", l.seller_id AS "sellerId", o.status
-    FROM market_offers o JOIN market_listings l ON l.id = o.listing_id
-    WHERE o.id = ${offerId}`);
-  if (!o || o.status !== "pending") return { ok: false, error: "Teklif artık beklemiyor." };
-  if (decision === "cancelled") {
-    if (o.buyerId !== userId) return { ok: false, error: "Yetkisiz işlem." };
-  } else {
-    if (o.sellerId !== userId) return { ok: false, error: "Yetkisiz işlem." };
-  }
-  await (await getDb()).update(s.marketOffers).set({
-    status: decision,
-    sellerReply: reply?.trim().slice(0, 240) || null,
-    updatedAt: new Date(),
-  }).where(eq(s.marketOffers.id, offerId));
-  return { ok: true };
-}
-
-/**
- * Sipariş / güvenli rezervasyon başlatır.
- * Alıcının kabul edilmiş teklifi varsa otomatik olarak o fiyattan hesaplanır; atomik kilitle çift satışı engeller.
- */
-export async function createMarketOrder(
-  buyerId: string,
-  listingId: number,
-  deliveryMethod: "kargo" | "elden",
-  shippingAddress?: string,
-  buyerNote?: string,
-): Promise<{ ok: true; orderCode: string } | { ok: false; error: string }> {
+  action: ListingAction,
+  opts: { priceTl?: number; swapOk?: boolean; swapWants?: string } = {},
+): Promise<{ ok: boolean; error?: string; priceDrop?: { from: number; to: number } }> {
   const db = await getDb();
   return db.transaction(async (tx) => {
-    const [l] = await rows<{
-      id: number; sellerId: string; price: number; volumeCount: number; deliveryMode: string; shippingPayer: "alici" | "satici"; status: string;
-    }>(sql`
-      SELECT id, seller_id AS "sellerId", price, volume_count AS "volumeCount",
-             delivery_mode AS "deliveryMode", shipping_payer AS "shippingPayer", status
-      FROM market_listings WHERE id = ${listingId}`);
-    if (!l || l.status !== "active") return { ok: false, error: "İlan artık satışta değil." };
-    if (l.sellerId === buyerId) return { ok: false, error: "Kendi ilanını satın alamazsın." };
-    if (deliveryMethod === "kargo" && l.deliveryMode === "elden") return { ok: false, error: "Satıcı yalnızca elden teslim seçmiş." };
-    if (deliveryMethod === "elden" && l.deliveryMode === "kargo") return { ok: false, error: "Satıcı yalnızca kargo ile gönderim seçmiş." };
-    const addr = shippingAddress?.trim().slice(0, 350) || null;
-    if (deliveryMethod === "kargo" && (!addr || addr.length < 10)) {
-      return { ok: false, error: "Kargo teslimatı için açık teslimat adresi gir." };
+    const [cur] = await rowsOn<{ id: number; sellerId: string; status: string; price: number; title: string; slug: string }>(tx, sql`
+      SELECT id, seller_id AS "sellerId", status, price, title, slug FROM market_listings WHERE id = ${listingId} FOR UPDATE`);
+    if (!cur || cur.sellerId !== userId || cur.status === "removed") return { ok: false, error: "İlan bulunamadı." };
+    if (cur.status === "reserved" && action !== "price" && action !== "swap") {
+      return { ok: false, error: "Açık siparişi olan ilan değiştirilemez. Önce siparişi tamamla veya iptal et." };
     }
-
-    // Alıcıya kabul edilmiş teklif varsa fiyatı ondan al.
-    const [accepted] = await rows<{ offerPrice: number }>(sql`
-      SELECT offer_price AS "offerPrice" FROM market_offers
-      WHERE listing_id = ${listingId} AND buyer_id = ${buyerId} AND status = 'accepted'
-      ORDER BY updated_at DESC LIMIT 1`);
-    const itemPrice = accepted?.offerPrice ?? l.price;
-    const fees = calculateMangastikFees(itemPrice, l.volumeCount, deliveryMethod, l.shippingPayer);
-
-    const locked = await tx.update(s.marketListings)
-      .set({ status: "reserved", updatedAt: new Date() })
-      .where(and(eq(s.marketListings.id, listingId), eq(s.marketListings.status, "active")))
-      .returning({ id: s.marketListings.id });
-    if (!locked.length) return { ok: false, error: "İlan az önce başka bir kullanıcı tarafından rezerve edildi." };
-
-    const orderCode = `MNG-${randomBytes(3).toString("hex").toUpperCase()}`;
-    await tx.insert(s.marketOrders).values({
-      orderCode,
-      listingId,
-      buyerId,
-      sellerId: l.sellerId,
-      itemPrice: fees.itemPrice,
-      buyerProtectionFee: fees.buyerProtectionFee,
-      sellerCommission: fees.sellerCommission,
-      shippingFee: l.shippingPayer === "alici" ? fees.shippingFee : 0,
-      totalPaid: fees.buyerTotal,
-      deliveryMethod,
-      status: "awaiting_shipment",
-      shippingAddress: addr,
-      buyerNote: buyerNote?.trim().slice(0, 300) || null,
-    });
-    return { ok: true, orderCode };
+    if (action === "price") {
+      const p = Math.round(Number(opts.priceTl) * 100);
+      if (!Number.isFinite(p) || p < 2000 || p > 5_000_000) return { ok: false, error: "Geçersiz fiyat." };
+      if (cur.status === "reserved") return { ok: false, error: "Rezerve ilanın fiyatı değiştirilemez." };
+      const drop = p < cur.price;
+      await rowsOn(tx, sql`
+        UPDATE market_listings SET price = ${p}, previous_price = ${drop ? cur.price : null}, updated_at = now()
+        WHERE id = ${listingId} RETURNING id`);
+      return { ok: true, ...(drop && { priceDrop: { from: cur.price, to: p } }) };
+    }
+    if (action === "swap") {
+      await rowsOn(tx, sql`
+        UPDATE market_listings SET swap_ok = ${Boolean(opts.swapOk)}, swap_wants = ${opts.swapOk ? opts.swapWants?.trim().slice(0, 200) || null : null}, updated_at = now()
+        WHERE id = ${listingId} RETURNING id`);
+      return { ok: true };
+    }
+    if (action === "sold") {
+      if (cur.status !== "active") return { ok: false, error: "Yalnızca yayındaki ilan satıldı işaretlenebilir." };
+      await rowsOn(tx, sql`UPDATE market_listings SET status = 'sold', updated_at = now() WHERE id = ${listingId} RETURNING id`);
+      return { ok: true };
+    }
+    if (action === "active") {
+      if (cur.status !== "sold" && cur.status !== "expired") return { ok: false, error: "İlan zaten yayında." };
+      const limits = await sellerLimits(userId);
+      const err = limitError(limits);
+      if (err) return { ok: false, error: err };
+      await rowsOn(tx, sql`
+        UPDATE market_listings SET status = 'active', expires_at = now() + make_interval(days => ${MARKET_LIMITS.listingDays}), updated_at = now()
+        WHERE id = ${listingId} RETURNING id`);
+      return { ok: true };
+    }
+    await rowsOn(tx, sql`UPDATE market_listings SET status = 'removed', updated_at = now() WHERE id = ${listingId} RETURNING id`);
+    // Bekleyen teklifler düşer.
+    await rowsOn(tx, sql`UPDATE market_offers SET status = 'expired', updated_at = now() WHERE listing_id = ${listingId} AND status IN ('pending','countered','accepted') RETURNING id`);
+    return { ok: true };
   });
 }
 
-export async function updateMarketOrder(
-  userId: string,
-  orderId: number,
-  action: "ship" | "complete" | "dispute" | "cancel",
-  opts: { carrier?: string; tracking?: string } = {},
-): Promise<{ ok: boolean; error?: string }> {
-  const db = await getDb();
-  const [o] = await rows<{ id: number; listingId: number; buyerId: string; sellerId: string; status: string }>(sql`
-    SELECT id, listing_id AS "listingId", buyer_id AS "buyerId", seller_id AS "sellerId", status
-    FROM market_orders WHERE id = ${orderId}`);
-  if (!o) return { ok: false, error: "Sipariş bulunamadı." };
-
-  const now = new Date();
-  if (action === "ship") {
-    if (o.sellerId !== userId || o.status !== "awaiting_shipment") return { ok: false, error: "Kargo bilgisi girilemez." };
-    const tracking = opts.tracking?.trim().slice(0, 60);
-    if (!tracking || tracking.length < 4) return { ok: false, error: "Geçerli kargo takip kodu gir." };
-    await db.update(s.marketOrders).set({
-      status: "shipped",
-      shippingCarrier: opts.carrier?.trim().slice(0, 40) || "Anlaşmalı Kargo",
-      trackingCode: tracking,
-      updatedAt: now,
-    }).where(eq(s.marketOrders.id, orderId));
-    return { ok: true };
-  }
-  if (action === "complete") {
-    if (o.buyerId !== userId || !["awaiting_shipment", "shipped"].includes(o.status)) return { ok: false, error: "Onay verilemez." };
-    await db.update(s.marketOrders).set({ status: "completed", updatedAt: now }).where(eq(s.marketOrders.id, orderId));
-    await db.update(s.marketListings).set({ status: "sold", updatedAt: now }).where(eq(s.marketListings.id, o.listingId));
-    return { ok: true };
-  }
-  if (action === "dispute") {
-    if (o.buyerId !== userId || !["awaiting_shipment", "shipped"].includes(o.status)) return { ok: false, error: "İade talebi açılamaz." };
-    await db.update(s.marketOrders).set({ status: "disputed", updatedAt: now }).where(eq(s.marketOrders.id, orderId));
-    return { ok: true };
-  }
-  if (action === "cancel") {
-    if (![o.buyerId, o.sellerId].includes(userId) || o.status !== "awaiting_shipment") {
-      return { ok: false, error: "Kargoya verilmiş sipariş doğrudan iptal edilemez; sorun varsa iade talebi aç." };
-    }
-    await db.update(s.marketOrders).set({ status: "cancelled", updatedAt: now }).where(eq(s.marketOrders.id, orderId));
-    await db.update(s.marketListings).set({ status: "active", updatedAt: now }).where(eq(s.marketListings.id, o.listingId));
-    return { ok: true };
-  }
-  return { ok: false, error: "Geçersiz işlem." };
+/** Fiyat düşüşünü ilanı favoriye ekleyenlere bildirir. */
+export async function notifyPriceDrop(listingId: number, from: number, to: number) {
+  const [l] = await rows<{ slug: string; title: string }>(sql`SELECT slug, title FROM market_listings WHERE id = ${listingId}`);
+  if (!l) return;
+  const fans = await rows<{ userId: string }>(sql`SELECT user_id AS "userId" FROM market_favorites WHERE listing_id = ${listingId}`);
+  await notifyMany(
+    fans.map((f) => f.userId),
+    `Favori ilanının fiyatı düştü: ${l.title} ${formatPrice(from)} → ${formatPrice(to)}`,
+    `/ikinci-el/${l.slug}`,
+  );
 }
 
-export async function submitMarketReview(buyerId: string, orderId: number, rating: number, comment?: string): Promise<{ ok: boolean; error?: string }> {
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { ok: false, error: "Puan 1 ile 5 arasında olmalı." };
-  const [o] = await rows<{ id: number; buyerId: string; sellerId: string; status: string }>(sql`
-    SELECT id, buyer_id AS "buyerId", seller_id AS "sellerId", status FROM market_orders WHERE id = ${orderId}`);
-  if (!o || o.buyerId !== buyerId || o.status !== "completed") return { ok: false, error: "Sadece tamamlanan siparişler değerlendirilebilir." };
-  await (await getDb()).insert(s.marketReviews).values({
-    orderId,
-    reviewerId: buyerId,
-    sellerId: o.sellerId,
-    rating,
-    comment: comment?.trim().slice(0, 400) || null,
-  }).onConflictDoNothing();
-  return { ok: true };
+/** Pro: tüm yayındaki ilanlarda yüzde indirim/zam. */
+export async function bulkReprice(userId: string, pct: number): Promise<{ ok: boolean; error?: string; changed?: number }> {
+  if (!Number.isFinite(pct) || pct === 0 || pct < -50 || pct > 50) return { ok: false, error: "Oran -%50 ile +%50 arasında olmalı." };
+  const [pro] = await rows<{ pro: boolean }>(sql`SELECT coalesce(bool_or(pro_until > now()), false) AS pro FROM market_sellers WHERE user_id = ${userId}`);
+  if (!pro?.pro) return { ok: false, error: "Toplu fiyat güncelleme Pro Dükkan özelliğidir." };
+  const changed = await rows<{ id: number; old: number; price: number }>(sql`
+    WITH upd AS (
+      SELECT id, price AS old, greatest(2000, (round(price * (100 + ${Math.round(pct)}) / 100.0 / 100) * 100))::int AS np
+      FROM market_listings WHERE seller_id = ${userId} AND status = 'active'
+    )
+    UPDATE market_listings m SET price = upd.np, previous_price = CASE WHEN upd.np < upd.old THEN upd.old ELSE NULL END, updated_at = now()
+    FROM upd WHERE m.id = upd.id
+    RETURNING m.id, upd.old, m.price`);
+  for (const c of changed) if (c.price < c.old) await notifyPriceDrop(c.id, c.old, c.price);
+  return { ok: true, changed: changed.length };
 }
 
-/** Kullanıcının İkinci El Paneli: ilanları, gelen/giden teklifleri ve alış/satış siparişleri. */
-export async function userMarketDashboard(userId: string) {
-  const [myListings, incomingOffers, myOffers, sales, purchases] = await Promise.all([
-    rows<{ id: number; slug: string; title: string; price: number; status: string; condition: string; city: string; createdAt: string; photos: string[] }>(sql`
-      SELECT id, slug, title, price, status, condition, city, created_at::text AS "createdAt", photos
-      FROM market_listings WHERE seller_id = ${userId} AND status <> 'removed' ORDER BY created_at DESC LIMIT 60`),
-    rows<{ id: number; listingId: number; listingTitle: string; listingSlug: string; listingPrice: number; buyerName: string; offerPrice: number; message: string | null; status: string; createdAt: string }>(sql`
-      SELECT o.id, o.listing_id AS "listingId", l.title AS "listingTitle", l.slug AS "listingSlug", l.price AS "listingPrice",
-             coalesce('@' || u.handle, 'Üye #' || left(u.id::text, 6)) AS "buyerName",
-             o.offer_price AS "offerPrice", o.message, o.status, o.created_at::text AS "createdAt"
-      FROM market_offers o
-      JOIN market_listings l ON l.id = o.listing_id
-      JOIN users u ON u.id = o.buyer_id
-      WHERE l.seller_id = ${userId}
-      ORDER BY o.created_at DESC LIMIT 40`),
-    rows<{ id: number; listingId: number; listingTitle: string; listingSlug: string; listingPrice: number; offerPrice: number; status: string; sellerReply: string | null; createdAt: string }>(sql`
-      SELECT o.id, o.listing_id AS "listingId", l.title AS "listingTitle", l.slug AS "listingSlug", l.price AS "listingPrice",
-             o.offer_price AS "offerPrice", o.status, o.seller_reply AS "sellerReply", o.created_at::text AS "createdAt"
-      FROM market_offers o JOIN market_listings l ON l.id = o.listing_id
-      WHERE o.buyer_id = ${userId}
-      ORDER BY o.created_at DESC LIMIT 40`),
-    rows<{
-      id: number; orderCode: string; listingTitle: string; listingSlug: string; buyerName: string;
-      itemPrice: number; sellerCommission: number; totalPaid: number; deliveryMethod: string; status: string;
-      shippingCarrier: string | null; trackingCode: string | null; shippingAddress: string | null; buyerNote: string | null; createdAt: string;
-    }>(sql`
-      SELECT o.id, o.order_code AS "orderCode", l.title AS "listingTitle", l.slug AS "listingSlug",
-             coalesce('@' || u.handle, 'Üye #' || left(u.id::text, 6)) AS "buyerName",
-             o.item_price AS "itemPrice", o.seller_commission AS "sellerCommission", o.total_paid AS "totalPaid",
-             o.delivery_method AS "deliveryMethod", o.status, o.shipping_carrier AS "shippingCarrier",
-             o.tracking_code AS "trackingCode", o.shipping_address AS "shippingAddress", o.buyer_note AS "buyerNote",
-             o.created_at::text AS "createdAt"
-      FROM market_orders o
-      JOIN market_listings l ON l.id = o.listing_id
-      JOIN users u ON u.id = o.buyer_id
-      WHERE o.seller_id = ${userId}
-      ORDER BY o.created_at DESC LIMIT 40`),
-    rows<{
-      id: number; orderCode: string; listingTitle: string; listingSlug: string; sellerName: string;
-      itemPrice: number; buyerProtectionFee: number; shippingFee: number; totalPaid: number; deliveryMethod: string; status: string;
-      shippingCarrier: string | null; trackingCode: string | null; hasReview: boolean; createdAt: string;
-    }>(sql`
-      SELECT o.id, o.order_code AS "orderCode", l.title AS "listingTitle", l.slug AS "listingSlug",
-             coalesce('@' || u.handle, 'Üye #' || left(u.id::text, 6)) AS "sellerName",
-             o.item_price AS "itemPrice", o.buyer_protection_fee AS "buyerProtectionFee", o.shipping_fee AS "shippingFee",
-             o.total_paid AS "totalPaid", o.delivery_method AS "deliveryMethod", o.status,
-             o.shipping_carrier AS "shippingCarrier", o.tracking_code AS "trackingCode",
-             (r.id IS NOT NULL) AS "hasReview", o.created_at::text AS "createdAt"
-      FROM market_orders o
-      JOIN market_listings l ON l.id = o.listing_id
-      JOIN users u ON u.id = o.seller_id
-      LEFT JOIN market_reviews r ON r.order_id = o.id
-      WHERE o.buyer_id = ${userId}
-      ORDER BY o.created_at DESC LIMIT 40`),
-  ]);
-  return { myListings, incomingOffers, myOffers, sales, purchases };
-}
-
-export async function acceptedOfferForBuyer(listingId: number, buyerId: string) {
-  const [row] = await rows<{ offerPrice: number }>(sql`
-    SELECT offer_price AS "offerPrice" FROM market_offers
-    WHERE listing_id = ${listingId} AND buyer_id = ${buyerId} AND status = 'accepted'
-    ORDER BY updated_at DESC LIMIT 1`);
-  return row?.offerPrice ?? null;
-}
-
-export async function sellerReviews(sellerId: string, limit = 6) {
-  return rows<{ id: number; rating: number; comment: string | null; reviewerName: string; createdAt: string }>(sql`
-    SELECT r.id, r.rating, r.comment,
-           coalesce('@' || u.handle, 'Üye #' || left(u.id::text, 6)) AS "reviewerName",
-           r.created_at::text AS "createdAt"
-    FROM market_reviews r JOIN users u ON u.id = r.reviewer_id
-    WHERE r.seller_id = ${sellerId}
-    ORDER BY r.created_at DESC LIMIT ${limit}`);
+/** Satıcının ilan yönetim listesi (paket durumu, görüntülenme, favori, teklif sayıları ile). */
+export async function sellerListings(userId: string) {
+  return rows<{
+    id: number; slug: string; title: string; price: number; previousPrice: number | null; status: string; condition: string; city: string;
+    createdAt: string; expiresAt: string | null; bumpedAt: string; views: number; favorites: number; offers: number;
+    promos: { kind: string; endsAt: string }[]; swapOk: boolean; swapWants: string | null; flagged: boolean;
+  }>(sql`
+    SELECT m.id, m.slug, m.title, m.price, m.previous_price AS "previousPrice", m.status, m.condition, m.city,
+      m.created_at::text AS "createdAt", m.expires_at::text AS "expiresAt", m.bumped_at::text AS "bumpedAt", m.views,
+      (SELECT count(*)::int FROM market_favorites f WHERE f.listing_id = m.id) AS favorites,
+      (SELECT count(*)::int FROM market_offers o WHERE o.listing_id = m.id) AS offers,
+      coalesce((SELECT json_agg(json_build_object('kind', kind, 'endsAt', e)) FROM (
+        SELECT kind, max(ends_at)::text AS e FROM market_promotions WHERE listing_id = m.id AND ends_at > now() AND kind <> 'yenile' GROUP BY kind
+      ) p), '[]'::json) AS promos,
+      m.swap_ok AS "swapOk", m.swap_wants AS "swapWants", m.flagged
+    FROM market_listings m
+    WHERE m.seller_id = ${userId} AND m.status <> 'removed'
+    ORDER BY (m.status = 'active') DESC, m.bumped_at DESC LIMIT 200`);
 }

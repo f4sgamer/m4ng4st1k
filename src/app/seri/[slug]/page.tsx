@@ -7,9 +7,9 @@ import { PageBand, PageHero } from "@/components/PageBand";
 import { SeriesCompleter } from "@/components/SeriesCompleter";
 import { marketplaceLinksForSeries } from "@/lib/affiliate-server";
 import { currentUser } from "@/lib/auth";
+import { SeriesMarketBox } from "@/components/market/SeriesMarketBox";
 import { SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { marketListingsForSeries } from "@/lib/market";
-import { CONDITIONS } from "@/lib/market-shared";
 import { mineFor } from "@/lib/mine";
 import { breadcrumbLd, clip, faqLd, ldJson, pageMeta } from "@/lib/seo";
 import { formatPrice, volumeShort } from "@/lib/text";
@@ -233,46 +233,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
         )}
       </PageBand>
 
-      {SHOW_SECONDHAND && (
-        <PageBand tone="yl" ariaLabel={`${s.title} ikinci el pazarı`}>
-          <div className="mag-hd">
-            <div>
-              <h2>{s.title} ikinci el pazarı</h2>
-              <p className="mag-sm mt-1">Üyelerimizden şeffaf ve güvenceli ikinci el ciltler ve setler</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Link href={`/ikinci-el/sat?seri=${s.slug}`} className="btn-primary !border-none text-xs">
-                Elinde varsa sat →
-              </Link>
-              <Link href={`/ikinci-el?q=${encodeURIComponent(s.title)}`} className="glass-btn text-xs">
-                Tüm ikinci eller
-              </Link>
-            </div>
-          </div>
-
-          {used.length > 0 ? (
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {used.map((u) => (
-                <li key={u.id}>
-                  <Link href={`/ikinci-el/${u.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-4">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="mag-badge mag-badge-muted">{CONDITIONS[u.condition]?.short ?? u.condition}</span>
-                      <span className="truncate font-bold text-muted">{u.city}</span>
-                    </div>
-                    <p className="mt-2.5 line-clamp-2 text-sm font-extrabold">{u.title}</p>
-                    <div className="mt-auto flex items-baseline justify-between pt-3">
-                      <p className="mag-price text-xl text-price">{formatPrice(u.price)}</p>
-                      <span className="text-xs text-muted">{u.sellerName}</span>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mag-sm font-semibold">Bu seride henüz ikinci el ilan yok.</p>
-          )}
-        </PageBand>
-      )}
+      {SHOW_SECONDHAND && <SeriesMarketBox series={{ id: s.id, slug: s.slug, title: s.title }} items={used} />}
 
       {relatedNews.length > 0 && (
         <section className="mag-sec mag-gn border-t-[3px] border-[var(--mag-border)]" aria-labelledby="seri-haberleri">

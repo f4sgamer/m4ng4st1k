@@ -19,6 +19,10 @@ import {
 } from "@/ingest/ai-matcher";
 import { matchAll } from "@/ingest/run";
 import { slugify } from "@/lib/text";
+import { runMarketSweep } from "@/lib/market-jobs";
+import { resolveDispute } from "@/lib/market-orders";
+import { adminGrantBalance, adminRemoveListing, createCoupon, decideTopup } from "@/lib/market-revenue";
+import { closeReports } from "@/lib/market-social";
 
 export type Result = { error?: string; ok?: string };
 const str = (f: FormData, k: string) => { const v = f.get(k); return typeof v === "string" ? v.trim() : ""; };
@@ -151,29 +155,86 @@ export async function deleteSponsored(_: Result, f: FormData): Promise<Result> {
   return { ok: "Kaldırıldı." };
 }
 
+/* ---------------- İkinci el pazaryeri yönetimi ---------------- */
+
+function revalidateMarket() {
+  revalidatePath("/ikinci-el", "layout");
+  revalidatePath("/yonetim/ikinci-el");
+  revalidatePath("/");
+}
+
 export async function removeMarketListing(_: Result, f: FormData): Promise<Result> {
   await requireAdmin();
   const id = num(f, "id");
   if (!id) return { error: "Geçersiz ilan." };
-  await (await getDb()).update(s.marketListings).set({ status: "removed", updatedAt: new Date() }).where(eq(s.marketListings.id, id));
-  revalidatePath("/ikinci-el");
-  revalidatePath("/yonetim/ikinci-el");
-  revalidatePath("/");
-  return { ok: "İlan yayından kaldırıldı." };
+  const r = await adminRemoveListing(id, str(f, "reason"));
+  if (!r.ok) return { error: r.error };
+  revalidateMarket();
+  return { ok: `İlan kaldırıldı${r.refunded ? `; ${(r.refunded / 100).toFixed(2)} TL öne çıkarma iadesi yapıldı` : ""}.` };
 }
 
-export async function refundDisputedOrder(_: Result, f: FormData): Promise<Result> {
+export async function resolveMarketDispute(_: Result, f: FormData): Promise<Result> {
   await requireAdmin();
   const id = num(f, "id");
-  if (!id) return { error: "Geçersiz sipariş." };
-  const db = await getDb();
-  const [ord] = await db.select({ id: s.marketOrders.id, listingId: s.marketOrders.listingId }).from(s.marketOrders).where(eq(s.marketOrders.id, id));
-  if (!ord) return { error: "Sipariş bulunamadı." };
-  await db.update(s.marketOrders).set({ status: "refunded", updatedAt: new Date() }).where(eq(s.marketOrders.id, id));
-  await db.update(s.marketListings).set({ status: "active", updatedAt: new Date() }).where(eq(s.marketListings.id, ord.listingId));
+  const decision = str(f, "decision");
+  if (!id || (decision !== "buyer_refund" && decision !== "seller_release")) return { error: "Geçersiz istek." };
+  const r = await resolveDispute(id, decision, str(f, "note"));
+  if (!r.ok) return { error: r.error };
+  revalidateMarket();
+  return { ok: decision === "buyer_refund" ? "Alıcıya güvence dahil %100 iade edildi." : "Ödeme satıcıya serbest bırakıldı." };
+}
+
+export async function decideMarketTopup(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "id");
+  if (!id) return { error: "Geçersiz talep." };
+  const r = await decideTopup(id, str(f, "approve") === "1", str(f, "note"));
+  if (!r.ok) return { error: r.error };
   revalidatePath("/yonetim/ikinci-el");
-  revalidatePath("/ikinci-el");
-  return { ok: "Sipariş alıcı güvencesi dahil %100 iade edildi olarak işlendi." };
+  return { ok: str(f, "approve") === "1" ? "Onaylandı, bakiye tanımlandı." : "Reddedildi." };
+}
+
+export async function closeMarketReports(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "id");
+  const action = str(f, "action");
+  if (!id || (action !== "keep" && action !== "remove")) return { error: "Geçersiz istek." };
+  const r = await closeReports(id, action);
+  if (!r.ok) return { error: r.error };
+  revalidateMarket();
+  return { ok: action === "remove" ? "İlan kaldırıldı." : "Şikayet kapatıldı, ilan yayında." };
+}
+
+export async function createMarketCoupon(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const kind = str(f, "kind");
+  const raw = Number(str(f, "value").replace(",", "."));
+  const value = kind === "bakiye" ? Math.round(raw * 100) : Math.round(raw);
+  const r = await createCoupon({
+    code: str(f, "code"), kind, value, maxUses: num(f, "maxUses") ?? 100, days: num(f, "days"), firstOrderOnly: f.get("firstOrderOnly") === "on",
+  });
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/yonetim/ikinci-el");
+  return { ok: "Kupon oluşturuldu." };
+}
+
+export async function grantMarketBalance(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const who = str(f, "user").replace(/^@/, "");
+  const amount = Math.round(Number(str(f, "amount").replace(",", ".")) * 100);
+  const [u] = await rows<{ id: string }>(sql`SELECT id FROM users WHERE handle = ${who} OR lower(email) = lower(${who}) LIMIT 1`);
+  if (!u) return { error: "Kullanıcı bulunamadı (kullanıcı adı veya e-posta)." };
+  const r = await adminGrantBalance(u.id, amount, str(f, "note"));
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/yonetim/ikinci-el");
+  return { ok: "Bakiye tanımlandı." };
+}
+
+export async function runMarketSweepNow(_: Result, _f: FormData): Promise<Result> {
+  await requireAdmin();
+  const r = await runMarketSweep();
+  revalidateMarket();
+  return { ok: `Bakım çalıştı: ${JSON.stringify(r)}` };
 }
 
 export async function saveAffiliatePartner(_: Result, f: FormData): Promise<Result> {

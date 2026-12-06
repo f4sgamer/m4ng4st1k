@@ -119,6 +119,8 @@ async function main() {
     if (res.ok) {
       added++;
       console.log(`+ [${priceTl} TL] ${copy.title} -> /ikinci-el/${res.slug}`);
+    } else {
+      console.log(`- ${copy.title}: ${res.error}`);
     }
   }
   console.log(`Toplam ${added} test ilanı eklendi.`);

@@ -35,6 +35,24 @@ export const ORDER_STATUS_LABELS: Record<string, string> = {
   cancelled: "İptal edildi",
 };
 
+export const OFFER_STATUS_LABELS: Record<string, string> = {
+  pending: "Bekliyor",
+  countered: "Karşı teklif",
+  accepted: "Kabul edildi",
+  rejected: "Reddedildi",
+  cancelled: "Geri çekildi",
+  expired: "Süresi doldu",
+  used: "Satın alındı",
+};
+
+export const LISTING_STATUS_LABELS: Record<string, string> = {
+  active: "Yayında",
+  reserved: "Rezerve",
+  sold: "Satıldı",
+  expired: "Süresi doldu",
+  removed: "Kaldırıldı",
+};
+
 export const TURKEY_CITIES = [
   "İstanbul", "Ankara", "İzmir", "Bursa", "Antalya", "Adana", "Konya", "Kocaeli", "Eskişehir", "Mersin",
   "Gaziantep", "Kayseri", "Samsun", "Denizli", "Muğla", "Sakarya", "Tekirdağ", "Trabzon", "Balıkesir", "Manisa",
@@ -188,3 +206,222 @@ export function generateListingCopy(input: AutoCopyInput): { title: string; desc
   lines.push("Mangastik üzerinden teklif verebilir veya güvenle sipariş oluşturabilirsiniz.");
   return { title, description: lines.join("\n\n") };
 }
+
+/* ======================================================================
+ * GELİR MODELİ — Öne çıkarma (doping), Pro Dükkan, bakiye yükleme
+ * Tüm tutarlar kuruştur. Komisyon tarifesi (yukarıda) herkes için aynıdır;
+ * ücretli ürünler yalnızca görünürlük ve satıcı araçları satar.
+ * ====================================================================== */
+
+export type PromotionKind = "vitrin" | "ust_sira" | "vurgu" | "seri" | "yenile";
+
+export type PromotionPackage = {
+  key: string;
+  label: string;
+  desc: string;
+  kinds: PromotionKind[];
+  days: number;
+  priceKurus: number;
+  /** Paketsiz alındığında toplam fiyat (indirimi göstermek için) */
+  listKurus?: number;
+  badge?: string;
+};
+
+export const PROMOTION_PACKAGES: PromotionPackage[] = [
+  {
+    key: "vitrin",
+    label: "Ana Sayfa Vitrini",
+    desc: "İlanın Mangastik ana sayfasındaki İkinci El Vitrini'nde 7 gün boyunca görünür. Ana sayfada başka türlü ilan gösterilmez; yer sayısı sınırlıdır.",
+    kinds: ["vitrin"],
+    days: 7,
+    priceKurus: 14900,
+    badge: "En çok görüntülenme",
+  },
+  {
+    key: "ust_sira",
+    label: "Aramalarda Üst Sıra",
+    desc: "7 gün boyunca İkinci El Pazarı ve şehir sayfalarındaki Öne Çıkanlar şeridinde, filtreye uyan aramaların en üstünde gösterilir.",
+    kinds: ["ust_sira"],
+    days: 7,
+    priceKurus: 4900,
+  },
+  {
+    key: "seri",
+    label: "Seri Sayfası Vitrini",
+    desc: "7 gün boyunca ilgili serinin sayfasında (ör. /seri/one-piece) ikinci el kutusunun en başında görünür. Seriyi zaten arayan alıcıya ulaşır.",
+    kinds: ["seri"],
+    days: 7,
+    priceKurus: 3900,
+  },
+  {
+    key: "vurgu",
+    label: "Renkli Vurgu Çerçevesi",
+    desc: "7 gün boyunca ilan kartın sarı çerçeve ve “Öne Çıkan” etiketiyle listede dikkat çeker.",
+    kinds: ["vurgu"],
+    days: 7,
+    priceKurus: 1900,
+  },
+  {
+    key: "yenile",
+    label: "Yenile (En Üste Taşı)",
+    desc: "İlanını tek seferde “En yeni ilanlar” sıralamasının en üstüne taşır. Pro Dükkan üyelerine her ay 4 ücretsiz yenileme.",
+    kinds: ["yenile"],
+    days: 0,
+    priceKurus: 990,
+  },
+  {
+    key: "super",
+    label: "Süper Paket",
+    desc: "Ana Sayfa Vitrini + Aramalarda Üst Sıra + Seri Sayfası + Renkli Vurgu + 1 Yenileme. 7 gün boyunca maksimum görünürlük.",
+    kinds: ["vitrin", "ust_sira", "seri", "vurgu", "yenile"],
+    days: 7,
+    priceKurus: 19900,
+    listKurus: 14900 + 4900 + 3900 + 1900 + 990,
+    badge: "%25 avantajlı",
+  },
+  {
+    key: "hizli",
+    label: "Hızlı Satış Paketi",
+    desc: "Aramalarda Üst Sıra + Renkli Vurgu + 1 Yenileme. Ana sayfa olmadan hızlı satış isteyenler için.",
+    kinds: ["ust_sira", "vurgu", "yenile"],
+    days: 7,
+    priceKurus: 5900,
+    listKurus: 4900 + 1900 + 990,
+  },
+];
+
+export const PROMOTION_LABELS: Record<PromotionKind, string> = {
+  vitrin: "Ana Sayfa Vitrini",
+  ust_sira: "Üst Sıra",
+  vurgu: "Vurgu",
+  seri: "Seri Vitrini",
+  yenile: "Yenileme",
+};
+
+/** Aynı anda ana sayfa vitrininde yer alabilecek en fazla ilan sayısı (kıtlık = değer). */
+export const HOME_SHOWCASE_SLOTS = 12;
+
+export const PRO_PLANS = {
+  aylik: { label: "Aylık Pro Dükkan", days: 30, priceKurus: 14900 },
+  yillik: { label: "Yıllık Pro Dükkan", days: 365, priceKurus: 149000 },
+} as const;
+export type ProPlan = keyof typeof PRO_PLANS;
+
+/** Pro Dükkan avantajları (fiyat sayfasında ve cüzdanda gösterilir). */
+export const PRO_PERKS = [
+  "Kendi dükkan adın, açıklaman ve “Pro Dükkan” rozetiyle satıcı sayfası",
+  "Her ay 4 ücretsiz Yenileme (en üste taşıma)",
+  "Sınırsız aktif ilan (ücretsiz hesaplarda 30)",
+  "Favoriye ekleyenlere tek tıkla özel fiyat teklifi gönderme",
+  "Detaylı satış istatistikleri: görüntülenme, favori, teklif ve dönüşüm",
+  "Toplu fiyat güncelleme; kitaplıktan tek seferde 50 cilde kadar toplu ilan (ücretsiz hesapta 10)",
+  "Komisyon herkes için aynı kalır: gizli tarife değişikliği yok",
+] as const;
+
+/** Bakiye yükleme seçenekleri ve yükleme bonusu (yüksek yüklemeyi teşvik eder). */
+export const TOPUP_OPTIONS_KURUS = [10000, 25000, 50000, 100000] as const;
+export function topupBonus(amountKurus: number): number {
+  if (amountKurus >= 100000) return Math.round(amountKurus * 0.15);
+  if (amountKurus >= 50000) return Math.round(amountKurus * 0.1);
+  if (amountKurus >= 25000) return Math.round(amountKurus * 0.05);
+  return 0;
+}
+export const TOPUP_MIN_KURUS = 5000;
+export const TOPUP_MAX_KURUS = 2_000_000;
+
+/* ---------- Limitler ve süreler ---------- */
+export const MARKET_LIMITS = {
+  /** Ücretsiz hesap aktif ilan sınırı */
+  freeActiveListings: 30,
+  /** Pro Dükkan aktif ilan sınırı */
+  proActiveListings: 1000,
+  /** Henüz tamamlanmış satışı olmayan ve 7 günden yeni hesaplar */
+  newSellerActiveListings: 5,
+  newSellerMaxPriceKurus: 250000,
+  /** İlan yayın süresi (gün); dolunca ücretsiz yenilenebilir */
+  listingDays: 60,
+  /** Satıcı bu kadar gün içinde kargolamazsa sipariş otomatik iptal */
+  shipDeadlineDays: 4,
+  /** Elden teslim rezervasyonu bu süre içinde tamamlanmazsa iptal */
+  handoverDeadlineDays: 7,
+  /** Kargolanan sipariş bu süre içinde itiraz edilmezse otomatik onay */
+  autoCompleteDays: 10,
+  /** Bekleyen teklif süresi (saat) */
+  offerPendingHours: 72,
+  /** Kabul edilen teklifle satın alma süresi (saat) */
+  offerAcceptedHours: 48,
+  /** Şu kadar farklı şikayette ilan incelemeye alınır */
+  reportThreshold: 3,
+  /** Pro aylık ücretsiz yenileme */
+  proFreeBumps: 4,
+} as const;
+
+export const REPORT_REASONS = {
+  sahte: "Sahte / korsan baskı",
+  yaniltici: "Yanıltıcı kondisyon veya fotoğraf",
+  disari: "Site dışında ödeme / iletişim istiyor",
+  yasak: "Uygunsuz veya yasaklı içerik",
+  mukerrer: "Mükerrer ilan",
+  diger: "Diğer",
+} as const;
+export type ReportReason = keyof typeof REPORT_REASONS;
+
+export const DISPUTE_REASONS = {
+  gelmedi: "Ürün hiç ulaşmadı",
+  hasarli: "Kargoda hasar gördü",
+  farkli: "İlandan farklı ürün / kondisyon",
+  eksik: "Eksik cilt / parça",
+  diger: "Diğer",
+} as const;
+export type DisputeReason = keyof typeof DISPUTE_REASONS;
+
+/** Elden teslim için güvenli buluşma önerileri. */
+export const SAFE_MEETUP_TIPS = [
+  "Kalabalık ve kameralı yerlerde buluş: AVM girişi, metro/otobüs istasyonu, kütüphane veya kafe.",
+  "Ödemeyi ürünü kontrol ettikten sonra yap; kondisyonu ilan fotoğraflarıyla karşılaştır.",
+  "Kapora veya ön ödeme isteyen, site dışına (WhatsApp vb.) taşımaya çalışan kullanıcıları bildir.",
+] as const;
+
+/**
+ * Mesajlardaki telefon, e-posta, IBAN ve sosyal medya kullanıcı adlarını maskeler.
+ * Amaç: ödemenin site dışına taşınmasını ve dolandırıcılığı engellemek.
+ */
+export function maskContactInfo(input: string): { text: string; masked: boolean } {
+  let masked = false;
+  const hide = (re: RegExp, s: string) => s.replace(re, () => {
+    masked = true;
+    return "[gizlendi]";
+  });
+  let t = input;
+  t = hide(/\bTR\s?\d{2}(?:[\s-]?\d{4}){5}[\s-]?\d{2}\b/gi, t); // IBAN
+  t = hide(/[A-Z0-9._%+-]+\s?(?:@|\(at\)|\[at\])\s?[A-Z0-9.-]+\s?(?:\.|\(dot\)|\[dot\])\s?[A-Z]{2,}/gi, t); // e-posta
+  t = hide(/(?:\+?9\s?0[\s.-]*)?\(?0?\s?5\d{2}\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}/g, t); // TR cep
+  t = hide(/(?:\b(?:sıfır|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz)\b[\s,.-]*){7,}/gi, t); // yazıyla numara
+  t = hide(/(?:^|\s)@[a-z0-9._]{3,30}\b/gi, t); // @kullanıcı
+  t = hide(/\b(?:wa\.me|t\.me|instagram\.com|ig\.me|telegram\.me)\/\S+/gi, t);
+  t = hide(/\b(?:whats\s?app|watsap|vatsap|telegram|insta(?:gram)?|dm)\b[^\n]{0,24}\d{4,}/gi, t);
+  return { text: t, masked };
+}
+
+/** Paket (aynı satıcıdan çoklu ilan) indirimi. */
+export function bundleDiscountKurus(itemsTotal: number, itemCount: number, bundleMin: number, bundlePct: number): number {
+  if (bundleMin < 2 || bundlePct <= 0 || itemCount < bundleMin) return 0;
+  const pct = Math.min(30, Math.max(0, bundlePct));
+  return Math.round((itemsTotal * pct) / 100);
+}
+
+/** Kupon indirimi: "guvence" kuponu alıcı güvence bedelinden yüzde düşer. */
+export function couponDiscountKurus(buyerProtectionFee: number, pct: number): number {
+  return Math.min(buyerProtectionFee, Math.round((buyerProtectionFee * Math.min(100, Math.max(0, pct))) / 100));
+}
+
+export function slugCity(city: string): string {
+  return city
+    .toLocaleLowerCase("tr-TR")
+    .replace(/ı/g, "i").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ş/g, "s").replace(/ö/g, "o").replace(/ç/g, "c")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+export function cityFromSlug(slug: string): string | null {
+  return (TURKEY_CITIES as readonly string[]).find((c) => slugCity(c) === slug) ?? null;
+}
+

@@ -10,7 +10,9 @@ import { AddableGrid } from "@/components/ShelfAdd";
 import { CountUp } from "@/components/ShelfProgress";
 import { ShareLinks } from "@/components/ShelfShare";
 import { currentUser } from "@/lib/auth";
-import { SITE_URL } from "@/lib/config";
+import { SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
+import { MarketGrid } from "@/components/market/MarketCard";
+import { listMarketListings } from "@/lib/market";
 import { badgeStates, collectorLevel } from "@/lib/shelf-badges";
 import { formatPrice } from "@/lib/text";
 
@@ -40,9 +42,10 @@ export default async function PublicShelfPage({ params }: Props) {
   const profile = await publicUserShelf((await params).handle, user?.id, !BOT.test(ua));
   if (!profile) notFound();
   const isOwner = user?.id === profile.userId;
-  const [insights, compat] = await Promise.all([
+  const [insights, compat, forSale] = await Promise.all([
     shelfInsights(profile.userId),
     user && !isOwner ? shelfCompatibility(user.id, profile.userId) : Promise.resolve(null),
+    SHOW_SECONDHAND ? listMarketListings({ sellerId: profile.userId, limit: 4 }) : Promise.resolve({ items: [], total: 0 }),
   ]);
   const level = collectorLevel(insights);
   const unlocked = badgeStates(insights).filter((b) => b.unlocked);
@@ -110,6 +113,15 @@ export default async function PublicShelfPage({ params }: Props) {
       </PageHero>
 
       <PageBand tone="wh" innerClassName="space-y-10">
+        {forSale.items.length > 0 && (
+          <section className="space-y-3" aria-labelledby="raf-satista">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="raf-satista" className="mag-section-h2">Rafından satışta ({forSale.total})</h2>
+              <Link href={`/ikinci-el/satici/${profile.handle}`} className="book-a text-xs">Dükkanın tamamı →</Link>
+            </div>
+            <MarketGrid items={forSale.items} headingLevel="h3" />
+          </section>
+        )}
         {compat && (
           <section className="prog-card">
             <div className="flex flex-wrap items-center gap-5">
