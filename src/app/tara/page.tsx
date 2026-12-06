@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { sql } from "drizzle-orm";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { PageBand, PageHero } from "@/components/PageBand";
@@ -7,11 +8,12 @@ import { volumeName } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Barkod (ISBN) tara: kitapçıda anında fiyat ve raf kontrolü",
-  description: "Kitapçıda veya fuarda manganın arka kapak ISBN barkodunu okut; rafında var mı gör, internetin en ucuz fiyatıyla anında karşılaştır.",
-  alternates: { canonical: "/tara" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Barkod (ISBN) Tara: Kitapçıda Anında Manga Fiyat Karşılaştırma",
+  description:
+    "Kitapçıda veya fuarda manganın arka kapak ISBN barkodunu okut; rafında var mı gör, internetin en ucuz manga fiyatıyla anında karşılaştır.",
+  path: "/tara",
+});
 
 type Props = { searchParams: Promise<{ kamera?: string; isbn?: string }> };
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { MangaAssistant, type AssistantShowcaseCover } from "@/components/MangaAssistant";
 import { discoverCatalog, heroFeatured, liveInStockSeriesCount, newest, userLibrarySummary } from "@/db/queries";
 import { getPublicAiStatus } from "@/lib/ai-config";
@@ -7,12 +8,13 @@ import { currentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Manga Öneri Asistanı — Yapay Zeka Destekli Kişisel Manga Önerileri",
+export const metadata: Metadata = pageMeta({
+  title: "Manga Öneri Asistanı — Yapay Zeka ile Kişisel Manga Önerileri",
   description:
-    "Yapay zeka destekli Manga Öneri Asistanı ile ruh haline, bütçene ve sevdiğin serilere göre hem yeni çıkan dünya mangalarını hem de canlı Türkiye fiyatlı serileri keşfet.",
-  alternates: { canonical: "/oneri-asistani" },
-};
+    "Ne okuyacağını bilmiyor musun? Yapay zeka destekli Manga Öneri Asistanı ruh haline, bütçene ve sevdiğin serilere göre Türkçe manga önerir, canlı fiyatlarıyla gösterir.",
+  path: "/oneri-asistani",
+  keywords: ["manga önerisi", "manga öner", "hangi mangayı okumalıyım", "anime gibi manga"],
+});
 
 type Props = {
   searchParams: Promise<{

@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { calendarMonthCounts, calendarVolumes, preorderVolumes } from "@/db/queries";
 import { CalendarView } from "@/components/CalendarView";
 import { currentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Manga çıkış takvimi ve ön siparişler",
-  description: "Bu ay çıkacak ve yeni çıkan Türkçe manga ciltleri, etkileşimli aylık takvim, ön siparişler ve kişisel takip takvimin.",
-  alternates: { canonical: "/takvim" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Manga Çıkış Takvimi — Bu Ay Çıkacak ve Yeni Çıkan Türkçe Mangalar",
+  description:
+    "Bu ay ve gelecek ay çıkacak Türkçe manga ciltleri, yeni çıkan mangalar, ön sipariş fiyatları ve yayınevlerinin manga çıkış tarihleri tek takvimde.",
+  path: "/takvim",
+  keywords: ["manga çıkış takvimi", "yeni çıkan mangalar", "bu ay çıkacak mangalar", "manga ön sipariş", "yeni manga"],
+});
 
 type Props = { searchParams: Promise<{ ay?: string; benim?: string; sekme?: string }> };
 

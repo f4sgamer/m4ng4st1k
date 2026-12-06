@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { listPublishers } from "@/db/queries";
 import { Cover } from "@/components/Cover";
 import { PageBand, PageHero } from "@/components/PageBand";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Manga yayınevleri",
-  description: "Türkiye'de manga yayımlayan yayınevleri ve bastıkları tüm seriler. Yayınevini seç, mangalarını ve fiyatlarını gör.",
-  alternates: { canonical: "/yayinevi" },
-};
+export const metadata: Metadata = pageMeta({
+  title: "Manga Yayınevleri — Türkiye'de Manga Basan Yayınevleri ve Serileri",
+  description:
+    "Türkiye'de Türkçe manga yayımlayan tüm yayınevleri (Gerekli Şeyler, Marmara Çizgi, Akıl Çelen, Athica ve diğerleri) ve bastıkları seriler. Yayınevini seç, mangalarını ve fiyatlarını gör.",
+  path: "/yayinevi",
+  keywords: ["manga yayınevleri", "türkçe manga yayınevi"],
+});
 
 export default async function Publishers() {
   const list = await listPublishers();

@@ -21,6 +21,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: `/haberler/${item.slug}` },
     openGraph: {
       type: "article",
+      siteName: "Mangastik",
+      locale: "tr_TR",
+      url: `/haberler/${item.slug}`,
       title: item.title,
       description: (item.highlight ?? item.summary ?? undefined)?.slice(0, 200),
       publishedTime: item.publishedAt,
