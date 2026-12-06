@@ -29,6 +29,11 @@ export interface StoreAdapter {
   lists?: string[];
   /** Yalnızca katalogdaki serilere bağlanır, yeni seri açmaz. */
   catalogOnly?: boolean;
+  /**
+   * Liste manga dışı kitapları da içeriyor (ör. yayınevinin roman + manga karışık dükkânı).
+   * Yapay zekâ eşleştirici bu mağazanın ürünleriyle yeni seri açmaz; yalnızca mevcut serilere bağlar.
+   */
+  mixedCatalog?: boolean;
   pageUrl(page: number, list?: string): string;
   parsePage(html: string): PageResult;
 }

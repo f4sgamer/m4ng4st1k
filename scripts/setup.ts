@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 import { getHandle, rows } from "../src/db/client";
 import * as s from "../src/db/schema";
 import { applyAnimeGuides } from "../src/ingest/anime-guides";
+import { undoMixedCatalogSeries } from "../src/ingest/ai-matcher";
 import { applyShelves } from "../src/ingest/shelves";
 import { fold, slugify } from "../src/lib/text";
 
@@ -65,6 +66,8 @@ async function main() {
   if (state.total > 0) {
     if (state.real > 0 || (remote && !reset) || (state.fresh && !reset)) {
       await applyShelves();
+      const mixed = await undoMixedCatalogSeries();
+      if (mixed.series) console.log(`Karışık katalog temizliği: ${mixed.series} hatalı seri geri alındı (${mixed.undone} işlem).`);
       const ag = await applyAnimeGuides();
       console.log(`Veritabanı hazır. Anime rehberi: ${ag.matched}/${ag.total} seri eşleşti, ${ag.updated} seri güncellendi.`);
       return h.close();

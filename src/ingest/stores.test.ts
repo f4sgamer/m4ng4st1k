@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { Matcher } from "./match";
 import { parseTitle } from "./parse";
-import { destekDukkan, dropPublisher, EXTRA, gerekliSeyler, idefix, kitapAmbari, kitapsec, ravza } from "./stores";
+import { destekDukkan, dropPublisher, marmaraCizgi, EXTRA, gerekliSeyler, idefix, kitapAmbari, kitapsec, ravza } from "./stores";
 
 describe("ek mağazalar", () => {
+  it("Marmara Çizgi dükkânında yayınevini sabitler, src kapağını ve 16'lık sayfalamayı okur", () => {
+    const card = `<div class="product-item"><a href="/frieren-cilt-7" class="image-wrapper"><img src="https://dukkanmarmaracizgi.tsoftstatic.com/frieren-cilt-7-O.jpg"></a><a class="add-to-cart-btn" href="#"></a><a href="/frieren-cilt-7" class="product-title">Frieren Cilt 7</a><span class="product-price">147,40</span><span class="product-price-not-discounted">220,00</span></div>`;
+    const r = marmaraCizgi.parsePage(`${card}Toplam <span>163</span> ürün<a href="?pg=2">2</a><a href="?pg=11">11</a>`);
+    expect(r.lastPage).toBe(11);
+    expect(r.items[0]).toMatchObject({
+      title: "Frieren Cilt 7", publisher: "Marmara Çizgi", price: 14740, listPrice: 22000, inStock: true,
+      url: "https://dukkan.marmaracizgi.com.tr/frieren-cilt-7", coverUrl: "https://dukkanmarmaracizgi.tsoftstatic.com/frieren-cilt-7-O.jpg",
+    });
+  });
   it("Destek Dükkan (Athica) kartlarını, ön siparişi ve kapaktaki ISBN'i okur", () => {
     const card = (slug: string, title: string, isbn: string, extra = "") => `<div class="book "><a href="/magaza/urun/${slug}" class="kitap"><img data-src="https://static.destekdukkan.com/files/urun_urunler/img/bf/500x725x2/${isbn}-front-cover.jpg" />${extra}</a><div class="yazarlar"><a class="author">Kentaro Miura</a></div><a class="publisher">Athica Books</a><a href="/magaza/urun/${slug}" class="title"><h3>${title}</h3></a><div class="fiyat-container"><span class="fiyat" data-price="182,00 TL"></span><span class="indirim" data-price="280,00 TL"></span></div><form action="/magaza/sepet/" class="addToCart"><button class="h-sepete-ekle">Sepete Ekle</button></form></div>`;
     const html = `<div class="kitap-liste">${card("berserk-21", "Berserk 21", "9786258858549", '<div class="onsiparis-arrow-container"></div>')}${card("x", "", "9786258858471")}</div><a href="?p=2">2</a><a href="?p=13">13</a>`;

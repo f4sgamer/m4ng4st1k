@@ -60,7 +60,11 @@ export const idefix: StoreAdapter = {
 };
 
 /** T-Soft altyapılı mağazaların ortak ürün listesi */
-function tsoft(key: string, name: string, origin: string, path: string, cdn: string): StoreAdapter {
+/**
+ * T-Soft altyapılı mağazalar. `publisher` verilirse karttaki marka yok sayılır: yayınevinin kendi
+ * dükkânında (ör. Marmara Çizgi) marka alanında Japon yayıncı (Shueisha, Kodansha) yazar.
+ */
+function tsoft(key: string, name: string, origin: string, path: string, cdn: string, opts: { publisher?: string } = {}): StoreAdapter {
   return {
     key, catalogOnly: true, store: { name, slug: key, homepage: `${origin}/` }, origin,
     pageUrl: (p) => `${origin}${path}${p > 1 ? `?pg=${p}` : ""}`,
@@ -75,18 +79,22 @@ function tsoft(key: string, name: string, origin: string, path: string, cdn: str
         const cartHidden = cartBtn.length === 0 || /display\s*:\s*none|d-none|hidden/i.test(`${cartBtn.attr("style") ?? ""} ${cartBtn.attr("class") ?? ""}`);
         return item(origin, {
           externalId: a.attr("href"), href: a.attr("href"), title: clean(a.text()), price: parsePrice(c.find(".product-price").first().text()),
-          listPrice: parsePrice(c.find(".product-price-not-discounted").first().text()), publisher: clean(c.find(".brand-title").first().text()),
+          listPrice: parsePrice(c.find(".product-price-not-discounted").first().text()), publisher: opts.publisher ?? clean(c.find(".brand-title").first().text()),
           author: clean(c.find(".model-info, .model-title").first().text()), inStock: !oosText && !cartHidden,
           isPreorder: detectPreorder(c.text(), null),
-          coverUrl: cover(c.find("img[data-src]").attr("data-src"), cdn),
+          coverUrl: cover(c.find("img[data-src]").attr("data-src") ?? c.find("img").first().attr("src"), cdn),
         });
       }).get());
       const total = html.match(/Toplam\s*<span[^>]*>\s*([\d.]+)\s*<\/span>\s*ürün/)?.[1];
-      return { items, cards: cards.length, lastPage: total ? Math.ceil(Number(total.replace(/\./g, "")) / 32) : 1 };
+      // Sayfa boyu mağazaya göre değişir (32 veya 16); sayfalama bağlantıları da hesaba katılır.
+      const byTotal = total ? Math.ceil(Number(total.replace(/\./g, "")) / 32) : 1;
+      const byLinks = Math.max(1, ...[...html.matchAll(/[?&]pg=(\d+)/g)].map((m) => Number(m[1])));
+      return { items, cards: cards.length, lastPage: Math.max(byTotal, byLinks) };
     },
   };
 }
 export const ravza = tsoft("ravza-kitap", "Ravza Kitap", "https://www.ravzakitap.com", "/manga-anime", "cdn.ravzakitap.com");
+export const marmaraCizgi = tsoft("marmara-cizgi", "Marmara Çizgi Dükkan", "https://dukkan.marmaracizgi.com.tr", "/manga-ve-manhwa", "dukkanmarmaracizgi.tsoftstatic.com", { publisher: "Marmara Çizgi" });
 export const istanbulKitapcisi = tsoft("istanbul-kitapcisi", "İstanbul Kitapçısı", "https://www.istanbulkitapcisi.com", "/cizgi-roman", "www.istanbulkitapcisi.com");
 
 const GS = "https://www.gerekliseyler.com.tr";
@@ -165,7 +173,8 @@ export const kitapAmbari: StoreAdapter = {
 const DD = "https://destekdukkan.com";
 /** Athica'nın bağlı olduğu Destek Medya Grubu'nun kendi mağazası (yayınevi fiyatı, ön sipariş). */
 export const destekDukkan: StoreAdapter = {
-  key: "destek-dukkan", catalogOnly: true,
+  // Athica Books listesi roman, Wattpad ve K-pop kitaplarını da içerir.
+  key: "destek-dukkan", catalogOnly: true, mixedCatalog: true,
   store: { name: "Athica (Destek Dükkan)", slug: "destek-dukkan", homepage: `${DD}/athica` },
   origin: DD,
   pageUrl: (p) => `${DD}/athica${p > 1 ? `?p=${p}` : ""}`,
@@ -194,5 +203,8 @@ export const destekDukkan: StoreAdapter = {
   },
 };
 
+/** Ürünleriyle yeni seri açılmayacak (karışık katalog) mağaza anahtarları. */
+export const MIXED_CATALOG_KEYS: ReadonlySet<string> = new Set(["destek-dukkan"]);
+
 /** Yalnızca canlı taramada ve ürün bağlantılarında doğrulanmış çalışan mağazalar. */
-export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, destekDukkan, ravza, kitapsec, istanbulKitapcisi, kitapAmbari];
+export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, destekDukkan, marmaraCizgi, ravza, kitapsec, istanbulKitapcisi, kitapAmbari];
