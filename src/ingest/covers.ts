@@ -8,6 +8,7 @@ import { volumes } from "@/db/schema";
 import { COVER_DIR } from "@/lib/covers";
 import { toneOf } from "./shelves";
 import { BlockedError, PoliteClient } from "./http";
+import { KSY_COVER_HOST } from "./stores";
 
 const HOSTS = new Set(["img.kitapyurdu.com", "i.dr.com.tr", "cdn.ravzakitap.com", "www.gerekliseyler.com.tr", "www.istanbulkitapcisi.com", "cdn.bkmkitap.com"]);
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -15,14 +16,19 @@ const MAX_BYTES = 8 * 1024 * 1024;
 /** Kapakları robots.txt'ye uyarak, sunucu başına 2 saniyede bir indirir; 480 px webp olarak saklar. */
 export async function downloadCovers(limit: number) {
   const todo = await rows<{ id: number; url: string }>(sql`
-    SELECT v.id, v.cover_url AS url FROM volumes v WHERE v.cover_url IS NOT NULL AND v.cover_file IS NULL ORDER BY v.id LIMIT ${limit}`);
+    SELECT v.id, v.cover_url AS url FROM volumes v
+    WHERE v.cover_url IS NOT NULL AND v.cover_file IS NULL
+      -- İndirilemeyecek sunuculardaki kapaklar kotayı doldurmasın.
+      AND (substring(v.cover_url from '^https://([^/]+)/') IN (${sql.join([...HOSTS].map((h) => sql`${h}`), sql`, `)})
+           OR substring(v.cover_url from '^https://([^/]+)/') ~ ${KSY_COVER_HOST.source})
+    ORDER BY v.id DESC LIMIT ${limit}`);
   if (!todo.length) return console.log("Kapaklar güncel.");
   await mkdir(COVER_DIR, { recursive: true });
   const db = await getDb();
   const byHost = new Map<string, typeof todo>();
   for (const t of todo) {
     const host = URL.parse(t.url)?.hostname ?? "";
-    if (HOSTS.has(host)) byHost.set(host, [...(byHost.get(host) ?? []), t]);
+    if (HOSTS.has(host) || KSY_COVER_HOST.test(host)) byHost.set(host, [...(byHost.get(host) ?? []), t]);
   }
   let done = 0, failed = 0;
   await Promise.all([...byHost].map(async ([host, list]) => {

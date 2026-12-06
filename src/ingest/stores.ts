@@ -218,6 +218,13 @@ type WooProduct = {
 const wooPrice = (v: string | undefined, minor = 2) => Math.round(Number(v) * 10 ** (2 - minor)) || null;
 const htmlText = (s: string | undefined) => clean(cheerio.load(s ?? "").text());
 
+/** Komik Şeyler görselleri kendi alan adından ya da WordPress görsel CDN'inden (i0.wp.com…) gelir. */
+export const KSY_COVER_HOST = /^((www\.|cdn\.)?komikseyler\.com\.tr|i[0-3]\.wp\.com)$/;
+function ksyCover(url: string | undefined): string | null {
+  const u = URL.parse(url ?? "");
+  return u && u.protocol === "https:" && KSY_COVER_HOST.test(u.hostname) ? u.href : null;
+}
+
 /** İthal İngilizce baskıların adlarındaki işaretler (Türkçe baskılar "Cilt" der). */
 const ENGLISH_EDITION = /\b(vol|volume|omnibus|perfect edition|full color|deluxe edition|collector s edition|hardcover|paperback|3 in 1|2 in 1)\b/;
 
@@ -258,7 +265,7 @@ export const komikSeyler: StoreAdapter = {
         author: clean(attr(/yazar|cizer|author/) ?? ""), isbn,
         inStock: x.is_purchasable !== false && (x.is_in_stock !== false || x.is_on_backorder === true),
         isPreorder,
-        coverUrl: cover(x.images?.[0]?.src, "komikseyler.com.tr"),
+        coverUrl: ksyCover(x.images?.[0]?.src),
       });
       // Kutulu setler çoğu zaman ayrı "Kutu Set" kategorisinde durur; Batı çizgi romanı değilse manga sayılır.
       const g = fold(groups.join(" "));

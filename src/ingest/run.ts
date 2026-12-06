@@ -294,6 +294,10 @@ export async function matchAll() {
   }
   // Bu turda yeni bağlanan ön sipariş ilanlarının cildi de hemen "ön sipariş" görünsün.
   await syncPreorders();
+  // Kapağı olmayan ciltlere, bağlı ilanlardan sonradan gelen kapak işlenir (ilk eşleşmede kapak yoksa boş kalıyordu).
+  await db.execute(sql`
+    UPDATE volumes v SET cover_url = (SELECT l.cover_url FROM listings l WHERE l.volume_id = v.id AND l.cover_url IS NOT NULL ORDER BY l.id LIMIT 1)
+    WHERE v.cover_url IS NULL AND EXISTS (SELECT 1 FROM listings l WHERE l.volume_id = v.id AND l.cover_url IS NOT NULL)`);
 }
 
 /** Mağaza listesindeki sıra, gerçek tıklama verisi birikene kadar popülerlik göstergesidir. */
