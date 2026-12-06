@@ -11,6 +11,7 @@ import { PageBand, PageHero } from "./PageBand";
 const MONTH_FMT = new Intl.DateTimeFormat("tr-TR", { month: "long", year: "numeric", timeZone: "UTC" });
 const SHORT_FMT = new Intl.DateTimeFormat("tr-TR", { month: "short", timeZone: "UTC" });
 const DAY_LONG_FMT = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", weekday: "long", timeZone: "UTC" });
+const DAY_CARD_FMT = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" });
 const WEEKDAY_FMT = new Intl.DateTimeFormat("tr-TR", { weekday: "short", timeZone: "UTC" });
 
 const WEEKDAYS = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"] as const;
@@ -80,7 +81,7 @@ export function CalendarView({
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [publisher, setPublisher] = useState<string>("Tümü");
   const [query, setQuery] = useState<string>("");
-  const [view, setView] = useState<ViewMode>("list");
+  const [view, setView] = useState<ViewMode>("grid");
   const [mobileGrid, setMobileGrid] = useState<boolean>(false);
 
   const cur = shiftMonth(year, month, 0);
@@ -456,19 +457,19 @@ export function CalendarView({
                   <div className="flex shrink-0 gap-1" role="group" aria-label="Görünüm biçimi">
                     <button
                       type="button"
-                      onClick={() => setView("list")}
-                      aria-pressed={view === "list"}
-                      className={`tab text-xs ${view === "list" ? "tab-on" : ""}`}
-                    >
-                      Liste
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => setView("grid")}
                       aria-pressed={view === "grid"}
                       className={`tab text-xs ${view === "grid" ? "tab-on" : ""}`}
                     >
                       Kart
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setView("list")}
+                      aria-pressed={view === "list"}
+                      className={`tab text-xs ${view === "list" ? "tab-on" : ""}`}
+                    >
+                      Liste
                     </button>
                   </div>
                 </div>
@@ -509,6 +510,25 @@ export function CalendarView({
                     )}
                   </div>
                 </div>
+              ) : view === "grid" ? (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                  {filtered.map((v, i) => {
+                    const date = v.releaseDate;
+                    const rel = date ? relativeDay(date, todayIso) : "Tarih bekleniyor";
+                    return (
+                      <div key={v.id} className="grid min-w-0 grid-rows-[auto_1fr]">
+                        <time
+                          dateTime={date ?? undefined}
+                          className={`cal-cdate ${date === todayIso ? "cal-cdate-today" : date && date < todayIso ? "cal-cdate-past" : ""}`}
+                        >
+                          <b>{date ? DAY_CARD_FMT.format(isoDate(date)) : "Tarihsiz"}</b>
+                          {rel && <span>{rel}</span>}
+                        </time>
+                        <MangaCard v={v} eager={i < 5} />
+                      </div>
+                    );
+                  })}
+                </div>
               ) : (
                 <div className="space-y-5">
                   {byDay.map(([date, list]) => {
@@ -547,8 +567,7 @@ export function CalendarView({
                             <span className="opacity-80">{list.length} cilt</span>
                           </div>
 
-                          {view === "list" ? (
-                            <ul className="mag-toc cal-toc">
+                          <ul className="mag-toc cal-toc">
                               {list.map((v) => (
                                 <li key={v.id}>
                                   <Link href={`/manga/${v.slug}`} prefetch={false}>
@@ -582,13 +601,6 @@ export function CalendarView({
                                 </li>
                               ))}
                             </ul>
-                          ) : (
-                            <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                              {list.map((v) => (
-                                <MangaCard key={v.id} v={v} />
-                              ))}
-                            </div>
-                          )}
                         </div>
                       </section>
                     );
