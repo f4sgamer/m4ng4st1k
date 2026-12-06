@@ -45,6 +45,11 @@ export const STORE_LOGOS: Record<string, StoreLogoAsset> = {
     icon: "/logos/istanbul-kitapcisi-icon.svg",
     fullBleedIcon: true,
   },
+  "destek-dukkan": {
+    full: "/logos/destek-dukkan.png",
+    icon: "/logos/destek-dukkan.png",
+    compactFull: true,
+  },
   "kitap-ambari": {
     full: "/logos/kitap-ambari.png",
     icon: "/logos/kitap-ambari-icon.png",
@@ -88,6 +93,7 @@ export function resolveStoreLogo(slug?: string | null, name?: string): StoreLogo
   if (f.includes("kitapsec")) return STORE_LOGOS.kitapsec;
   if (f.includes("istanbul")) return STORE_LOGOS["istanbul-kitapcisi"];
   if (f.includes("ambar")) return STORE_LOGOS["kitap-ambari"];
+  if (f.includes("destek dukkan") || f.includes("athica")) return STORE_LOGOS["destek-dukkan"];
   if (f.includes("bkm")) return STORE_LOGOS["bkm-kitap"];
   if (f.includes("pandora")) return STORE_LOGOS.pandora;
   return null;

@@ -1,9 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { Matcher } from "./match";
 import { parseTitle } from "./parse";
-import { dropPublisher, EXTRA, gerekliSeyler, idefix, kitapAmbari, kitapsec, ravza } from "./stores";
+import { destekDukkan, dropPublisher, EXTRA, gerekliSeyler, idefix, kitapAmbari, kitapsec, ravza } from "./stores";
 
 describe("ek mağazalar", () => {
+  it("Destek Dükkan (Athica) kartlarını, ön siparişi ve kapaktaki ISBN'i okur", () => {
+    const card = (slug: string, title: string, isbn: string, extra = "") => `<div class="book "><a href="/magaza/urun/${slug}" class="kitap"><img data-src="https://static.destekdukkan.com/files/urun_urunler/img/bf/500x725x2/${isbn}-front-cover.jpg" />${extra}</a><div class="yazarlar"><a class="author">Kentaro Miura</a></div><a class="publisher">Athica Books</a><a href="/magaza/urun/${slug}" class="title"><h3>${title}</h3></a><div class="fiyat-container"><span class="fiyat" data-price="182,00 TL"></span><span class="indirim" data-price="280,00 TL"></span></div><form action="/magaza/sepet/" class="addToCart"><button class="h-sepete-ekle">Sepete Ekle</button></form></div>`;
+    const html = `<div class="kitap-liste">${card("berserk-21", "Berserk 21", "9786258858549", '<div class="onsiparis-arrow-container"></div>')}${card("x", "", "9786258858471")}</div><a href="?p=2">2</a><a href="?p=13">13</a>`;
+    const r = destekDukkan.parsePage(html);
+    expect(r).toMatchObject({ cards: 2, lastPage: 13 });
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]).toMatchObject({
+      title: "Berserk 21", author: "Kentaro Miura", publisher: "Athica", price: 18200, listPrice: 28000,
+      inStock: true, isPreorder: true, isbn: "9786258858549", url: "https://destekdukkan.com/magaza/urun/berserk-21",
+    });
+  });
   it("idefix yayınevi önekini atar", () => {
     const data = { props: { pageProps: { categoryData: { recordCount: 995, limit: 24, items: [{ brandName: "Athica Yayınları", variants: [{ id: 3, price: 176.12, handleUrl: "/berserk-p-3", stock: 5, originalName: "Athica Yayınları Berserk Cilt 1" }] }, { brandName: "X", variants: [{ id: 4, price: 10, handleUrl: "https://kotu.example/a", stock: 1, originalName: "Y" }] }] } } } };
     const r = idefix.parsePage(`<script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script>`);

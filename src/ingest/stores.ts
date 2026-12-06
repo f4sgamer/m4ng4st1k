@@ -162,5 +162,37 @@ export const kitapAmbari: StoreAdapter = {
   },
 };
 
+const DD = "https://destekdukkan.com";
+/** Athica'nın bağlı olduğu Destek Medya Grubu'nun kendi mağazası (yayınevi fiyatı, ön sipariş). */
+export const destekDukkan: StoreAdapter = {
+  key: "destek-dukkan", catalogOnly: true,
+  store: { name: "Athica (Destek Dükkan)", slug: "destek-dukkan", homepage: `${DD}/athica` },
+  origin: DD,
+  pageUrl: (p) => `${DD}/athica${p > 1 ? `?p=${p}` : ""}`,
+  parsePage(html) {
+    const $ = cheerio.load(html);
+    const cards = $(".kitap-liste .book");
+    const items = found(cards.map((_, el) => {
+      const c = $(el);
+      const a = c.find("a.title").first();
+      const img = c.find("img").first().attr("data-src");
+      return item(DD, {
+        externalId: a.attr("href"), href: a.attr("href"), title: clean(a.text()),
+        author: clean(c.find(".yazarlar .author").first().text()),
+        // Sitede "Athica Books" yazıyor; katalogdaki yayınevi anahtarı "Athica".
+        publisher: "Athica",
+        price: parsePrice(c.find(".fiyat").attr("data-price") ?? ""),
+        listPrice: parsePrice(c.find(".indirim").attr("data-price") ?? ""),
+        inStock: c.find(".h-sepete-ekle, form.addToCart").length > 0,
+        isPreorder: c.find(".onsiparis-arrow-container, .onsiparis-container").length > 0,
+        coverUrl: cover(img, "static.destekdukkan.com"),
+        // Kapak dosya adı ISBN'dir: .../9786258858549-front-cover.jpg
+        isbn: img?.match(/\/(97[89]\d{10})-/)?.[1] ?? null,
+      });
+    }).get());
+    return { items, cards: cards.length, lastPage: Math.max(1, ...[...html.matchAll(/[?&]p=(\d+)/g)].map((m) => Number(m[1]))) };
+  },
+};
+
 /** Yalnızca canlı taramada ve ürün bağlantılarında doğrulanmış çalışan mağazalar. */
-export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, ravza, kitapsec, istanbulKitapcisi, kitapAmbari];
+export const EXTRA: StoreAdapter[] = [idefix, gerekliSeyler, destekDukkan, ravza, kitapsec, istanbulKitapcisi, kitapAmbari];
