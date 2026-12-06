@@ -19,8 +19,12 @@ export function searchTokens(q: string): string[] {
 }
 
 /** Numarasız (tek ciltlik) eserlerde numara 0'dır. */
-export const volumeName = (title: string, number: number, label?: string | null) => (number ? `${title} ${label ?? number}. Cilt` : title);
-export const volumeShort = (number: number, label?: string | null) => (number ? `${label ?? number}. Cilt` : "Tek cilt");
+/** Kutulu set gibi adı harf içeren etiketler ("Part 1 + Part 2 Kutulu Set") olduğu gibi gösterilir; "25-26" gibi aralıklar cilt sayılır. */
+const named = (label?: string | null): label is string => !!label && /[a-zçğıöşü]/i.test(label);
+export const volumeName = (title: string, number: number, label?: string | null) =>
+  named(label) ? `${title} ${label}` : number ? `${title} ${label ?? number}. Cilt` : title;
+export const volumeShort = (number: number, label?: string | null) =>
+  named(label) ? label : number ? `${label ?? number}. Cilt` : "Tek cilt";
 
 export const formatPrice = (kurus: number) =>
   new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: 2 }).format(kurus / 100);

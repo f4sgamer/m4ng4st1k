@@ -17,7 +17,7 @@ import { flushMail } from "../src/lib/mail";
 import { ingestNews } from "../src/ingest/news";
 import { syncCatalogMetadata } from "../src/ingest/catalog-sync";
 import { runAiAutoMatcher } from "../src/ingest/ai-matcher";
-import { deactivateBrokenStores, ingestStore, matchAll, purgeSample, refreshRanks, removeEmpty } from "../src/ingest/run";
+import { deactivateBrokenStores, ingestStore, matchAll, purgeSample, refreshRanks, removeEmpty, syncPreorders } from "../src/ingest/run";
 
 async function rebuild() {
   const [c] = await rows<{ n: number }>(sql`SELECT ((SELECT count(*) FROM favorites) + (SELECT count(*) FROM collection_items) + (SELECT count(*) FROM price_alerts))::int AS n`);
@@ -62,6 +62,7 @@ async function main() {
     } catch (e) { console.error("AI Eşleştirme:", e); }
   }
   await removeEmpty();
+  await syncPreorders();
   await applyGenres();
   try {
     const sync = await syncCatalogMetadata(Number(opt("anilist") ?? 30));

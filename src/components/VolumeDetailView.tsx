@@ -268,7 +268,7 @@ export function VolumeDetailView({
                       title={`${volumeShort(v.number, v.label)}: ${v.price === null ? "stokta yok" : formatPrice(v.price)}`}
                       className={`chip ${v.price === null ? "chip-out" : ""} ${owned?.includes(v.id) ? "chip-own" : ""} ${v.slug === loading ? "opacity-50" : ""}`}
                     >
-                      {v.label ?? (v.number || "•")}
+                      {v.label && /[a-zçğıöşü]/i.test(v.label) ? "Set" : v.label ?? (v.number || "•")}
                     </button>
                   </li>
                 ))}

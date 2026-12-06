@@ -94,11 +94,13 @@ export const volumes = pgTable("volumes", {
   releaseDate: date("release_date"),
   /** Yayınevi veya mağazalarda ön siparişe açılmış cilt. */
   isPreorder: boolean("is_preorder").notNull().default(false),
+  /** Yayınevinin kutulu seti (birden çok cilt tek üründe). number aralığın ilk cildidir; label setin adıdır. */
+  isSet: boolean("is_set").notNull().default(false),
   /** Türkçe karakterleri sadeleştirilmiş arama metni (lib/text.ts içindeki fold). */
   searchText: text("search_text").notNull(),
   createdAt: createdAt(),
 }, (t) => [
-  uniqueIndex("volumes_series_number_uq").on(t.seriesId, t.number),
+  uniqueIndex("volumes_series_number_uq").on(t.seriesId, t.number).where(sql`NOT ${t.isSet}`),
   index("volumes_release_idx").on(t.releaseDate),
   index("volumes_amazon_asin_idx").on(t.amazonAsin),
 ]);

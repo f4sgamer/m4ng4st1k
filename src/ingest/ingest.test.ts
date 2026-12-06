@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { detectPreorder, dr, kitapyurdu, parsePrice, type RawItem } from "./adapters";
 import { parseRobots, robotsAllows } from "./http";
 import { Matcher } from "./match";
-import { isbn13, mangaFilter, parseTitle, publisherKey, seriesKey } from "./parse";
+import { isbn13, mangaFilter, parseBoxSet, parseTitle, publisherKey, seriesKey } from "./parse";
+import { volumeName, volumeShort } from "@/lib/text";
 
 describe("başlık", () => {
   it.each([
@@ -61,6 +62,7 @@ describe("filtre", () => {
   it.each([
     [{}, true], [{ category: "Kitap > Roman" }, false], [{ language: "İngilizce" }, false], [{ title: "Naruto Artbook" }, false],
     [{ title: "Titana Saldırı 1 - 5 - Manga Set" }, false], [{ title: "Kendi Manganızı Çizin" }, false], [{ title: "Barbar Conan 1" }, false], [{ title: "Teogonia - Cilt 3 - Cilt 4 - 2 Kitap Bir Arada" }, false],
+    [{ title: "JoJo Part 1 + Part 2 Bunkobon Kutulu Set" }, true], [{ title: "Naruto Kutulu Defter" }, false], [{ title: "Star Wars Kutu Seti" }, false],
     [{ title: "Yakuzanın Çocuk Bakım Rehberi 5" }, true], [{ title: "Görevimiz Hijyen - Süper Kızlar Takımı 1" }, true],
   ])("%o", (o, ok) => expect(mangaFilter(item(o)).ok).toBe(ok));
   it("yayınevi anahtarı", () => {
@@ -98,6 +100,23 @@ describe("eşleştirme", () => {
   it("yazım farkı + aynı yazar", () => expect(make().decide({ ...inp, title: "Ölüm Defterii 1" })).toMatchObject({ kind: "volume" }));
   it("farklı yayınevi ayrı seridir", () => expect(make().decide({ ...inp, publisherId: 2 })).toMatchObject({ kind: "newSeries" }));
   it("şüpheli ad onaya düşer", () => expect(make().decide({ ...inp, title: "Death Note Kısa Öyküler 1" })).toMatchObject({ kind: "pending" }));
+  it("kutulu set yeni seri açar", () => expect(make().decide({ ...inp, title: "JoJo Part 1 + Part 2 Bunkobon Kutulu Set", publisherId: 3 }))
+    .toMatchObject({ kind: "newSeries", title: "JoJo", label: "Part 1 + Part 2 Bunkobon Kutulu Set", isSet: true }));
+  it("kutulu set mevcut seriye ayrı ürün olarak bağlanır", () => {
+    const m = make();
+    expect(m.decide({ ...inp, title: "Death Note Kutulu Set" })).toMatchObject({ kind: "newVolume", seriesId: 1, number: 1, isSet: true, label: "Kutulu Set" });
+    m.addVolume({ id: 11, seriesId: 1, number: 1, isbn: null, isSet: true, label: "Kutulu Set" });
+    expect(m.decide({ ...inp, title: "Death Note Kutulu Set" })).toMatchObject({ kind: "volume", volumeId: 11 });
+    expect(m.decide({ ...inp, title: "Death Note Sert Kapaklı Kutulu Set" })).toMatchObject({ kind: "newVolume", isSet: true });
+    expect(m.decide(inp)).toMatchObject({ kind: "volume", volumeId: 10 });
+  });
+  it("katalog dışı mağazada kutulu set seri açmaz", () => expect(make().decide({ ...inp, title: "JoJo Kutulu Set", publisherId: 3, catalogOnly: true })).toMatchObject({ kind: "pending" }));
+  it("kutu set adı ve gösterimi", () => {
+    expect(parseBoxSet("JoJo Part 1 + Part 2 Bunkobon Sert Kapaklı Kutulu Set")).toEqual({ series: "JoJo", label: "Part 1 + Part 2 Bunkobon Sert Kapaklı Kutulu Set", number: 1 });
+    expect(parseBoxSet("Ölüm Defteri / Death Note 1-12 Kutulu Set")).toMatchObject({ series: "Ölüm Defteri / Death Note", number: 1 });
+    expect(volumeName("JoJo", 1, "Part 1 + Part 2 Kutulu Set")).toBe("JoJo Part 1 + Part 2 Kutulu Set");
+    expect(volumeShort(25, "25-26")).toBe("25-26. Cilt");
+  });
   it("özel baskı onaya düşer", () => expect(make().decide({ ...inp, title: "Death Note 1 - Şömizli" })).toMatchObject({ kind: "pending" }));
 });
 

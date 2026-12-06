@@ -1073,6 +1073,8 @@ async function loadRuntimeCatalog(): Promise<RuntimeCatalog> {
     volumeById.set(v.id, info);
     usedVolumeSlugs.add(v.slug);
     if (v.isbn) volumeByIsbn.set(v.isbn, v.id);
+    // Kutulu setler tekil cilt numarası taşımaz; cilt eşleştirmesine karışmasın.
+    if (v.isSet) continue;
     const list = volumesBySeries.get(v.seriesId) ?? [];
     list.push(info);
     volumesBySeries.set(v.seriesId, list);
