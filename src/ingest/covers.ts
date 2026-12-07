@@ -53,6 +53,20 @@ export async function downloadCovers(limit: number) {
   console.log(`Kapak: ${done} indirildi, ${failed} hata.`);
 }
 
+const DR = "https://www.dr.com.tr";
+/**
+ * D&R'ın ISBN araması robots.txt'de yasak (/search?); D&R'dan alınan yazılı izinle yalnızca
+ * "/search?q=<ISBN>" biçimindeki istekler bu kuraldan muaf tutulur.
+ */
+const DR_ISBN_SEARCH = /^\/search\?q=97[89]\d{10}$/;
+/** D&R ISBN araması ürün sayfasına yönlendirir; sayfadaki gtin13 birebir aynıysa kapak alınır. */
+export function drCoverForIsbn(html: string, isbn: string): string | null {
+  if (html.match(/"gtin13"\s*:\s*"(\d{13})"/)?.[1] !== isbn) return null;
+  const src = cheerio.load(html)('meta[property="og:image"]').attr("content")?.replace(/\/cache\/[^/]+\//, "/cache/600x600-0/");
+  const u = URL.parse(src ?? "");
+  return u && u.protocol === "https:" && u.hostname === "i.dr.com.tr" ? u.href : null;
+}
+
 const KS = "https://www.kitapsec.com";
 /** Kitapseç ISBN aramasındaki, ISBN'i birebir aynı ürünün kapağı. */
 export function kitapsecCoverForIsbn(html: string, isbn: string): string | null {
@@ -64,7 +78,7 @@ export function kitapsecCoverForIsbn(html: string, isbn: string): string | null 
 }
 
 /**
- * Hiçbir mağazada kapağı olmayan ama ISBN'i bilinen ciltlerin kapağını Kitapseç'in ISBN aramasından bulur
+ * Hiçbir mağazada kapağı olmayan ama ISBN'i bilinen ciltlerin kapağını D&R'ın, bulunamazsa Kitapseç'in ISBN aramasından bulur
  * (ör. yalnızca yayınevi dükkânında satılan ciltler). Bulunamayan cilt bir hafta sonra yeniden denenir.
  */
 export async function findCoversByIsbn(limit: number) {
@@ -75,11 +89,20 @@ export async function findCoversByIsbn(limit: number) {
     ORDER BY v.id DESC LIMIT ${limit}`);
   if (!todo.length) return;
   const db = await getDb();
-  const http = new PoliteClient(KS, 2000);
-  let found = 0, errors = 0;
+  const dr = new PoliteClient(DR, 2000, DR_ISBN_SEARCH);
+  const ks = new PoliteClient(KS, 2000);
+  let found = 0, errors = 0, drOk = true;
   for (const t of todo) {
     try {
-      const url = kitapsecCoverForIsbn(await http.get(`${KS}/Arama/index.php?a=${t.isbn}`), t.isbn);
+      let url: string | null = null;
+      if (drOk) {
+        try { url = drCoverForIsbn(await dr.get(`${DR}/search?q=${t.isbn}`), t.isbn); }
+        catch (e) {
+          // Bulunamayan ISBN 404 verebilir; engellenirsek D&R'ı bu tur için bırak.
+          if (e instanceof BlockedError && /reddetti|robots|Başka siteye/.test(e.message)) drOk = false;
+        }
+      }
+      url ??= kitapsecCoverForIsbn(await ks.get(`${KS}/Arama/index.php?a=${t.isbn}`), t.isbn);
       await db.update(volumes).set({ coverCheckedAt: new Date(), ...(url ? { coverUrl: url } : {}) }).where(eq(volumes.id, t.id));
       if (url) found++;
     } catch (e) {

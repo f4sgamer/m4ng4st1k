@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Matcher } from "./match";
 import { parseTitle } from "./parse";
 import { destekDukkan, dropPublisher, marmaraCizgi, EXTRA, gerekliSeyler, idefix, kitapAmbari, kitapsec, komikSeyler, ravza } from "./stores";
-import { kitapsecCoverForIsbn } from "./covers";
+import { drCoverForIsbn, kitapsecCoverForIsbn } from "./covers";
 
 describe("ek mağazalar", () => {
   it("Marmara Çizgi dükkânında yayınevini sabitler, src kapağını ve 16'lık sayfalamayı okur", () => {
@@ -123,5 +123,22 @@ describe("kapaklar", () => {
     expect(kitapsecCoverForIsbn(html, "9786258630657")).toBe("https://cdn.kitapsec.com/image/urun/y.webp");
     expect(kitapsecCoverForIsbn(html, "9786258630923")).toBeNull();
     expect(kitapsecCoverForIsbn(html.replace("cdn.kitapsec.com", "evil.example"), "9786258630664")).toBeNull();
+  });
+});
+
+describe("D&R ISBN kapak araması", () => {
+  const page = `<meta property="og:image" content="https://i.dr.com.tr/cache/500x400-0/originals/0002250489001-1.jpg" /><script>{"gtin13": "9786258630657"}</script>`;
+  it("gtin13 aynıysa büyük kapağı alır, değilse almaz", () => {
+    expect(drCoverForIsbn(page, "9786258630657")).toBe("https://i.dr.com.tr/cache/600x600-0/originals/0002250489001-1.jpg");
+    expect(drCoverForIsbn(page, "9786258630923")).toBeNull();
+    expect(drCoverForIsbn(page.replace("i.dr.com.tr", "evil.example"), "9786258630657")).toBeNull();
+  });
+  it("robots.txt istisnası yalnızca ISBN araması için", async () => {
+    const { parseRobots, robotsAllows } = await import("./http");
+    const { rules } = parseRobots("User-agent: *\nDisallow: /search?");
+    expect(robotsAllows(rules, "/search?q=9786258630657")).toBe(false);
+    const allow = /^\/search\?q=97[89]\d{10}$/;
+    expect(allow.test("/search?q=9786258630657")).toBe(true);
+    expect(allow.test("/search?q=naruto")).toBe(false);
   });
 });

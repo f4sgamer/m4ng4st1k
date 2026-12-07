@@ -46,7 +46,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export class PoliteClient {
   private last = 0;
   private robots?: Promise<{ rules: Rule[]; delayMs: number }>;
-  constructor(private origin: string, private intervalMs: number) {}
+  /**
+   * allowPaths: site sahibinin yazılı izniyle robots.txt'nin yasakladığı yollardan yalnızca bunlara istek atılabilir
+   * (ör. D&R ISBN araması). Diğer tüm robots.txt kuralları geçerli kalır.
+   */
+  constructor(private origin: string, private intervalMs: number, private allowPaths?: RegExp) {}
 
   private async raw(url: string) {
     const wait = this.last + this.intervalMs - Date.now();
@@ -82,7 +86,7 @@ export class PoliteClient {
     const u = new URL(url);
     if (u.origin !== this.origin) throw new Error(`Beklenmeyen adres: ${url}`);
     const { rules } = await (this.robots ??= this.loadRobots());
-    if (!robotsAllows(rules, u.pathname + u.search)) throw new BlockedError(`robots.txt izin vermiyor: ${url}`);
+    if (!robotsAllows(rules, u.pathname + u.search) && !this.allowPaths?.test(u.pathname + u.search)) throw new BlockedError(`robots.txt izin vermiyor: ${url}`);
     for (let attempt = 0; ; attempt++) {
       let error: string;
       try {
