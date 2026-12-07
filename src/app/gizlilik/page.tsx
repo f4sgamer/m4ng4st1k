@@ -27,7 +27,7 @@ export default function Privacy() {
 
           <H>Neden işlenir</H>
           <p>
-            Hesabını çalıştırmak, seçtiğin ciltleri göstermek ve istediğin fiyat alarmlarını iletmek için; hukuki dayanak, üyelik ilişkisinin kurulması ve yürütülmesidir. Reklam e-postası gönderilmez, veriler satılmaz.
+            Hesabını çalıştırmak, seçtiğin ciltleri göstermek ve istediğin fiyat alarmlarını iletmek için; hukuki dayanak, üyelik ilişkisinin kurulması ve yürütülmesidir. Veriler satılmaz.
           </p>
 
           <H>Topluluk içerikleri</H>
