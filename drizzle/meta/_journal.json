@@ -148,6 +148,13 @@
       "when": 1796800004000,
       "tag": "0020_topluluk",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796800005000,
+      "tag": "0021_admin_icerik",
+      "breakpoints": true
     }
   ]
 }
