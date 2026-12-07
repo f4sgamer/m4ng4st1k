@@ -739,3 +739,110 @@ export const assistantSettings = pgTable("assistant_settings", {
 
 
 
+
+/* ---------- Topluluk: cilt incelemeleri, tartışmalar, bildirimler, şikâyetler ---------- */
+/**
+ * Cilt bazlı baskı değerlendirmesi. Puanlar 1–5 (her eksen isteğe bağlı), yorum isteğe bağlı.
+ * spoilerUpTo: yorum bu serinin kaçıncı cildine kadar spoiler içeriyor (null = spoiler yok).
+ */
+export const volumeReviews = pgTable("volume_reviews", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  volumeId: integer("volume_id").notNull().references(() => volumes.id, { onDelete: "cascade" }),
+  rTranslation: integer("r_translation"),
+  rPrint: integer("r_print"),
+  rCover: integer("r_cover"),
+  rValue: integer("r_value"),
+  body: text("body"),
+  spoilerUpTo: integer("spoiler_up_to"),
+  hidden: boolean("hidden").notNull().default(false),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("volume_reviews_user_volume_uq").on(t.userId, t.volumeId),
+  index("volume_reviews_volume_idx").on(t.volumeId, t.createdAt),
+  index("volume_reviews_created_idx").on(t.createdAt),
+]);
+
+/** "Faydalı" oyları. */
+export const reviewVotes = pgTable("review_votes", {
+  reviewId: integer("review_id").notNull().references(() => volumeReviews.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.reviewId, t.userId] })]);
+
+/**
+ * Seri tartışma başlıkları.
+ * kind: "discussion" (kullanıcı başlığı), "release" (çıkış günü, otomatik), "question" (cilt sahiplerine soru), "club" (Ayın Serisi)
+ * userId null ise başlığı Mangastik açmıştır.
+ */
+export const threads = pgTable("threads", {
+  id: serial("id").primaryKey(),
+  seriesId: integer("series_id").notNull().references(() => series.id, { onDelete: "cascade" }),
+  volumeId: integer("volume_id").references(() => volumes.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  kind: text("kind").notNull().default("discussion"),
+  title: text("title").notNull(),
+  body: text("body"),
+  spoilerUpTo: integer("spoiler_up_to"),
+  pinned: boolean("pinned").notNull().default(false),
+  locked: boolean("locked").notNull().default(false),
+  hidden: boolean("hidden").notNull().default(false),
+  postCount: integer("post_count").notNull().default(0),
+  lastPostAt: ts("last_post_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [
+  index("threads_series_idx").on(t.seriesId, t.lastPostAt),
+  index("threads_last_idx").on(t.lastPostAt),
+  index("threads_volume_idx").on(t.volumeId),
+  uniqueIndex("threads_release_uq").on(t.volumeId).where(sql`kind = 'release'`),
+]);
+
+/** Yorumlar: bir başlığa, habere ya da bir cilt incelemesine yazılır (tam olarak biri dolu). */
+export const posts = pgTable("posts", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  threadId: integer("thread_id").references(() => threads.id, { onDelete: "cascade" }),
+  newsId: integer("news_id").references(() => newsItems.id, { onDelete: "cascade" }),
+  reviewId: integer("review_id").references(() => volumeReviews.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  spoilerUpTo: integer("spoiler_up_to"),
+  hidden: boolean("hidden").notNull().default(false),
+  createdAt: createdAt(),
+}, (t) => [
+  index("posts_thread_idx").on(t.threadId, t.createdAt),
+  index("posts_news_idx").on(t.newsId, t.createdAt),
+  index("posts_review_idx").on(t.reviewId, t.createdAt),
+  index("posts_user_idx").on(t.userId, t.createdAt),
+  check("posts_one_target", sql`num_nonnulls(thread_id, news_id, review_id) = 1`),
+]);
+
+/** Sitenin geneli için bildirimler (pazar bildirimlerinden ayrı). */
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+  kind: text("kind").notNull(),
+  text: text("text").notNull(),
+  href: text("href"),
+  readAt: ts("read_at"),
+  createdAt: createdAt(),
+}, (t) => [index("notifications_user_idx").on(t.userId, t.createdAt)]);
+
+/** Topluluk içeriği şikâyetleri. targetKind: "review" | "post" | "thread" */
+export const contentReports = pgTable("content_reports", {
+  id: serial("id").primaryKey(),
+  reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
+  targetKind: text("target_kind").notNull(),
+  targetId: integer("target_id").notNull(),
+  reason: text("reason").notNull(),
+  details: text("details"),
+  /** "open" | "removed" | "dismissed" */
+  status: text("status").notNull().default("open"),
+  handledBy: uuid("handled_by").references(() => users.id, { onDelete: "set null" }),
+  handledAt: ts("handled_at"),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex("content_reports_uq").on(t.reporterId, t.targetKind, t.targetId),
+  index("content_reports_status_idx").on(t.status, t.createdAt),
+]);

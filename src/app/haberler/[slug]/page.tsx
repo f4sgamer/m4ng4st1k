@@ -9,6 +9,10 @@ import { PageBand, PageHero } from "@/components/PageBand";
 import { getAdSettings } from "@/lib/ads";
 import { SITE_URL } from "@/lib/config";
 import { formatPrice } from "@/lib/text";
+import { CannotPost, CommentForm } from "@/components/community/CommunityForms";
+import { PostItem } from "@/components/community/CommunityBits";
+import { currentUser } from "@/lib/auth";
+import { newsComments, postingProblem } from "@/lib/community";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -36,7 +40,8 @@ export default async function NewsDetailPage({ params }: Props) {
   const item = await getNewsBySlug((await params).slug);
   if (!item) notFound();
 
-  const [related, ads] = await Promise.all([relatedMangaForNews(item), getAdSettings()]);
+  const [related, ads, comments, user] = await Promise.all([relatedMangaForNews(item), getAdSettings(), newsComments(item.id), currentUser()]);
+  const problem = postingProblem(user);
 
   const published = new Intl.DateTimeFormat("tr-TR", {
     dateStyle: "long",
@@ -150,6 +155,26 @@ export default async function NewsDetailPage({ params }: Props) {
             <AdBanner client={ads.adsenseClient} slot={ads.slotNews} />
           )}
         </article>
+      </PageBand>
+
+      <PageBand tone="wh" ariaLabelledBy="haber-yorumlari" className="border-t-[3px] border-[var(--mag-border)]">
+        <section className="mx-auto max-w-3xl space-y-3">
+          <h2 id="haber-yorumlari" className="mag-section-h2">Okur yorumları ({comments.length})</h2>
+          {comments.length > 0 ? (
+            <ul>
+              {comments.map((p) => (
+                <PostItem key={p.id} p={p} viewerId={user?.id ?? null} readUpTo={0} anchor={`yorum-${p.id}`} />
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">Bu haber hakkında ne düşünüyorsun? İlk yorumu sen yaz.</p>
+          )}
+          {problem ? (
+            <CannotPost problem={problem} back={`/haberler/${item.slug}`} />
+          ) : (
+            <CommentForm target="news" targetId={item.id} placeholder="Bu haber hakkında ne düşünüyorsun?" />
+          )}
+        </section>
       </PageBand>
 
       {/* Haberle İlgili Mangalar — Sarı Kâğıt Bandı */}

@@ -6,6 +6,7 @@ import type { Filters, SortKey } from "@/lib/filters";
 import { fold, fuzzyScore, searchTokens, seriesMatchScore } from "@/lib/text";
 import { matchCatalogSeries, type CatalogSeriesEntry } from "@/ingest/news";
 import type { ShelfInsights } from "@/lib/shelf-badges";
+import { communityStats } from "@/lib/community-stats";
 import { sanitizeShelfPrefs, type ShelfPrefs } from "@/lib/shelf-prefs";
 import type { PersonalShelfRow } from "@/lib/shelf";
 
@@ -24,7 +25,7 @@ export type VolumeCard = {
   total?: number; borrowed?: boolean;
 };
 
-const ACTIVE = sql`l.match_status IN ('auto','approved') AND st.active`;
+export const ACTIVE = sql`l.match_status IN ('auto','approved') AND st.active`;
 const HAS_LISTING = sql`EXISTS (SELECT 1 FROM listings x JOIN stores sx ON sx.id = x.store_id AND sx.active WHERE x.volume_id = v.id AND x.match_status IN ('auto','approved'))`;
 /** Sunucuya inmemiş kapak yalnızca next.config'te izinli sunuculardan gösterilir. */
 export const COVER = sql`coalesce('/kapak/' || v.cover_file, CASE WHEN v.cover_url LIKE 'https://img.kitapyurdu.com/%' OR v.cover_url LIKE 'https://i.dr.com.tr/%' THEN v.cover_url END)`;
@@ -843,8 +844,8 @@ export const userOwnBookcase = (userId: string) => rows<PersonalShelfRow>(sql`
 
 /** Kişisel kitaplığın oyunlaştırma ve istatistik verisi (rozetler, seviye, yıllık hedef, büyüme grafiği). */
 export async function shelfInsights(userId: string): Promise<ShelfInsights> {
-  const [[t], monthly] = await Promise.all([
-    rows<Omit<ShelfInsights, "monthly">>(sql`
+  const [[t], community, monthly] = await Promise.all([
+    rows<Omit<ShelfInsights, "monthly" | "reviews" | "helpful" | "posts" | "founder">>(sql`
       WITH own AS (
         SELECT c.volume_id, c.read, c.created_at, v.series_id, s.publisher_id
         FROM collection_items c JOIN volumes v ON v.id = c.volume_id JOIN series s ON s.id = v.series_id
@@ -865,6 +866,7 @@ export async function shelfInsights(userId: string): Promise<ShelfInsights> {
         (SELECT shelf_public AND handle IS NOT NULL FROM users WHERE id = ${userId}) AS "isPublic",
         (SELECT count(*)::int FROM own WHERE created_at >= date_trunc('year', now())) AS "addedThisYear",
         (SELECT count(*)::int FROM own WHERE created_at >= date_trunc('month', now())) AS "addedThisMonth"`),
+    communityStats(userId),
     rows<{ month: string; n: number }>(sql`
       SELECT to_char(m, 'YYYY-MM') AS month,
         (SELECT count(*)::int FROM collection_items c WHERE c.user_id = ${userId}
@@ -872,7 +874,7 @@ export async function shelfInsights(userId: string): Promise<ShelfInsights> {
       FROM generate_series(date_trunc('month', now()) - interval '11 months', date_trunc('month', now()), interval '1 month') m
       ORDER BY m`),
   ]);
-  return { ...t, isPublic: Boolean(t.isPublic), monthly };
+  return { ...t, ...community, isPublic: Boolean(t.isPublic), monthly };
 }
 
 export type ShelfSuggestion = {

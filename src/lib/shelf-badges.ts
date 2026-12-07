@@ -19,6 +19,11 @@ export type ShelfInsights = {
   addedThisMonth: number;
   /** Son 12 ay, eskiden yeniye: { ay: "2026-01", n } */
   monthly: { month: string; n: number }[];
+  /** Topluluk: yayındaki cilt incelemeleri, aldığı "faydalı" oyları, yorumlar, kurucu üye (1/0) */
+  reviews: number;
+  helpful: number;
+  posts: number;
+  founder: number;
 };
 
 export type BadgeDef = {
@@ -51,6 +56,11 @@ export const BADGES: BadgeDef[] = [
   { id: "yayinevi", name: "Yayınevi Kaşifi", desc: "5 farklı yayınevinden cilt", icon: "🏷️", metric: (s) => s.publishers, target: 5, nudge: (n) => `${n} farklı yayınevi dene`, tone: "#1e3a8a" },
   { id: "vitrin", name: "Vitrin Sahibi", desc: "Rafını herkese açtın", icon: "🪟", metric: (s) => (s.isPublic ? 1 : 0), target: 1, nudge: () => "Rafını paylaşılabilir yap", tone: "#e1002d" },
   { id: "takipci", name: "İlk Hayran", desc: "Rafının ilk takipçisi geldi", icon: "💌", metric: (s) => s.followers, target: 1, nudge: () => "Rafını paylaş, ilk takipçini kazan", tone: "#db2777" },
+  { id: "ilk-inceleme", name: "İlk İnceleme", desc: "Bir cildin baskısını değerlendirdin", icon: "🔎", metric: (s) => s.reviews, target: 1, nudge: () => "Kitaplığındaki bir cildi değerlendir", tone: "#0e7490" },
+  { id: "baski-uzmani", name: "Baskı Uzmanı", desc: "10 cildin baskısını değerlendirdin", icon: "🖨️", metric: (s) => s.reviews, target: 10, nudge: (n) => `${n} cilt daha değerlendir`, tone: "#155e75" },
+  { id: "cok-yardimci", name: "Çok Yardımcı", desc: "İncelemelerin 20 kez faydalı bulundu", icon: "🤝", metric: (s) => s.helpful, target: 20, nudge: (n) => `İncelemelerin ${n} kez daha faydalı bulunsun`, tone: "#047857" },
+  { id: "sohbet", name: "Sohbet Ustası", desc: "Tartışmalara 25 yorum yazdın", icon: "💬", metric: (s) => s.posts, target: 25, nudge: (n) => `${n} yorum daha yaz`, tone: "#6d28d9" },
+  { id: "kurucu", name: "Kurucu Üye", desc: "Topluluğun ilk günlerinde katkı verdin", icon: "🌱", metric: (s) => s.founder, target: 1, nudge: () => "Şubat 2027'ye kadar ilk yorumunu yaz, rozeti kap", tone: "#a16207" },
   { id: "populer", name: "Raf Fenomeni", desc: "10 takipçiye ulaştın", icon: "🔥", metric: (s) => s.followers, target: 10, nudge: (n) => `${n} takipçi daha kazan`, tone: "#dc2626" },
 ];
 
@@ -83,7 +93,8 @@ const LEVELS = [
 ];
 
 export function collectorXp(s: ShelfInsights): number {
-  return s.owned * 10 + s.series * 15 + s.completeSeries * 60 + s.read * 3 + s.notes * 20 + s.ratings * 5 + s.followers * 25 + (s.isPublic ? 30 : 0);
+  return s.owned * 10 + s.series * 15 + s.completeSeries * 60 + s.read * 3 + s.notes * 20 + s.ratings * 5 + s.followers * 25 + (s.isPublic ? 30 : 0)
+    + s.reviews * 15 + s.helpful * 5 + Math.min(s.posts, 200) * 3;
 }
 
 export type CollectorLevel = { level: number; title: string; xp: number; floor: number; next: number | null; nextTitle: string | null; pct: number };

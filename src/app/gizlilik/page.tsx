@@ -30,6 +30,13 @@ export default function Privacy() {
             Hesabını çalıştırmak, seçtiğin ciltleri göstermek ve istediğin fiyat alarmlarını iletmek için; hukuki dayanak, üyelik ilişkisinin kurulması ve yürütülmesidir. Reklam e-postası gönderilmez, veriler satılmaz.
           </p>
 
+          <H>Topluluk içerikleri</H>
+          <p>
+            Cilt değerlendirmeleri, yorumlar ve tartışma başlıkları seçtiğin kullanıcı adıyla herkese açık yayımlanır. Değerlendirdiğin cilt kitaplığındaysa yanında &ldquo;Kitaplığında var&rdquo; rozeti görünür.
+            Bir cilt hakkında soru sorulduğunda, o cildi kitaplığında tutan bazı kullanıcılara bildirim gider; soran kişiye kimin bildirim aldığı gösterilmez. Rafın gizliyse kullanıcı adın rafına bağlanmaz ve takip akışlarında görünmezsin.
+            Şikâyet ve moderasyon kayıtları, hukuki yükümlülükler için saklanır.
+          </p>
+
           <H>Kimlerle paylaşılır</H>
           <p>
             Site trafiği Cloudflare üzerinden geçer. E-posta gönderimi açıldığında adresin, iletiyi taşıyan e-posta hizmetiyle paylaşılır.

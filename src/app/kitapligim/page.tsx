@@ -75,7 +75,11 @@ export default async function Page() {
             : "Ürün sayfalarından 'Kitaplığıma ekle' dediğinde kitapların burada yan sırtlarıyla dizilir."
         }
         actions={
-          isPublic ? (
+          <div className="flex flex-wrap gap-2">
+            <Link href="/kitapligim/ozet" className="glass-btn text-xs">
+              🎁 {new Date().getUTCFullYear()} Yıllık Özetim
+            </Link>
+          {isPublic ? (
             <div className="flex flex-wrap gap-2">
               <Link href={`/raf/${user.handle}`} className="btn-primary text-xs">
                 Herkese açık rafım →
@@ -88,7 +92,8 @@ export default async function Page() {
             <a href="#paylas" className="btn-primary text-xs">
               Rafını paylaşılabilir yap →
             </a>
-          )
+          )}
+          </div>
         }
       >
         <AccountTabs at="/kitapligim" />

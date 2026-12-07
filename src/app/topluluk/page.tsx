@@ -1,0 +1,153 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { shelfInsights } from "@/db/queries";
+import { Cover } from "@/components/Cover";
+import { Gated, Stars, ThreadList, UserTag } from "@/components/community/CommunityBits";
+import { PageBand, PageHero } from "@/components/PageBand";
+import { currentUser } from "@/lib/auth";
+import { clubThread, readMap, recentReviews, recentThreads, topContributors } from "@/lib/community";
+import { timeAgo } from "@/lib/community-shared";
+import { pageMeta } from "@/lib/seo";
+import { badgeStates } from "@/lib/shelf-badges";
+import { volumeName } from "@/lib/text";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = pageMeta({
+  title: "Manga Topluluğu — Türkçe Baskı Yorumları ve Tartışmalar",
+  description: "Türkçe manga okurlarının baskı ve çeviri değerlendirmeleri, yeni cilt çıkış günü tartışmaları, Ayın Serisi ortak okuması ve cilt sahiplerine sorular.",
+  path: "/topluluk",
+  keywords: ["manga forum", "manga tartışma", "türkçe manga yorum", "manga çeviri kalitesi", "manga topluluğu"],
+});
+
+const COMMUNITY_BADGES = ["ilk-inceleme", "baski-uzmani", "cok-yardimci", "sohbet", "kurucu"];
+
+export default async function CommunityPage() {
+  const user = await currentUser();
+  const [club, threads, reviews, top, insights] = await Promise.all([
+    clubThread(),
+    recentThreads(20),
+    recentReviews(9),
+    topContributors(8),
+    user ? shelfInsights(user.id) : Promise.resolve(null),
+  ]);
+  const progress = user ? await readMap(user.id, reviews.map((r) => r.seriesId)) : {};
+  const badges = insights ? badgeStates(insights).filter((b) => COMMUNITY_BADGES.includes(b.id)) : [];
+
+  return (
+    <>
+      <PageHero
+        tone="yl"
+        crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Topluluk" }]}
+        eyebrow={<span className="mag-badge mag-badge-ink">Yeni</span>}
+        title="Topluluk"
+        subtitle="Türkçe baskıları en iyi, onları rafında tutanlar bilir. Çeviri ve baskı değerlendirmeleri, çıkış günü tartışmaları, Ayın Serisi ve cilt sahiplerine sorular."
+        actions={
+          <>
+            {user && <Link href="/akis" className="btn-primary text-xs">Takip akışım →</Link>}
+            <Link href="/topluluk/kurallar" className="glass-btn text-xs">Kurallar</Link>
+          </>
+        }
+      >
+        {badges.length > 0 && (
+          <div className="mag-panel p-4">
+            <p className="mb-2 text-xs font-extrabold tracking-wide uppercase">Topluluk rozetlerin</p>
+            <ul className="grid gap-2 sm:grid-cols-5">
+              {badges.map((b) => (
+                <li key={b.id} title={b.desc} className={`border-2 p-2 text-xs ${b.unlocked ? "" : "opacity-70"}`} style={{ borderColor: b.unlocked ? b.tone : undefined }}>
+                  <span className="font-extrabold">{b.icon} {b.name}</span>
+                  {b.unlocked ? (
+                    <span className="block text-[11px] text-muted">Kazanıldı ✓</span>
+                  ) : (
+                    <>
+                      <span className="mt-1 block h-1.5 border border-[var(--mag-border)]">
+                        <span className="block h-full" style={{ width: `${b.pct}%`, background: b.tone }} />
+                      </span>
+                      <span className="mt-0.5 block text-[11px] text-muted">{b.nudge(b.left)}</span>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </PageHero>
+
+      {club && (
+        <PageBand tone="pk">
+          <Link href={`/tartisma/${club.id}`} className="flex flex-wrap items-center justify-between gap-4">
+            <span>
+              <span className="text-[11px] font-extrabold tracking-wide uppercase opacity-80">📖 Ayın Serisi · ortak okuma</span>
+              <span className="block font-display text-2xl leading-tight sm:text-3xl">{club.title}</span>
+              <span className="text-sm font-semibold">{club.postCount} yorum · son hareket {timeAgo(club.lastPostAt)}</span>
+            </span>
+            <span className="btn-primary text-sm">Katıl →</span>
+          </Link>
+        </PageBand>
+      )}
+
+      <PageBand tone="wh" innerClassName="grid gap-10 lg:grid-cols-[1fr_20rem]">
+        <section aria-labelledby="son-basliklar" className="space-y-3">
+          <h2 id="son-basliklar" className="mag-section-h2">Son hareketli başlıklar</h2>
+          <ThreadList
+            items={threads}
+            showSeries
+            empty={
+              <p className="mag-panel p-4 text-sm">
+                Henüz başlık yok. Bir seri sayfasından <b>Tartışma</b>ya gir ya da bir cilt sayfasında <b>Sahiplerine sor</b>. İlk katkı verenler &ldquo;Kurucu Üye&rdquo; rozeti kazanır 🌱
+              </p>
+            }
+          />
+        </section>
+        <aside className="space-y-4">
+          <h2 className="mag-section-h2">En faydalı okurlar</h2>
+          {top.length ? (
+            <ol className="space-y-2">
+              {top.map((t, i) => (
+                <li key={t.handle} className="flex items-center gap-2 text-sm">
+                  <span className="w-6 font-display text-lg">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate"><UserTag handle={t.handle} shelfPublic={t.shelfPublic} /></span>
+                  <span className="text-xs text-muted">{t.reviews} değ. · 👍 {t.helpful}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-sm text-muted">Son 90 günde değerlendirme yazan okurlar, aldıkları &ldquo;faydalı&rdquo; oylarına göre burada görünür.</p>
+          )}
+          <div className="share-panel text-sm">
+            <p className="font-display text-lg leading-tight">Yılını özetledik 🎁</p>
+            <p className="mt-1 font-semibold">Bu yıl kaç cilt aldın, en çok hangi seriyi topladın? Hikâyende paylaş.</p>
+            <Link href={user ? "/kitapligim/ozet" : "/giris?don=%2Fkitapligim%2Fozet"} className="btn-primary mt-2 inline-block text-xs">Yıllık özetimi gör →</Link>
+          </div>
+        </aside>
+      </PageBand>
+
+      {reviews.length > 0 && (
+        <PageBand tone="gn" innerClassName="space-y-4">
+          <h2 className="mag-section-h2">Son baskı değerlendirmeleri</h2>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {reviews.map((r) => (
+              <li key={r.id} className="glass-card flex gap-3 p-3">
+                <Link href={`/manga/${r.volumeSlug}#inceleme-${r.id}`} className="mag-cv w-16 shrink-0 !border-2">
+                  <Cover title={r.seriesTitle} url={r.coverUrl} fillContainer small sizes="64px" />
+                </Link>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <Link href={`/manga/${r.volumeSlug}#inceleme-${r.id}`} className="block font-extrabold leading-snug hover:underline">
+                    {volumeName(r.seriesTitle, r.volumeNumber, r.volumeLabel)}
+                  </Link>
+                  <p className="text-xs">
+                    <UserTag handle={r.handle} shelfPublic={r.shelfPublic} /> · <Stars value={r.overall} /> · {timeAgo(r.createdAt)}
+                  </p>
+                  {r.body && (
+                    <div className="line-clamp-4">
+                      <Gated text={r.body} spoilerUpTo={r.spoilerUpTo} readUpTo={progress[r.seriesId] ?? 0} isAuthor={false} />
+                    </div>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </PageBand>
+      )}
+    </>
+  );
+}

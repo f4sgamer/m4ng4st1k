@@ -4,6 +4,7 @@ import { MobileBar } from "@/components/MobileBar";
 import { SiteChrome } from "@/components/SiteChrome";
 import { getAdSettings } from "@/lib/ads";
 import { currentUser } from "@/lib/auth";
+import { unreadCount } from "@/lib/notify";
 import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import "./globals.css";
 
@@ -83,7 +84,8 @@ function formatTodayTr(date: Date): string {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [user, ads] = await Promise.all([currentUser(), getAdSettings()]);
-  const userBrief = user ? { email: user.email, handle: user.handle, role: user.role } : null;
+  const unread = user ? await unreadCount(user.id).catch(() => 0) : 0;
+  const userBrief = user ? { email: user.email, handle: user.handle, role: user.role, unread } : null;
   const dateLabel = formatTodayTr(new Date());
 
   const websiteLd = [

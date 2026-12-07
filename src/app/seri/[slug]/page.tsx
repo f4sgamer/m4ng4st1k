@@ -13,6 +13,8 @@ import { marketListingsForSeries } from "@/lib/market";
 import { mineFor } from "@/lib/mine";
 import { breadcrumbLd, clip, faqLd, ldJson, pageMeta } from "@/lib/seo";
 import { formatPrice, volumeShort } from "@/lib/text";
+import { ThreadList } from "@/components/community/CommunityBits";
+import { threadsForSeries } from "@/lib/community";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ basla?: string }> };
 
@@ -108,7 +110,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const s = await getSeries(slug);
   if (!s) notFound();
-  const [vols, offers, user, used, relatedNews, marketLinks, related] = await Promise.all([
+  const [vols, offers, user, used, relatedNews, marketLinks, related, threads] = await Promise.all([
     seriesVolumes(s.slug),
     seriesOffers(s.id),
     currentUser(),
@@ -116,6 +118,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
     newsForSeries(s.id, 3),
     marketplaceLinksForSeries({ id: s.id, title: s.title }),
     relatedSeries(s.id, 8),
+    threadsForSeries(s.id, 5),
   ]);
   const basla = Number(sp.basla);
   const initialFrom = Number.isInteger(basla) && basla > 1 && basla <= 500 ? basla : null;
@@ -232,6 +235,24 @@ export default async function SeriesPage({ params, searchParams }: Props) {
           <MarketplaceLinks links={marketLinks} subject={`${s.title} set ve ciltleri`} compact />
         )}
       </PageBand>
+
+      <section className="mag-sec border-t-[3px] border-[var(--mag-border)]" aria-labelledby="seri-tartisma">
+        <div className="mag-in space-y-3">
+          <div className="mag-hd">
+            <h2 id="seri-tartisma">{s.title} tartışmaları</h2>
+            <Link href={`/seri/${s.slug}/tartisma`}>Tümü ve yeni başlık</Link>
+          </div>
+          <ThreadList
+            items={threads}
+            empty={
+              <p className="text-sm">
+                {s.title} hakkında henüz konuşulmadı. Çeviri, baskı ya da hikâye hakkında{" "}
+                <Link href={`/seri/${s.slug}/tartisma`} className="book-a">ilk başlığı sen aç →</Link>
+              </p>
+            }
+          />
+        </div>
+      </section>
 
       {SHOW_SECONDHAND && <SeriesMarketBox series={{ id: s.id, slug: s.slug, title: s.title }} items={used} />}
 

@@ -4,6 +4,7 @@ import { getDb, rows } from "@/db/client";
 import { shelfFollows } from "@/db/schema";
 import { currentUser } from "@/lib/auth";
 import { followedShelves } from "@/db/queries";
+import { notify } from "@/lib/notify";
 
 export async function GET() {
   const user = await currentUser();
@@ -39,10 +40,15 @@ export async function POST(req: Request) {
   const follow = Boolean(body.follow);
   const db = await getDb();
   if (follow) {
-    await db
+    const added = await db
       .insert(shelfFollows)
       .values({ followerId: user.id, followedUserId: target.id })
-      .onConflictDoNothing();
+      .onConflictDoNothing()
+      .returning({ id: shelfFollows.followerId });
+    if (added.length) {
+      const who = user.handle ? `@${user.handle}` : "Bir okur";
+      await notify(target.id, "follow", `${who} kitaplığını takip etmeye başladı`, user.handle && user.shelfPublic ? `/raf/${user.handle}` : `/raf/${handle}`, { actorId: user.id });
+    }
   } else {
     await db
       .delete(shelfFollows)

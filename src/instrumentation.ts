@@ -4,5 +4,7 @@ export async function register() {
     startAiScheduler();
     const { startMarketScheduler } = await import("./lib/market-jobs");
     startMarketScheduler();
+    const { startCommunityScheduler } = await import("./lib/community-jobs");
+    startCommunityScheduler();
   }
 }

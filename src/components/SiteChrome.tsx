@@ -5,7 +5,7 @@ import { AccountMenu } from "./AccountMenu";
 import { HeaderSearch } from "./HeaderSearch";
 import { ThemeToggle } from "./ThemeToggle";
 
-type UserBrief = { email: string; handle: string | null; role: string } | null;
+type UserBrief = { email: string; handle: string | null; role: string; unread?: number } | null;
 
 type ShellProps = {
   user: UserBrief;
@@ -18,6 +18,7 @@ const NAV_LINKS = [
   { href: "/manga", label: "Seriler" },
   { href: "/takvim", label: "Takvim" },
   { href: "/haberler", label: "Haberler" },
+  { href: "/topluluk", label: "Topluluk" },
   { href: "/kesfet", label: "Keşfet" },
   { href: "/oneri-asistani", label: "Öneri Asistanı" },
   { href: "/yayinevi", label: "Yayınevleri" },
@@ -78,6 +79,23 @@ function ChromeInner({
                 </div>
               )}
               <ThemeToggle />
+              {user && (
+                <Link
+                  href="/bildirimler"
+                  className="mag-in1 relative !px-2"
+                  aria-label={user.unread ? `Bildirimler (${user.unread} okunmamış)` : "Bildirimler"}
+                  title="Bildirimler"
+                >
+                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                  {Boolean(user.unread) && (
+                    <span className="absolute -top-1.5 -right-1.5 min-w-4 rounded-full bg-[var(--mag-cover-bg)] px-1 text-center text-[10px] leading-4 font-extrabold text-white">
+                      {user.unread! > 99 ? "99+" : user.unread}
+                    </span>
+                  )}
+                </Link>
+              )}
               <AccountMenu user={user} />
             </div>
           </div>
@@ -94,6 +112,7 @@ function ChromeInner({
             <Link href="/manga">Seriler</Link>
             <Link href="/takvim">Takvim</Link>
             <Link href="/haberler">Haberler</Link>
+            <Link href="/topluluk">Topluluk</Link>
             <Link href="/kesfet">Keşfet</Link>
             <Link href="/tur">Manga Türleri</Link>
             <Link href="/oneri-asistani">Öneri Asistanı</Link>

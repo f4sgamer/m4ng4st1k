@@ -12,7 +12,7 @@ const row = (id: number, title: string, extra: Partial<PersonalShelfRow> = {}): 
 
 const empty: ShelfInsights = {
   owned: 0, read: 0, series: 0, completeSeries: 0, notes: 0, ratings: 0, genres: 0, publishers: 0, followers: 0,
-  isPublic: false, addedThisYear: 0, addedThisMonth: 0, monthly: [],
+  isPublic: false, addedThisYear: 0, addedThisMonth: 0, monthly: [], reviews: 0, helpful: 0, posts: 0, founder: 0,
 };
 
 describe("raf tercihleri", () => {

@@ -5,6 +5,8 @@ import { getSeries, getVolume, newsForSeries, seriesVolumes } from "@/db/queries
 import { AdBanner } from "@/components/AdBanner";
 import { PageBand } from "@/components/PageBand";
 import { VolumeDetailView } from "@/components/VolumeDetailView";
+import { VolumeCommunity } from "@/components/community/VolumeCommunity";
+import { reviewSummary } from "@/lib/community";
 import { getAdSettings } from "@/lib/ads";
 import { currentUser } from "@/lib/auth";
 import { SeriesMarketBox } from "@/components/market/SeriesMarketBox";
@@ -51,11 +53,12 @@ export default async function VolumePage({ params }: Props) {
   if (!v) notFound();
   const [s, vols, detail] = await Promise.all([getSeries(v.seriesSlug), seriesVolumes(v.seriesSlug), volumeDetail(v)]);
   if (!s) notFound();
-  const [user, used, relatedNews, ads] = await Promise.all([
+  const [user, used, relatedNews, ads, rating] = await Promise.all([
     currentUser(),
     SHOW_SECONDHAND ? marketListingsForSeries(s.id, 6) : Promise.resolve([]),
     newsForSeries(s.id, 3),
     getAdSettings(),
+    reviewSummary(v.id),
   ]);
   const mine = user && await mineFor(user.id, s.id);
   const inStock = detail.offers.filter((o) => o.inStock);
@@ -80,6 +83,9 @@ export default async function VolumePage({ params }: Props) {
       bookFormat: "https://schema.org/Paperback",
       ...(v.releaseDate && { datePublished: v.releaseDate.slice(0, 10) }),
       ...(s.genres.length > 0 && { genre: s.genres }),
+      ...(rating.count >= 3 && rating.overall !== null && {
+        aggregateRating: { "@type": "AggregateRating", ratingValue: rating.overall, bestRating: 5, worstRating: 1, ratingCount: rating.count },
+      }),
       description: `${name} Türkçe manga. ${s.description ? s.description.slice(0, 300) : `${s.title} serisinin ${v.number}. cildi, ${v.publisher} baskısı.`}`,
       isPartOf: { "@type": "BookSeries", name: s.title, url: `${SITE_URL}/seri/${s.slug}` },
       position: v.number,
@@ -132,6 +138,13 @@ export default async function VolumePage({ params }: Props) {
           summary: autoSummary({ ...s, shelf: s.shelf ?? "", volumes: vols.length }),
         }}
         volumes={vols.map(({ id, slug, number, label, price, coverUrl }) => ({ id, slug, number, label, price, coverUrl }))}
+      />
+
+      <VolumeCommunity
+        user={user}
+        viewerOwns={Boolean(mine && mine.owned.includes(v.id))}
+        volume={{ id: v.id, slug: v.slug, number: v.number, name }}
+        series={{ id: s.id, slug: s.slug, title: s.title, volumes: Math.max(vols.length, ...vols.map((x) => x.number)) }}
       />
 
       {SHOW_SECONDHAND && <SeriesMarketBox series={{ id: s.id, slug: s.slug, title: s.title }} items={used} volumeId={v.id} volumeName={name} />}

@@ -12,6 +12,8 @@ type UserBrief = {
 const MENU_ITEMS = [
   { href: "/kitapligim", label: "Kitaplığım", desc: "Özel rafın ve not defterlerin", icon: "M5 4h3v16H5zM10 4h3v16h-3zM15.5 5l3-.8 3.5 15-3 .8z" },
   { href: "/kitapligim/alarmlar", label: "Alarmlarım", desc: "Fiyat ve stok bildirimleri", icon: "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" },
+  { href: "/akis", label: "Takip Akışım", desc: "Takip ettiğin rafların son hareketleri", icon: "M4 6h16M4 12h16M4 18h10" },
+  { href: "/kitapligim/ozet", label: "Yıllık Özetim", desc: "Bu yılın manga özeti, paylaşılabilir kart", icon: "M3 3v18h18M7 15l4-4 3 3 5-6" },
   { href: "/kitapligim/takip", label: "Takip Ettiklerim", desc: "Takip ettiğin kitaplıklar ve seriler", icon: "M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm14 14v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" },
   { href: "/hesap", label: "Profil Ayarları", desc: "Kullanıcı adı, paylaşım ve güvenlik", icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-1.8 1.6 1.2-1.8 3.1-1.9-.6a7.3 7.3 0 0 1-1.6.9l-.3 2H11.6l-.3-2a7.3 7.3 0 0 1-1.6-.9l-1.9.6-1.8-3.1 1.6-1.2a6.4 6.4 0 0 1 0-1.8L6 10.2l1.8-3.1 1.9.6a7.3 7.3 0 0 1 1.6-.9l.3-2h3.8l.3 2a7.3 7.3 0 0 1 1.6.9l1.9-.6 1.8 3.1-1.6 1.2a6.4 6.4 0 0 1 0 1.8z" },
 ] as const;
