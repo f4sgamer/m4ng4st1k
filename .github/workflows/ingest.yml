@@ -39,7 +39,7 @@ jobs:
           INGEST_MODE: ${{ inputs.mode || 'full' }}
           INGEST_STORES: ${{ inputs.stores || '' }}
         run: |
-          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=20 "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" \
             "INGEST_MODE=$(printf '%q' "$INGEST_MODE") INGEST_STORES=$(printf '%q' "$INGEST_STORES") bash -s" <<'REMOTE'
           set -euo pipefail
           cd /var/www/mangastik
