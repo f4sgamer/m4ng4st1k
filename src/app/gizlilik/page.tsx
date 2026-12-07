@@ -48,9 +48,43 @@ export default function Privacy() {
           </p>
 
           <H>Mağaza ve pazaryeri bağlantıları (Satış Ortaklığı)</H>
-          <p>
-            Mangastik, Amazon Gelir Ortaklığı Programı ve diğer mağaza/pazaryeri satış ortaklığı programlarına katılabilir; bu bağlantılar üzerinden yapılan nitelikli satın alımlardan komisyon kazanabilir. Bu durum ödediğin fiyatı değiştirmez. Mağazaya veya pazaryerine geçtiğinde ilgili sitenin kendi gizlilik ve çerez kuralları geçerlidir.
+          <p id="satis-ortakligi">
+            Mangastik, Amazon Gelir Ortaklığı Programı ve diğer mağaza/pazaryeri iş ortağı programları kapsamında nitelikli satın alımlardan komisyon kazanabilir; bu durum ödediğin fiyatı değiştirmez. Bir Amazon Ortağı olarak Mangastik, uygun satın alımlardan gelir elde eder. Komisyon, mağazaların sıralanmasını veya sitedeki değerlendirmeleri etkilemez. Mağazaya veya pazaryerine geçtiğinde ilgili sitenin kendi gizlilik ve çerez kuralları geçerlidir.
           </p>
+
+          <H>Sorumluluk reddi</H>
+          <div id="sorumluluk-reddi" className="space-y-4">
+            <p>
+              <strong>Fiyat, stok ve çıkış tarihleri.</strong> Fiyatlar, stok durumları, kargo bilgileri ve indirimler mağazalardan otomatik olarak toplanır ve belirli aralıklarla güncellenir; gösterildikleri an değişmiş olabilirler. Geçerli fiyat ve koşullar, satın alımı yaptığın mağazanın sayfasında gördüklerindir. Takvimdeki çıkış tarihleri yayınevi ve mağaza duyurularına dayanır, ertelenebilir veya iptal edilebilir. Fiyat alarmlarının zamanında veya hiç ulaşmaması mümkündür.
+            </p>
+            <p>
+              <strong>Satın alımlar Mangastik üzerinden yapılmaz.</strong> Mangastik bir mağaza değildir; yeni ürün satmaz, sipariş almaz, ödeme tahsil etmez. Mağaza bağlantılarıyla yaptığın alışverişlerde sipariş, teslimat, iade, garanti ve müşteri hizmetleri tamamen ilgili mağazanın sorumluluğundadır. Mağazalar ve pazaryerleriyle aramızdaki iş ortaklığı, onların ürün veya hizmetlerine kefil olduğumuz anlamına gelmez.
+            </p>
+            <p>
+              <strong>Bilgilerin doğruluğu.</strong> Seri, cilt, ISBN, çevirmen, yayınevi ve tür bilgileri özenle derlense de hata, eksik veya güncel olmayan bilgi içerebilir. Site içeriği &ldquo;olduğu gibi&rdquo; sunulur; doğruluğu, eksiksizliği veya belirli bir amaca uygunluğu konusunda açık ya da örtülü bir garanti verilmez. Bir hata görürsen bize bildirmen yeterli.
+            </p>
+            <p>
+              <strong>Öneri asistanı ve otomatik eşleştirme.</strong> Öneri asistanının yanıtları yapay zekâ ile üretilir ve hatalı, eksik veya yaş grubuna uygun olmayan öneriler içerebilir. Ürün eşleştirmeleri ve barkod taramaları da otomatik yapılır; satın almadan önce cilt numarasını, baskıyı ve yaş sınırını mağaza sayfasından kontrol et.
+            </p>
+            <p>
+              <strong>Kullanıcı içerikleri.</strong> Değerlendirmeler, yorumlar, tartışmalar ve ilanlar onları yazan kullanıcıların görüşüdür; Mangastik&apos;in görüşünü yansıtmaz ve Mangastik tarafından önceden denetlenmez. 5651 sayılı Kanun kapsamında Mangastik bu içerikler bakımından yer sağlayıcıdır; hukuka aykırı olduğu bildirilen içerikleri inceleyip gerekirse kaldırır. Spoiler kalkanı kullanıcı işaretlemelerine dayanır ve her spoileri yakalayamayabilir.
+            </p>
+            <p>
+              <strong>İkinci el pazarı.</strong> İlanlardaki ürünler, açıklamalar ve fotoğraflar satıcılara aittir; ürünün durumu, orijinalliği ve yasal satışı satıcının sorumluluğundadır. Mangastik alıcı ile satıcıyı buluşturan aracı hizmet sağlayıcıdır, satılan ürünün sahibi veya satıcısı değildir. Kargo kodlu ödeme ve alıcı güvencesi, ücret tarifesinde açıklanan koşullar dahilinde uygulanır; elden teslim ve site dışında yapılan ödeme ve buluşmalarda bu güvence yoktur, bu işlemlerden doğan zararlardan Mangastik sorumlu tutulamaz. Yüz yüze buluşmalarda kalabalık ve güvenli yerleri tercih et.
+            </p>
+            <p>
+              <strong>Haberler ve dış bağlantılar.</strong> Haberler ve duyurular kaynak sitelerden derlenir; içeriklerinin doğruluğu kaynaklarına aittir. Sitedeki bağlantıların yönlendirdiği üçüncü taraf sitelerin içeriği, güvenliği ve gizlilik uygulamaları üzerinde kontrolümüz yoktur.
+            </p>
+            <p>
+              <strong>Telif ve markalar.</strong> Kapak görselleri, seri adları, logolar ve karakterler ilgili yayınevlerine, mağazalara ve hak sahiplerine aittir; yalnızca ürünü tanıtmak ve tanımlamak amacıyla gösterilir. Mangastik hiçbir yayınevi, mağaza veya hak sahibiyle resmî bir bağlantı içinde değildir ve onlar tarafından desteklenmez. Mangastik manga taraması, korsan okuma veya indirme bağlantısı barındırmaz. Hakkı sana ait bir içeriğin kaldırılmasını istersen bize başvurabilirsin.
+            </p>
+            <p>
+              <strong>Hizmetin sürekliliği.</strong> Site ve özellikleri önceden haber verilmeden değiştirilebilir, askıya alınabilir veya sonlandırılabilir; kesintisiz ve hatasız çalışacağı garanti edilmez. Yürürlükteki mevzuatın izin verdiği ölçüde Mangastik, sitenin kullanımından veya kullanılamamasından, buradaki bilgilere dayanılarak verilen kararlardan ve üçüncü taraf hizmetlerden doğan doğrudan ya da dolaylı zararlardan sorumlu değildir. Bu hüküm, tüketici mevzuatından doğan ve sözleşmeyle sınırlanamayan haklarını etkilemez.
+            </p>
+            <p>
+              <strong>Değişiklikler.</strong> Bu metin zaman zaman güncellenebilir; güncel hâli her zaman bu sayfada yer alır. Siteyi kullanmaya devam etmen güncel metni okuduğun anlamına gelir.
+            </p>
+          </div>
 
           <H>Hakların</H>
           <p>
