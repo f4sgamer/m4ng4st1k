@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CannotPost, CommentForm, HelpfulButton, ReportButton, ReviewForm, ThreadForm } from "./CommunityForms";
-import { Gated, PostItem, Stars, ThreadList, UserTag } from "./CommunityBits";
+import { Gated, PostItem, Stars, TalkList, ThreadList, UserTag } from "./CommunityBits";
 import type { User } from "@/lib/auth";
 import {
   myReview, ownersCount, postingProblem, readUpTo, reviewSummary, reviewsForVolume, threadsForVolume,
@@ -111,11 +111,13 @@ export async function VolumeCommunity({
                       <details className="mt-2" open={r.replies.length > 0 && r.replies.length <= 3}>
                         <summary className="cursor-pointer text-xs font-extrabold">{r.replies.length ? "Cevaplar" : "Cevap yaz"}</summary>
                         {r.replies.length > 0 && (
-                          <ul className="mt-1">
-                            {r.replies.map((p) => (
-                              <PostItem key={p.id} p={p} viewerId={viewerId} readUpTo={progress} anchor={`cevap-${p.id}`} />
-                            ))}
-                          </ul>
+                          <div className="mt-3">
+                            <TalkList compact>
+                              {r.replies.map((p) => (
+                                <PostItem key={p.id} p={p} viewerId={viewerId} readUpTo={progress} anchor={`cevap-${p.id}`} compact />
+                              ))}
+                            </TalkList>
+                          </div>
                         )}
                         {!problem && <div className="mt-2"><CommentForm target="review" targetId={r.id} maxVolume={series.volumes} placeholder="Bu incelemeye cevap yaz…" compact /></div>}
                       </details>

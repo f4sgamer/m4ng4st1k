@@ -10,7 +10,7 @@ import { getAdSettings } from "@/lib/ads";
 import { SITE_URL } from "@/lib/config";
 import { formatPrice } from "@/lib/text";
 import { CannotPost, CommentForm } from "@/components/community/CommunityForms";
-import { PostItem } from "@/components/community/CommunityBits";
+import { PostItem, TalkList } from "@/components/community/CommunityBits";
 import { currentUser } from "@/lib/auth";
 import { newsComments, postingProblem } from "@/lib/community";
 
@@ -157,22 +157,22 @@ export default async function NewsDetailPage({ params }: Props) {
         </article>
       </PageBand>
 
-      <PageBand tone="wh" ariaLabelledBy="haber-yorumlari" className="border-t-[3px] border-[var(--mag-border)]">
-        <section className="mx-auto max-w-3xl space-y-3">
+      <PageBand tone="wh" ariaLabelledBy="haber-yorumlari" className="talk-stage border-t-[3px] border-[var(--mag-border)]">
+        <section className="mx-auto max-w-3xl space-y-5">
           <h2 id="haber-yorumlari" className="mag-section-h2">Okur yorumları ({comments.length})</h2>
           {comments.length > 0 ? (
-            <ul>
+            <TalkList>
               {comments.map((p) => (
                 <PostItem key={p.id} p={p} viewerId={user?.id ?? null} readUpTo={0} anchor={`yorum-${p.id}`} />
               ))}
-            </ul>
+            </TalkList>
           ) : (
             <p className="text-sm text-muted">Bu haber hakkında ne düşünüyorsun? İlk yorumu sen yaz.</p>
           )}
           {problem ? (
             <CannotPost problem={problem} back={`/haberler/${item.slug}`} />
           ) : (
-            <CommentForm target="news" targetId={item.id} placeholder="Bu haber hakkında ne düşünüyorsun?" />
+            <CommentForm target="news" targetId={item.id} handle={user?.handle ?? null} placeholder="Bu haber hakkında ne düşünüyorsun?" />
           )}
         </section>
       </PageBand>

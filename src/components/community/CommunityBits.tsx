@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ReportButton } from "./CommunityForms";
+import { Avatar } from "./Avatar";
 import { SpoilerGate } from "./SpoilerGate";
 import type { PostRow, ThreadRow } from "@/lib/community";
 import { THREAD_KIND_LABEL, spoilerHidden, spoilerLabel, timeAgo } from "@/lib/community-shared";
@@ -40,27 +41,38 @@ export function Stars({ value, size = "text-sm" }: { value: number | null; size?
 }
 
 export function PostItem({
-  p, viewerId, readUpTo, anchor, seriesWide = false,
+  p, viewerId, readUpTo, anchor, seriesWide = false, compact = false,
 }: {
-  p: PostRow; viewerId: string | null; readUpTo: number; anchor: string; seriesWide?: boolean;
+  p: PostRow; viewerId: string | null; readUpTo: number; anchor: string; seriesWide?: boolean; compact?: boolean;
 }) {
+  const mine = viewerId !== null && viewerId === p.userId;
   return (
-    <li id={anchor} className="scroll-mt-24 border-b-2 border-line py-3 last:border-b-0">
-      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        <UserTag handle={p.handle} shelfPublic={p.shelfPublic} />
-        {seriesWide && p.ownedInSeries !== null && p.ownedInSeries > 0 && (
-          <span className="mag-badge mag-badge-ok !text-[10px]">📚 Bu seriden {p.ownedInSeries} cilt kitaplığında</span>
-        )}
-        <a href={`#${anchor}`} className="text-muted hover:underline">
-          <time dateTime={p.createdAt}>{timeAgo(p.createdAt)}</time>
-        </a>
-        <span className="ml-auto">
-          <ReportButton kind="post" targetId={p.id} loggedIn={Boolean(viewerId)} />
-        </span>
+    <li id={anchor} className={`talk-row scroll-mt-24 ${mine ? "talk-row-me" : ""}`}>
+      <Avatar handle={p.handle} size={compact ? "sm" : "md"} />
+      <div className={`talk-bubble ${compact ? "!px-3 !py-2" : ""}`}>
+        <div className="talk-meta">
+          {mine ? <span className="font-extrabold">Sen</span> : <UserTag handle={p.handle} shelfPublic={p.shelfPublic} />}
+          {seriesWide && p.ownedInSeries !== null && p.ownedInSeries > 0 && (
+            <span className="talk-chip !px-1.5 !py-0 !text-[10px]">📚 {p.ownedInSeries} cildi var</span>
+          )}
+          <a href={`#${anchor}`} className="hover:underline">
+            <time dateTime={p.createdAt}>{timeAgo(p.createdAt)}</time>
+          </a>
+          {!mine && (
+            <span className="ml-auto opacity-70">
+              <ReportButton kind="post" targetId={p.id} loggedIn={Boolean(viewerId)} />
+            </span>
+          )}
+        </div>
+        <Gated text={p.body} spoilerUpTo={p.spoilerUpTo} readUpTo={readUpTo} isAuthor={mine} />
       </div>
-      <Gated text={p.body} spoilerUpTo={p.spoilerUpTo} readUpTo={readUpTo} isAuthor={viewerId === p.userId} />
     </li>
   );
+}
+
+/** Sohbet listesi kabı (balonlar arası boşluk). */
+export function TalkList({ children, compact = false }: { children: React.ReactNode; compact?: boolean }) {
+  return <ul className={compact ? "space-y-3" : "space-y-5"}>{children}</ul>;
 }
 
 export function ThreadList({ items, showSeries = false, empty }: { items: ThreadRow[]; showSeries?: boolean; empty?: React.ReactNode }) {
@@ -70,6 +82,7 @@ export function ThreadList({ items, showSeries = false, empty }: { items: Thread
       {items.map((t) => (
         <li key={t.id}>
           <Link href={`/tartisma/${t.id}`} className="flex items-start gap-3 px-1 py-3 hover:bg-black/5 dark:hover:bg-white/5">
+            <Avatar handle={t.handle} size="sm" />
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-1.5">
                 {t.pinned && <span className="mag-badge mag-badge-yl !text-[10px]">📌 Sabit</span>}
@@ -85,9 +98,8 @@ export function ThreadList({ items, showSeries = false, empty }: { items: Thread
                 {t.handle ? `@${t.handle}` : "Mangastik"} · son hareket {timeAgo(t.lastPostAt)}
               </span>
             </span>
-            <span className="shrink-0 text-center">
-              <span className="block font-display text-xl leading-none">{t.postCount}</span>
-              <span className="text-[10px] font-bold text-muted">yorum</span>
+            <span className="talk-chip mt-0.5 shrink-0" aria-label={`${t.postCount} yorum`}>
+              💬 {t.postCount}
             </span>
           </Link>
         </li>

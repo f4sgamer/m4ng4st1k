@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CannotPost, CommentForm, ReportButton } from "@/components/community/CommunityForms";
-import { Gated, PostItem, UserTag } from "@/components/community/CommunityBits";
-import { PageBand, PageHero } from "@/components/PageBand";
+import { Avatar } from "@/components/community/Avatar";
+import { Gated, PostItem, TalkList, UserTag } from "@/components/community/CommunityBits";
 import { threadFlagsAction } from "@/app/topluluk/actions";
 import { currentUser } from "@/lib/auth";
 import { getThread, postingProblem, postsForThread, readUpTo, seriesMaxVolume } from "@/lib/community";
@@ -44,68 +44,106 @@ export default async function ThreadPage({ params }: Props) {
     { label: THREAD_KIND_LABEL[t.kind] ?? "Tartışma" },
   ];
 
+  const people = new Set<string>([t.handle ?? "Mangastik", ...posts.map((p) => p.handle ?? "")].filter(Boolean));
+  const faces = [...people].slice(0, 5);
+  const kindTone = t.kind === "release" ? "gn" : t.kind === "question" ? "bu" : t.kind === "club" ? "pk" : "yl";
+
   return (
-    <>
-      <PageHero
-        tone={t.kind === "release" ? "gn" : t.kind === "question" ? "bu" : t.kind === "club" ? "pk" : "yl"}
-        crumbs={crumbs}
-        eyebrow={
-          <>
-            <span className="mag-badge mag-badge-ink">{THREAD_KIND_LABEL[t.kind] ?? "Tartışma"}</span>
-            {t.pinned && <span className="mag-badge mag-badge-yl">📌 Sabit</span>}
-            {t.locked && <span className="mag-badge mag-badge-muted">🔒 Yorumlara kapalı</span>}
-            {t.hidden && <span className="mag-badge mag-badge-drop">Gizli (yalnızca yönetici görüyor)</span>}
-            {t.spoilerUpTo !== null && <span className="mag-badge mag-badge-muted">⚠ {spoilerLabel(t.spoilerUpTo)}</span>}
-          </>
-        }
-        title={t.title}
-        subtitle={
-          <>
-            <UserTag handle={t.handle} shelfPublic={t.shelfPublic} /> · {timeAgo(t.createdAt)} ·{" "}
-            <Link href={`/seri/${t.seriesSlug}`} className="underline">{t.seriesTitle}</Link>
-            {t.volumeSlug && t.volumeNumber !== null && (
-              <> · <Link href={`/manga/${t.volumeSlug}`} className="underline">{volumeShort(t.volumeNumber, t.volumeLabel)}</Link></>
-            )}
-          </>
-        }
-      />
-      <PageBand tone="wh" innerClassName="max-w-3xl space-y-6">
-        {t.body && (
-          <article className="mag-panel p-4 sm:p-5">
-            <Gated text={t.body} spoilerUpTo={t.spoilerUpTo} readUpTo={progress} isAuthor={viewerId !== null && viewerId === t.userId} />
-            <div className="mt-2 text-right">
-              {t.userId && <ReportButton kind="thread" targetId={t.id} loggedIn={Boolean(viewerId)} />}
+    <div className="talk-stage">
+      <div className="mag-in max-w-3xl space-y-7 py-6 sm:py-8">
+        <nav aria-label="Konum" className="mag-crumb">
+          {crumbs.map((c, i) => (
+            <span key={`${c.label}-${i}`} className="inline-flex items-center gap-1.5">
+              {i > 0 && <span aria-hidden>/</span>}
+              {c.href ? <Link href={c.href}>{c.label}</Link> : <span className="font-extrabold">{c.label}</span>}
+            </span>
+          ))}
+        </nav>
+
+        {/* Konu bilgisi: tür, seri, kaç kişi konuşuyor */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`talk-chip talk-ava-${kindTone}`}>{THREAD_KIND_LABEL[t.kind] ?? "Tartışma"}</span>
+          <Link href={`/seri/${t.seriesSlug}`} className="talk-chip hover:underline">📚 {t.seriesTitle}</Link>
+          {t.volumeSlug && t.volumeNumber !== null && (
+            <Link href={`/manga/${t.volumeSlug}`} className="talk-chip hover:underline">{volumeShort(t.volumeNumber, t.volumeLabel)}</Link>
+          )}
+          {t.pinned && <span className="talk-chip">📌 Sabit</span>}
+          {t.locked && <span className="talk-chip">🔒 Kapalı</span>}
+          {t.hidden && <span className="talk-chip talk-ava-brand">Gizli</span>}
+          <span className="ml-auto inline-flex items-center gap-2 text-xs font-bold">
+            <span className="flex -space-x-2">
+              {faces.map((h) => <Avatar key={h} handle={h === "Mangastik" ? null : h} size="sm" />)}
+            </span>
+            {people.size} kişi · {posts.length} yorum
+          </span>
+        </div>
+
+        {/* Konuyu açan: büyük konuşma balonu, başlık balonun içinde */}
+        <article className="talk-row">
+          <Avatar handle={t.handle} size="lg" />
+          <div className="talk-bubble talk-bubble-op">
+            <div className="talk-meta">
+              <UserTag handle={t.handle} shelfPublic={t.shelfPublic} />
+              <span className="talk-dim">konuyu açtı · <time dateTime={t.createdAt}>{timeAgo(t.createdAt)}</time></span>
+              {t.spoilerUpTo !== null && <span className="talk-chip !py-0 !text-[10px]">⚠ {spoilerLabel(t.spoilerUpTo)}</span>}
             </div>
-          </article>
-        )}
+            <h1 className="font-display text-2xl leading-tight sm:text-3xl">{t.title}</h1>
+            {t.body && (
+              <div className="mt-3">
+                <Gated text={t.body} spoilerUpTo={t.spoilerUpTo} readUpTo={progress} isAuthor={viewerId !== null && viewerId === t.userId} />
+              </div>
+            )}
+            {t.userId && viewerId !== t.userId && (
+              <div className="mt-2 text-right text-xs opacity-70">
+                <ReportButton kind="thread" targetId={t.id} loggedIn={Boolean(viewerId)} />
+              </div>
+            )}
+          </div>
+        </article>
 
         {progress > 0 && (
-          <p className="text-xs font-semibold text-muted">
-            🛡️ Spoiler kalkanı açık: bu seride {progress}. cilde kadar okuduğun için daha ilerisini anlatan yorumlar bulanık görünür.
+          <p className="mx-auto w-fit rounded-full border-2 border-[var(--mag-border)] bg-[var(--c-card-solid)] px-3 py-1 text-center text-xs font-semibold">
+            🛡️ {progress}. cilde kadar okudun; daha ilerisini anlatan yorumlar bulanık görünür.
           </p>
         )}
 
-        <section aria-labelledby="yorumlar" className="space-y-3">
-          <h2 id="yorumlar" className="mag-section-h2">Yorumlar ({posts.length})</h2>
+        <section aria-labelledby="yorumlar" className="space-y-5">
+          <h2 id="yorumlar" className="flex items-center gap-3 text-xs font-extrabold tracking-widest uppercase">
+            <span className="h-[2.5px] flex-1 bg-[var(--mag-border)]" />
+            {posts.length ? `${posts.length} cevap` : "Cevaplar"}
+            <span className="h-[2.5px] flex-1 bg-[var(--mag-border)]" />
+          </h2>
           {posts.length ? (
-            <ul>
+            <TalkList>
               {posts.map((p) => (
                 <PostItem key={p.id} p={p} viewerId={viewerId} readUpTo={progress} anchor={`yorum-${p.id}`} seriesWide />
               ))}
-            </ul>
+            </TalkList>
           ) : (
-            <p className="text-sm text-muted">
-              {t.kind === "question" ? "Henüz cevap yok. Bu cilt sende varsa ilk cevabı sen yaz!" : "İlk yorumu sen yaz!"}
-            </p>
+            <div className="talk-row">
+              <span className="talk-ava talk-ava-md border-dashed !shadow-none" aria-hidden>?</span>
+              <div className="talk-bubble talk-bubble-ghost">
+                <span className="talk-typing" aria-hidden><i /><i /><i /></span>
+                <p className="text-sm font-semibold">
+                  {t.kind === "question" ? "Henüz cevap yok. Bu cilt sende varsa ilk cevabı sen yaz!" : "Sohbet seni bekliyor. İlk cevabı sen yaz!"}
+                </p>
+              </div>
+            </div>
           )}
         </section>
 
         {t.locked ? (
-          <p className="mag-panel p-4 text-sm font-semibold">🔒 Bu başlık yorumlara kapatıldı.</p>
+          <p className="talk-bubble text-sm font-semibold">🔒 Bu başlık yorumlara kapatıldı.</p>
         ) : problem ? (
           <CannotPost problem={problem} back={`/tartisma/${t.id}`} />
         ) : (
-          <CommentForm target="thread" targetId={t.id} maxVolume={maxVol} placeholder={t.kind === "question" ? "Cevabını yaz…" : "Yorumunu yaz…"} />
+          <CommentForm
+            target="thread"
+            targetId={t.id}
+            maxVolume={maxVol}
+            handle={user?.handle ?? null}
+            placeholder={t.kind === "question" ? "Cevabını yaz…" : `@${t.handle ?? "Mangastik"} ve diğerlerine cevap yaz…`}
+          />
         )}
 
         {isAdmin && (
@@ -123,7 +161,7 @@ export default async function ThreadPage({ params }: Props) {
             ))}
           </div>
         )}
-      </PageBand>
-    </>
+      </div>
+    </div>
   );
 }
