@@ -122,7 +122,8 @@ function ChromeInner({
             <Link href="/gizlilik">Gizlilik</Link>
           </nav>
           <p>
-            Mangastik, Amazon Gelir Ortaklığı ve diğer iş ortağı programları kapsamında nitelikli satın alımlardan komisyon kazanabilir; bu durum ödediğin fiyatı değiştirmez. Kapak görselleri ilgili yayınevi ve mağazalara aittir.
+            Mangastik, iş ortağı bağlantılarından komisyon kazanabilir.{" "}
+            <Link href="/gizlilik#sorumluluk-reddi" className="underline underline-offset-4">Sorumluluk reddi</Link>
           </p>
           <div className="mt-6 flex flex-col gap-2.5 border-t border-white/25 pt-5 text-xs text-white/85 sm:flex-row sm:items-center sm:justify-between">
             <span>© 2026 Mangastik. Tüm hakları saklıdır.</span>
