@@ -78,7 +78,8 @@ async function main() {
     console.log(`Haberler: ${n.added} yeni haber (${n.checked} tarandı).`);
   } catch (e) { console.error("Haber taraması:", e); }
   if (opt("kapak")) {
-    try { await findCoversByIsbn(Math.min(80, Number(opt("kapak")))); } catch (e) { console.error("ISBN kapak araması:", e); }
+    // Kitapseç'e 2 saniyede bir istek: 300 cilt ≈ 10 dakika.
+    try { await findCoversByIsbn(Number(opt("isbn-kapak") ?? 300)); } catch (e) { console.error("ISBN kapak araması:", e); }
     await downloadCovers(Number(opt("kapak")));
   }
   await h.close();
