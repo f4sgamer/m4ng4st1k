@@ -127,6 +127,13 @@
       "when": 1796800001000,
       "tag": "0017_komik_seyler_temizlik",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796800002000,
+      "tag": "0018_kapak_isbn",
+      "breakpoints": true
     }
   ]
 }

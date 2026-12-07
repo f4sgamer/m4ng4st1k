@@ -96,6 +96,8 @@ export const volumes = pgTable("volumes", {
   isPreorder: boolean("is_preorder").notNull().default(false),
   /** Yayınevinin kutulu seti (birden çok cilt tek üründe). number aralığın ilk cildidir; label setin adıdır. */
   isSet: boolean("is_set").notNull().default(false),
+  /** Kapak ISBN ile en son ne zaman arandı (bulunamazsa bir hafta beklenir). */
+  coverCheckedAt: ts("cover_checked_at"),
   /** Türkçe karakterleri sadeleştirilmiş arama metni (lib/text.ts içindeki fold). */
   searchText: text("search_text").notNull(),
   createdAt: createdAt(),

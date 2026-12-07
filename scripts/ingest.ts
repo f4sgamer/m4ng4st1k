@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import { getDb, getHandle, rows } from "../src/db/client";
 import { ADAPTERS } from "../src/ingest/registry";
-import { downloadCovers } from "../src/ingest/covers";
+import { downloadCovers, findCoversByIsbn } from "../src/ingest/covers";
 import { applyGenres } from "../src/ingest/genres";
 import { applyAnimeGuides } from "../src/ingest/anime-guides";
 import { applyShelves, fillTones } from "../src/ingest/shelves";
@@ -77,7 +77,10 @@ async function main() {
     const n = await ingestNews();
     console.log(`Haberler: ${n.added} yeni haber (${n.checked} tarandı).`);
   } catch (e) { console.error("Haber taraması:", e); }
-  if (opt("kapak")) await downloadCovers(Number(opt("kapak")));
+  if (opt("kapak")) {
+    try { await findCoversByIsbn(Math.min(80, Number(opt("kapak")))); } catch (e) { console.error("ISBN kapak araması:", e); }
+    await downloadCovers(Number(opt("kapak")));
+  }
   await h.close();
   process.exit(failed ? 1 : 0);
 }

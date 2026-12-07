@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import * as cheerio from "cheerio";
 import sharp from "sharp";
 import { eq, sql } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
@@ -10,7 +11,7 @@ import { toneOf } from "./shelves";
 import { BlockedError, PoliteClient } from "./http";
 import { KSY_COVER_HOST } from "./stores";
 
-const HOSTS = new Set(["img.kitapyurdu.com", "i.dr.com.tr", "cdn.ravzakitap.com", "www.gerekliseyler.com.tr", "www.istanbulkitapcisi.com", "cdn.bkmkitap.com"]);
+const HOSTS = new Set(["img.kitapyurdu.com", "i.dr.com.tr", "cdn.ravzakitap.com", "www.gerekliseyler.com.tr", "www.istanbulkitapcisi.com", "cdn.bkmkitap.com", "cdn.kitapsec.com", "d31bmgqpw6lr6h.cloudfront.net"]);
 const MAX_BYTES = 8 * 1024 * 1024;
 
 /** Kapakları robots.txt'ye uyarak, sunucu başına 2 saniyede bir indirir; 480 px webp olarak saklar. */
@@ -50,4 +51,41 @@ export async function downloadCovers(limit: number) {
     }
   }));
   console.log(`Kapak: ${done} indirildi, ${failed} hata.`);
+}
+
+const KS = "https://www.kitapsec.com";
+/** Kitapseç ISBN aramasındaki, ISBN'i birebir aynı ürünün kapağı. */
+export function kitapsecCoverForIsbn(html: string, isbn: string): string | null {
+  const $ = cheerio.load(html);
+  const row = $(".Ks_UrunSatir").filter((_, el) => $(el).find('meta[itemprop="sku"]').attr("content")?.replace(/\D/g, "") === isbn).first();
+  const src = row.find('meta[itemprop="image"]').attr("content");
+  const u = URL.parse(src ?? "");
+  return u && u.protocol === "https:" && u.hostname === "cdn.kitapsec.com" ? u.href : null;
+}
+
+/**
+ * Hiçbir mağazada kapağı olmayan ama ISBN'i bilinen ciltlerin kapağını Kitapseç'in ISBN aramasından bulur
+ * (ör. yalnızca yayınevi dükkânında satılan ciltler). Bulunamayan cilt bir hafta sonra yeniden denenir.
+ */
+export async function findCoversByIsbn(limit: number) {
+  const todo = await rows<{ id: number; isbn: string }>(sql`
+    SELECT v.id, v.isbn FROM volumes v
+    WHERE v.cover_url IS NULL AND v.cover_file IS NULL AND v.isbn IS NOT NULL
+      AND (v.cover_checked_at IS NULL OR v.cover_checked_at < now() - interval '7 days')
+    ORDER BY v.id DESC LIMIT ${limit}`);
+  if (!todo.length) return;
+  const db = await getDb();
+  const http = new PoliteClient(KS, 2000);
+  let found = 0, errors = 0;
+  for (const t of todo) {
+    try {
+      const url = kitapsecCoverForIsbn(await http.get(`${KS}/Arama/index.php?a=${t.isbn}`), t.isbn);
+      await db.update(volumes).set({ coverCheckedAt: new Date(), ...(url ? { coverUrl: url } : {}) }).where(eq(volumes.id, t.id));
+      if (url) found++;
+    } catch (e) {
+      if (++errors <= 3) console.error("ISBN kapak araması:", t.isbn, e instanceof Error ? e.message : e);
+      if (e instanceof BlockedError || errors > 5) break;
+    }
+  }
+  console.log(`ISBN ile kapak: ${todo.length} cilt arandı, ${found} kapak bulundu, ${errors} hata.`);
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Matcher } from "./match";
 import { parseTitle } from "./parse";
 import { destekDukkan, dropPublisher, marmaraCizgi, EXTRA, gerekliSeyler, idefix, kitapAmbari, kitapsec, komikSeyler, ravza } from "./stores";
+import { kitapsecCoverForIsbn } from "./covers";
 
 describe("ek mağazalar", () => {
   it("Marmara Çizgi dükkânında yayınevini sabitler, src kapağını ve 16'lık sayfalamayı okur", () => {
@@ -106,5 +107,21 @@ describe("Komik Şeyler (WooCommerce mağaza API'si)", () => {
   it("tam dolu sayfadan sonra devam eder, JSON değilse hata verir", () => {
     expect(komikSeyler.parsePage(JSON.stringify(Array.from({ length: 100 }, (_, i) => p({ id: i })))).lastPage).toBe(300);
     expect(() => komikSeyler.parsePage("<html>Just a moment...</html>")).toThrow(/JSON/);
+  });
+});
+
+describe("kapaklar", () => {
+  it("Kitapseç ve Kitap Ambarı kartlarından kapak ve ISBN alınır", () => {
+    const k = kitapsec.parsePage(`<div class="Ks_UrunSatir" id="5"><meta itemprop="url" content="https://www.kitapsec.com/Products/n.html"><meta itemprop="image" content="https://cdn.kitapsec.com/image/urun/1.webp"><meta itemprop="sku" content="9786055686390"><meta itemprop="price" content="181.00"><a class="text">Naruto 1. Cilt</a><span class="yynImg"><a title="Gerekli Şeyler"></a></span></div>`);
+    expect(k.items[0].coverUrl).toBe("https://cdn.kitapsec.com/image/urun/1.webp");
+    const a = kitapAmbari.parsePage(`<div class="Product" data-prd-barcode="9786258630657"><img class="prd_img lazy" src="/i/1x1.png" data-src="https://d31bmgqpw6lr6h.cloudfront.net/images/products/a.webp"><a class="button_add_to_cart"></a><div class="Product-content"><div class="name"><a href="https://www.kitapambari.com/nagi-1">Blue Lock: Episode Nagi Cilt 1</a></div><div class="publisher">Komik Şeyler</div><span class="price price_sale" data-price="196.00"></span></div></div>`);
+    expect(a.items[0]).toMatchObject({ coverUrl: "https://d31bmgqpw6lr6h.cloudfront.net/images/products/a.webp", isbn: "9786258630657" });
+  });
+  it("ISBN aramasında yalnızca ISBN'i birebir aynı ürünün kapağı alınır", () => {
+    const html = `<div class="Ks_UrunSatir"><meta itemprop="sku" content="9786258630664"><meta itemprop="image" content="https://cdn.kitapsec.com/image/urun/x.webp"></div>
+      <div class="Ks_UrunSatir"><meta itemprop="sku" content="9786258630657"><meta itemprop="image" content="https://cdn.kitapsec.com/image/urun/y.webp"></div>`;
+    expect(kitapsecCoverForIsbn(html, "9786258630657")).toBe("https://cdn.kitapsec.com/image/urun/y.webp");
+    expect(kitapsecCoverForIsbn(html, "9786258630923")).toBeNull();
+    expect(kitapsecCoverForIsbn(html.replace("cdn.kitapsec.com", "evil.example"), "9786258630664")).toBeNull();
   });
 });

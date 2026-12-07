@@ -140,6 +140,7 @@ export const kitapsec: StoreAdapter = {
         price: num(c.find('meta[itemprop="price"]').attr("content")), listPrice: num(c.find(".piyasa").text()),
         publisher: clean(c.find(".yynImg a").first().attr("title")), isbn: c.find('meta[itemprop="sku"]').attr("content") ?? null,
         inStock: /InStock/.test(c.find('link[itemprop="availability"]').attr("href") ?? ""),
+        coverUrl: cover(c.find('meta[itemprop="image"]').attr("content"), "cdn.kitapsec.com"),
       });
     }).get());
     return { items, cards: cards.length, lastPage: Math.max(1, ...[...html.matchAll(/Cizgi-Roman\/(\d+)-6-/g)].map((m) => Number(m[1]))) };
@@ -164,6 +165,8 @@ export const kitapAmbari: StoreAdapter = {
         externalId: a.attr("href")?.replace(KA, ""), href: a.attr("href"), title: clean(a.text()), author: clean(c.find(".writer").text()),
         publisher: clean(c.find(".publisher").text()), price: num(c.find(".price_sale").attr("data-price")),
         listPrice: num(c.find(".price_list").attr("data-price")), inStock: c.parent().find(".button_add_to_cart").length > 0,
+        coverUrl: cover(c.parent().find("img.prd_img").attr("data-src"), "d31bmgqpw6lr6h.cloudfront.net"),
+        isbn: c.parent().attr("data-prd-barcode")?.match(/^97[89]\d{10}$/)?.[0] ?? null,
       });
     }).get());
     const total = html.match(/(\d+)\s*Kayıt bulundu/)?.[1];
