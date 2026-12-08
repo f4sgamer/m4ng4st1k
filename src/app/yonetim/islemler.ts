@@ -19,6 +19,7 @@ import {
 } from "@/ingest/ai-matcher";
 import { matchAll } from "@/ingest/run";
 import { slugify } from "@/lib/text";
+import { isFairKind } from "@/lib/fairs";
 import { runMarketSweep } from "@/lib/market-jobs";
 import { resolveDispute } from "@/lib/market-orders";
 import { adminGrantBalance, adminRemoveListing, createCoupon, decideTopup } from "@/lib/market-revenue";
@@ -649,4 +650,59 @@ export async function listAssistantProviderModels(input: {
   }
 
   return listLiveProviderModels({ provider, apiKey, baseUrl });
+}
+
+/* ---------- Fuar takvimi ---------- */
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const optUrl = (v: string) => (!v ? null : /^https?:\/\/[^\s]+$/i.test(v) && v.length <= 500 ? v : undefined);
+
+export async function saveFair(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "id");
+  const name = str(f, "ad").slice(0, 160), city = str(f, "sehir").slice(0, 60), venue = str(f, "mekan").slice(0, 200);
+  const kind = str(f, "tur") || "kitap";
+  const start = str(f, "basla") || null, end = str(f, "bitis") || null;
+  const website = optUrl(str(f, "site")), sourceUrl = optUrl(str(f, "kaynakUrl"));
+  if (!name || !city || !venue) return { error: "Ad, şehir ve mekân zorunlu." };
+  if (!isFairKind(kind)) return { error: "Geçersiz fuar türü." };
+  if ((start && !DATE_RE.test(start)) || (end && !DATE_RE.test(end))) return { error: "Tarih biçimi geçersiz." };
+  if (end && !start) return { error: "Bitiş tarihi için başlangıç tarihi de gerekli." };
+  if (start && end && end < start) return { error: "Bitiş tarihi başlangıçtan önce olamaz." };
+  if (website === undefined || sourceUrl === undefined) return { error: "Bağlantılar http(s):// ile başlamalı." };
+
+  const values = {
+    name, city, venue, kind,
+    address: str(f, "adres").slice(0, 300) || null,
+    startDate: start, endDate: end ?? start,
+    note: str(f, "not").slice(0, 500) || null,
+    organizer: str(f, "duzenleyen").slice(0, 160) || null,
+    website,
+    sourceName: str(f, "kaynak").slice(0, 120) || null,
+    sourceUrl,
+    verified: f.get("dogrulandi") === "1",
+    active: id ? f.get("aktif") === "1" : true,
+    updatedAt: new Date(),
+  };
+  const db = await getDb();
+  if (id) {
+    await db.update(s.fairs).set(values).where(eq(s.fairs.id, id));
+  } else {
+    const base = `${slugify(name).slice(0, 70) || "fuar"}${start ? `-${start.slice(0, 4)}` : ""}`;
+    let slug = base;
+    for (let i = 2; (await rows(sql`SELECT 1 FROM fairs WHERE slug = ${slug}`)).length; i++) slug = `${base}-${i}`;
+    await db.insert(s.fairs).values({ ...values, slug });
+  }
+  revalidatePath("/fuar-takvimi");
+  revalidatePath("/yonetim/fuarlar");
+  return { ok: id ? "Kaydedildi." : "Fuar eklendi." };
+}
+
+export async function deleteFair(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "id");
+  if (!id) return { error: "Geçersiz kayıt." };
+  await (await getDb()).delete(s.fairs).where(eq(s.fairs.id, id));
+  revalidatePath("/fuar-takvimi");
+  revalidatePath("/yonetim/fuarlar");
+  return { ok: "Silindi." };
 }

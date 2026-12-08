@@ -618,6 +618,33 @@ export const newsItems = pgTable("news_items", {
   index("news_topic_idx").on(t.topic, t.publishedAt),
 ]);
 
+/* ---------- Fuar Takvimi (kitap, anime, çizgi roman fuarları) ---------- */
+export const fairs = pgTable("fairs", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  /** kitap | anime | cizgi-roman */
+  kind: text("kind").notNull().default("kitap"),
+  city: text("city").notNull(),
+  venue: text("venue").notNull(),
+  address: text("address"),
+  /** Tarih henüz açıklanmadıysa null */
+  startDate: date("start_date"),
+  endDate: date("end_date"),
+  /** Tarih / ziyaret notu (ör. "2027 tarihi henüz açıklanmadı") */
+  note: text("note"),
+  organizer: text("organizer"),
+  website: text("website"),
+  /** Bilginin alındığı kaynak adı ve adresi */
+  sourceName: text("source_name"),
+  sourceUrl: text("source_url"),
+  /** true: organizatör / resmî kaynakla doğrulandı, false: fuar takvimlerinden derlendi */
+  verified: boolean("verified").notNull().default(false),
+  active: boolean("active").notNull().default(true),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+  createdAt: createdAt(),
+}, (t) => [index("fairs_start_idx").on(t.startDate), index("fairs_city_idx").on(t.city)]);
+
 /** Haber yönlendirme tıklama takibi (kişisel veri tutulmaz). */
 export const newsClickEvents = pgTable("news_click_events", {
   id: serial("id").primaryKey(),

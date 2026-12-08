@@ -70,9 +70,14 @@ export default async function AnimeFairsPage({ searchParams }: Props) {
         title="Anime Fuarları ve Etkinlikleri"
         subtitle="Anime ve manga fuarları, Japon kültürü festivalleri, cosplay yarışmaları, mangaka imza günleri ve hayran buluşmalarıyla ilgili Türkçe haberler saatlik olarak derlenir."
         actions={
-          <Link href="/haberler" className="glass-btn text-xs">
-            ← Tüm manga haberleri
-          </Link>
+          <>
+            <Link href="/fuar-takvimi" className="glass-btn text-xs">
+              📅 Kitap ve anime fuarı takvimi
+            </Link>
+            <Link href="/haberler" className="glass-btn text-xs">
+              ← Tüm manga haberleri
+            </Link>
+          </>
         }
       >
         {sources.length > 1 && (
