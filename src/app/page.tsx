@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { daysUntil, fairStatus, publicFairs, shortFairDates, todayTr } from "@/lib/fairs";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import {
@@ -99,6 +100,10 @@ export default async function Home() {
     // İkinci el ilanlar ana sayfada YALNIZCA "Ana Sayfa Vitrini" paketi alınmışsa görünür.
     SHOW_SECONDHAND ? homeShowcase(8) : Promise.resolve([]),
   ]);
+  const fairToday = todayTr();
+  const homeFairs = (await publicFairs())
+    .filter((f) => { const st = fairStatus(f, fairToday); return st === "ongoing" || st === "upcoming"; })
+    .slice(0, 6);
 
   // 5 kapak panelini doldur (gerekirse yeni çıkanlarla tamamla)
   const heroPanels: VolumeCard[] = [...heroRaw];
@@ -330,10 +335,7 @@ export default async function Home() {
         <div className="mag-in">
           <div className="mag-hd">
             <h2 id="haberler">Manga haberleri</h2>
-            <span className="flex flex-wrap gap-x-5 gap-y-1">
-              <Link href="/anime-fuarlari">Anime fuarları</Link>
-              <Link href="/haberler">Tüm haberler</Link>
-            </span>
+            <Link href="/haberler">Tüm haberler</Link>
           </div>
           {news.items.length > 0 ? (
             <ul className="mag-toc mag-toc-grid mag-nw">
@@ -356,6 +358,41 @@ export default async function Home() {
           )}
         </div>
       </section>
+
+      {/* BÖLÜM 4b — PEMBE KÂĞIT: Anime ve kitap fuarları takvimi */}
+      {homeFairs.length > 0 && (
+        <section className="mag-sec mag-pk" aria-labelledby="anime-fuarlari">
+          <div className="mag-in">
+            <div className="mag-hd">
+              <h2 id="anime-fuarlari">Anime fuarları takvimi</h2>
+              <Link href="/anime-fuarlari">Tüm fuarlar</Link>
+            </div>
+            <ul className="mag-toc mag-toc-grid mag-nw">
+              {homeFairs.map((f) => {
+                const d = shortFairDates(f.startDate!, f.endDate);
+                const ongoing = fairStatus(f, fairToday) === "ongoing";
+                const left = ongoing ? 0 : daysUntil(f.startDate!, fairToday);
+                return (
+                  <li key={f.id}>
+                    <Link href={`/anime-fuarlari?sehir=${encodeURIComponent(f.city)}`} prefetch={false}>
+                      <span className="mag-sm">
+                        <b>{d.days}</b>
+                        {d.months}
+                      </span>
+                      <span>
+                        <b>{f.name}</b>
+                        <span className="mag-sm">
+                          {f.city} · {f.venue} · {ongoing ? "Şu an açık" : left === 1 ? "Yarın başlıyor" : `${left} gün kaldı`}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {/* Sponsorlu mağaza bloğu (aktifse) */}
       {sponsored.length > 0 && (

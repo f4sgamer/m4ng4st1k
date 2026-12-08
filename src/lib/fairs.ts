@@ -66,6 +66,16 @@ export function formatFairDates(start: string | null, end: string | null): strin
   return `${a.d}–${b.d} ${MONTHS[b.m]} ${b.y}`;
 }
 
+const SHORT_MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+
+/** Kısa tarih rozeti: { days: "12–20", months: "Ara 2026" } / { days: "25–3", months: "Eyl–Eki 2027" } */
+export function shortFairDates(start: string, end: string | null): { days: string; months: string } {
+  const a = part(start), b = part(end ?? start);
+  const days = a.y === b.y && a.m === b.m && a.d === b.d ? `${a.d}` : `${a.d}–${b.d}`;
+  const months = a.m === b.m && a.y === b.y ? `${SHORT_MONTHS[a.m]} ${a.y}` : `${SHORT_MONTHS[a.m]}–${SHORT_MONTHS[b.m]} ${b.y}`;
+  return { days, months };
+}
+
 /** Google Haritalar arama bağlantısı (mekân + adres + şehir). */
 export function mapsUrl(f: Pick<Fair, "venue" | "address" | "city">): string {
   const q = [f.venue, f.address, f.city].filter(Boolean).join(", ");

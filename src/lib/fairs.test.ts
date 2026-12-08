@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { daysUntil, fairIcs, fairStatus, formatFairDates, mapsUrl, todayTr, type Fair } from "./fairs";
+import { daysUntil, fairIcs, shortFairDates, fairStatus, formatFairDates, mapsUrl, todayTr, type Fair } from "./fairs";
 
 const fair: Fair = {
   id: 1, slug: "bursa-kitap-fuari-2027", name: "Bursa Kitap Fuarı", kind: "kitap", city: "Bursa",
@@ -16,6 +16,8 @@ describe("Fuar takvimi yardımcıları", () => {
     assert.equal(formatFairDates("2026-12-30", "2027-01-03"), "30 Aralık 2026 – 3 Ocak 2027");
     assert.equal(formatFairDates("2027-05-08", null), "8 Mayıs 2027");
     assert.equal(formatFairDates(null, null), "Tarih henüz açıklanmadı");
+    assert.deepEqual(shortFairDates("2026-12-12", "2026-12-20"), { days: "12–20", months: "Ara 2026" });
+    assert.deepEqual(shortFairDates("2027-09-25", "2027-10-03"), { days: "25–3", months: "Eyl–Eki 2027" });
   });
 
   it("fuar durumunu ve kalan günü hesaplar", () => {
