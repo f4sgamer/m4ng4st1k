@@ -330,7 +330,10 @@ export default async function Home() {
         <div className="mag-in">
           <div className="mag-hd">
             <h2 id="haberler">Manga haberleri</h2>
-            <Link href="/haberler">Tüm haberler</Link>
+            <span className="flex flex-wrap gap-x-5 gap-y-1">
+              <Link href="/anime-fuarlari">Anime fuarları</Link>
+              <Link href="/haberler">Tüm haberler</Link>
+            </span>
           </div>
           {news.items.length > 0 ? (
             <ul className="mag-toc mag-toc-grid mag-nw">

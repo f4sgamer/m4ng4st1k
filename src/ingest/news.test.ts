@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { isMangaNews, matchCatalogSeries, NEWS_FEEDS, parseRssXml, parseWpJson } from "./news";
+import { isFairNews, isMangaNews, matchCatalogSeries, NEWS_FEEDS, parseRssXml, parseWpJson } from "./news";
 
 describe("Manga haber ayrıştırıcı ve seri eşleştirici", () => {
   it("yalnızca Türkçe haber kaynaklarını barındırır", () => {
@@ -83,5 +83,45 @@ describe("Manga haber ayrıştırıcı ve seri eşleştirici", () => {
       matchCatalogSeries("Eiichiro Oda yeni röportajında finali anlattı", "Ünlü mangaka serinin sonuna yaklaşıldığını söyledi.", catalog),
       [30],
     );
+  });
+
+  it("anime fuarı, festival, cosplay ve imza günü haberlerini tanır; oyun ve film festivallerini eler", () => {
+    const yes = [
+      "COMiKON İstanbul 2019, “İlham Ver” Sloganıyla Dolu Dolu Geliyor",
+      "Gerekli Şeyler Manga Anime Festivali, 3-4 Eylül’de Ankara’da!",
+      "Ümraniye’de Japon Kültür Festivali’ne saldırı düzenlendi",
+      "Mangaka Tite Kubo İmza Günü Düzenliyor",
+      "Anime dünyasının kostümleri İzmir Fuarı'nda yarıştı",
+      "Konoha Fest bu yıl iki gün sürecek",
+      "AnimeJapan 2027 konuk listesi açıklandı",
+    ];
+    for (const t of yes) assert.equal(isFairNews(t, null), true, t);
+
+    assert.equal(
+      isFairNews("Başkent Ankara’dan Müjde: Ufukta Bir HÜCON Var!", "Cosplay yarışması ve anime gösterimleri fuarın ana etkinlikleri olacak."),
+      true,
+    );
+
+    const no = [
+      ["BlizzCon 2026’da Geri Dönüyor", "Blizzard oyunlarının yeni duyuruları sahnede olacak."],
+      ["Ayvalık Uluslararası Film Festivali’nde animasyon seçkisi", "Anime ve animasyon filmleri gösterilecek."],
+      ["Fortnite Out of Time Etkinliği Başladı", null],
+      ["Gamescom 2025 Açılış Gecesi’nde Yapılan Tüm Duyurular", "Yeni oyunlar tanıtıldı."],
+      ["One Piece 1150. Bölüm Yayınlandı", "Manga serisi yeni arka geçti."],
+    ] as const;
+    for (const [t, sm] of no) assert.equal(isFairNews(t, sm), false, t);
+  });
+
+  it("fuar odaklı sorgularda yalnızca fuar haberlerini, genel kaynaklarda fuar haberlerini de kabul eder", () => {
+    const posts = [
+      { link: "https://frpnet.net/a", date_gmt: "2026-10-20T10:00:00", title: { rendered: "Comikon İstanbul Geliyor!" }, content: { rendered: "<p>Cosplay yarışması ve mangaka konukları.</p>" } },
+      { link: "https://frpnet.net/b", date_gmt: "2026-10-21T10:00:00", title: { rendered: "Jujutsu Kaisen Yeni Cilt Duyuruldu" }, content: { rendered: "<p>Manga serisinin yeni cildi.</p>" } },
+    ];
+    const fairOnly = parseWpJson(posts, { source: "FRPNET", url: "x", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true });
+    assert.deepEqual(fairOnly.map((x) => x.url), ["https://frpnet.net/a"]);
+    assert.equal(fairOnly[0].topic, "fuar");
+
+    const general = parseWpJson(posts, { source: "FRPNET", url: "x", language: "tr", kind: "wp", mangaDedicated: false });
+    assert.deepEqual(general.map((x) => [x.url, x.topic]), [["https://frpnet.net/a", "fuar"], ["https://frpnet.net/b", null]]);
   });
 });

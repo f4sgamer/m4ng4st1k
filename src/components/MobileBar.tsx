@@ -93,6 +93,7 @@ const I = {
   gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-1.8 1.6 1.2-1.8 3.1-1.9-.6a7.3 7.3 0 0 1-1.6.9l-.3 2H11.6l-.3-2a7.3 7.3 0 0 1-1.6-.9l-1.9.6-1.8-3.1 1.6-1.2a6.4 6.4 0 0 1 0-1.8L6 10.2l1.8-3.1 1.9.6a7.3 7.3 0 0 1 1.6-.9l.3-2h3.8l.3 2a7.3 7.3 0 0 1 1.6.9l1.9-.6 1.8 3.1-1.6 1.2a6.4 6.4 0 0 1 0 1.8z",
   shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
   logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11",
+  tent: "M12 3 3 11h18L12 3zM5 11v9h14v-9M10 20v-5h4v5",
   chat: "M21 12a8 8 0 0 1-8 8H6l-3 2 1-4a8 8 0 1 1 17-6z",
 } as const;
 
@@ -525,6 +526,7 @@ function MenuSheet({
     { href: "/kesfet", label: "Keşfet", icon: I.compass },
     { href: "/takvim", label: "Takvim", icon: I.calendar },
     { href: "/haberler", label: "Haberler", icon: I.news },
+    { href: "/anime-fuarlari", label: "Anime Fuarları", icon: I.tent },
     { href: "/yayinevi", label: "Yayınevleri", icon: I.publisher },
     { href: "/tur", label: "Türler", icon: I.genre },
     { href: "/ara?dip=1", label: "İndirimler", icon: I.tag },

@@ -719,7 +719,7 @@ export const activeSponsored = (placement = "home") => rows<SponsoredSpot>(sql`
 /* ---------- Manga Haberleri Sorguları (Yalnızca Türkçe) ---------- */
 export type NewsCard = {
   id: number; slug: string; title: string; summary: string | null; highlight: string | null; url: string;
-  source: string; language: string; imageUrl: string | null;
+  source: string; language: string; imageUrl: string | null; topic: string | null;
   seriesId: number | null; seriesTitle: string | null; seriesSlug: string | null;
   seriesCoverUrl: string | null; seriesMinPrice: number | null; seriesVolumes: number | null;
   publishedAt: string; total?: number;
@@ -739,14 +739,17 @@ const NEWS_SERIES_JOIN = sql`
     WHERE v.series_id = se.id AND ${HAS_LISTING}
   ) sm ON se.id IS NOT NULL`;
 
-export async function listNews(opts: { page?: number; limit?: number; source?: string | null; onlyWithManga?: boolean } = {}) {
+export async function listNews(
+  opts: { page?: number; limit?: number; source?: string | null; onlyWithManga?: boolean; topic?: "fuar" | null } = {},
+) {
   const limit = opts.limit ?? 18;
   const page = Math.max(1, opts.page ?? 1);
   const conds: SQL[] = [sql`n.language = 'tr'`];
   if (opts.source) conds.push(sql`n.source = ${opts.source}`);
+  if (opts.topic) conds.push(sql`n.topic = ${opts.topic}`);
   if (opts.onlyWithManga) conds.push(sql`n.series_id IS NOT NULL`);
   const items = await rows<NewsCard>(sql`
-    SELECT n.id, n.slug, n.title, n.summary, n.highlight, n.url, n.source, n.language, n.image_url AS "imageUrl",
+    SELECT n.id, n.slug, n.title, n.summary, n.highlight, n.url, n.source, n.language, n.image_url AS "imageUrl", n.topic,
            n.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
            sm.cover AS "seriesCoverUrl", sm.min_price AS "seriesMinPrice", sm.vols AS "seriesVolumes",
            n.published_at::text AS "publishedAt", count(*) OVER ()::int AS total
@@ -757,15 +760,22 @@ export async function listNews(opts: { page?: number; limit?: number; source?: s
   return { items, total: items[0]?.total ?? 0 };
 }
 
-export async function listNewsSources(): Promise<{ source: string; n: number }[]> {
+export async function listNewsSources(topic: "fuar" | null = null): Promise<{ source: string; n: number }[]> {
   return rows<{ source: string; n: number }>(sql`
-    SELECT source, count(*)::int AS n FROM news_items WHERE language = 'tr'
+    SELECT source, count(*)::int AS n FROM news_items
+    WHERE language = 'tr' ${topic ? sql`AND topic = ${topic}` : sql``}
     GROUP BY source ORDER BY n DESC, source ASC`);
+}
+
+/** Anime fuarı / festival / cosplay haberi sayısı (sekme rozetleri için). */
+export async function countFairNews(): Promise<number> {
+  const [r] = await rows<{ n: number }>(sql`SELECT count(*)::int AS n FROM news_items WHERE language = 'tr' AND topic = 'fuar'`);
+  return r?.n ?? 0;
 }
 
 export const getNewsBySlug = cache(async (slug: string) =>
   (await rows<NewsCard>(sql`
-    SELECT n.id, n.slug, n.title, n.summary, n.highlight, n.url, n.source, n.language, n.image_url AS "imageUrl",
+    SELECT n.id, n.slug, n.title, n.summary, n.highlight, n.url, n.source, n.language, n.image_url AS "imageUrl", n.topic,
            n.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
            sm.cover AS "seriesCoverUrl", sm.min_price AS "seriesMinPrice", sm.vols AS "seriesVolumes",
            n.published_at::text AS "publishedAt"
@@ -773,7 +783,7 @@ export const getNewsBySlug = cache(async (slug: string) =>
     WHERE n.slug = ${slug} AND n.language = 'tr' LIMIT 1`))[0] ?? null);
 
 export const newsForSeries = (seriesId: number, limit = 4) => rows<NewsCard>(sql`
-  SELECT n.id, n.slug, n.title, n.summary, n.highlight, n.url, n.source, n.language, n.image_url AS "imageUrl",
+  SELECT n.id, n.slug, n.title, n.summary, n.highlight, n.url, n.source, n.language, n.image_url AS "imageUrl", n.topic,
          n.series_id AS "seriesId", se.title AS "seriesTitle", se.slug AS "seriesSlug",
          sm.cover AS "seriesCoverUrl", sm.min_price AS "seriesMinPrice", sm.vols AS "seriesVolumes",
          n.published_at::text AS "publishedAt"

@@ -15,6 +15,8 @@ export type FeedDef = {
   mangaDedicated: boolean;
   /** Kaynaktan tek seferde alınacak maksimum öğe */
   limit?: number;
+  /** true: yalnızca anime/manga fuarı, festival ve cosplay haberlerini almak için açılan tarama sorgusu */
+  fairOnly?: boolean;
 };
 
 /** Yalnızca canlı sunucuda HTTP 200 ile doğrulanan aktif Türkçe manga/anime haber kaynakları. */
@@ -42,6 +44,22 @@ export const NEWS_FEEDS: FeedDef[] = [
   { source: "Beyazperde", url: "https://www.beyazperde.com/rss/haberler.xml", language: "tr", kind: "rss", mangaDedicated: false, limit: 25 },
   { source: "Playtuşu", url: "https://www.playtusu.com/feed/", language: "tr", kind: "rss", mangaDedicated: false, limit: 15 },
   { source: "Bigumigu", url: "https://bigumigu.com/feed/", language: "tr", kind: "rss", mangaDedicated: false, limit: 15 },
+
+  // Anime fuarı / festival / cosplay odaklı tarama sorguları: yalnızca isFairNews'ten geçen haberler alınır
+  { source: "FRPNET", url: "https://frpnet.net/wp-json/wp/v2/posts?search=fuar&per_page=20&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 20 },
+  { source: "FRPNET", url: "https://frpnet.net/wp-json/wp/v2/posts?search=festival&per_page=20&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 20 },
+  { source: "FRPNET", url: "https://frpnet.net/wp-json/wp/v2/posts?search=cosplay&per_page=20&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 20 },
+  { source: "FRPNET", url: "https://frpnet.net/wp-json/wp/v2/posts?search=cosplay%20festival&per_page=20&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 20 },
+  { source: "FRPNET", url: "https://frpnet.net/wp-json/wp/v2/posts?search=comikon&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 15 },
+  { source: "AnimeFantastica", url: "https://www.animefantastica.com/wp-json/wp/v2/posts?search=festival&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 15 },
+  { source: "AnimeFantastica", url: "https://www.animefantastica.com/wp-json/wp/v2/posts?search=comikon&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 15 },
+  { source: "Geekyapar!", url: "https://geekyapar.com/wp-json/wp/v2/posts?search=fuar&per_page=20&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 20 },
+  { source: "Geekyapar!", url: "https://geekyapar.com/wp-json/wp/v2/posts?search=cosplay&per_page=20&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 20 },
+  { source: "Atarita", url: "https://www.atarita.com/wp-json/wp/v2/posts?search=cosplay&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 15 },
+  { source: "SaveButonu", url: "https://savebutonu.com/wp-json/wp/v2/posts?search=festival&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 15 },
+  { source: "Medyascope", url: "https://www.medyascope.tv/wp-json/wp/v2/posts?search=anime%20festival&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 15 },
+  { source: "Kayıp Rıhtım", url: "https://kayiprihtim.com/?s=fuar&feed=rss2", language: "tr", kind: "rss", mangaDedicated: false, fairOnly: true, limit: 20 },
+  { source: "Kayıp Rıhtım", url: "https://kayiprihtim.com/?s=cosplay&feed=rss2", language: "tr", kind: "rss", mangaDedicated: false, fairOnly: true, limit: 20 },
 ];
 
 /** Kesin manga/anime konu filtresi: genel oyun/Marvel/TCG gürültüsünü dışarıda bırakır. */
@@ -50,6 +68,45 @@ const MANGA_NEWS_RE =
 
 /** İlgisiz oyun/TCG/süper kahraman yazılarının yanlışlıkla sızmasını önleyen negatif filtre. */
 const NOISE_RE = /\b(tcg turnuva|fighting souls|arc raiders|gta 6|call of duty|counter strike|valorant|league of legends)\b/;
+
+/* ---------- Anime fuarı / festival / cosplay haberi sınıflandırıcı ---------- */
+
+/** Kendi başına anime/manga hayran etkinliği olan fuar ve festival adları. */
+const FAIR_NAMED_RE =
+  /\b(animecon|anime con|anime expo|anime japan|animejapan|japan expo|jump festa|jump fiesta|otakon|anime matsuri|anime festivali|anime fuari|manga festivali|manga fuari|japonya festivali|japon festivali|japon kultur festivali|japan weekend|comiket|comic market|comikon|konoha ?fest\w*|anime fest\w*|manga fest\w*|kosplay|cosplay\w*|crunchyroll anime awards)\b/;
+
+/** Genel etkinlik terimleri: tek başına yetmez, anime/manga/cosplay bağlamı da aranır. */
+const FAIR_EVENT_RE =
+  /\b(fuar\w*|festival\w*|comic con\w*|comiccon|metucon|hucon|emucon|odtucon|konvansiyon\w*|hayran bulusma\w*|imza gunu\w*|imza gunleri\w*|imza etkinlig\w*|matsuri|expo)\b/;
+
+/** Etkinliğin anime/manga hayranlarına yönelik olduğunu gösteren bağlam. */
+const FAIR_CONTEXT_RE =
+  /\b(anime\w*|manga\w*|mangaka\w*|manhwa|webtoon|otaku|cosplay\w*|kosplay\w*|cosplayer\w*|japon\w*|japan|tokyo|cizgi roman\w*|comics?|seiyuu|seslendirme sanatci\w*|vtuber|crunchyroll|shonen jump)\b/;
+
+/** Fuar haberi gibi görünen ama hayran buluşması olmayan film/müzik festivalleri ve kitlesel oyun etkinlikleri. */
+const FAIR_NOISE_RE =
+  /\b(film festival\w*|sinema festival\w*|muzik festival\w*|cannes|venedik|berlinale|sundance|toronto film|altin portakal|altin koza|oscar\w*|fortnite|battle pass|sezon gecisi|steam festival\w*|steam next fest|next fest|summer game fest|oyun ici etkinlig\w*|black friday|kasim indirim\w*)\b/;
+
+/**
+ * Anime / manga fuarı, festival, cosplay yarışması ve hayran buluşması haberlerini tanır.
+ * Başlıkta etkinlik terimi aranır; genel terimlerde (fuar, festival, Comic Con…) anime/manga/cosplay bağlamı da şarttır.
+ */
+export function isFairNews(title: string, summary: string | null, categories: string[] = []): boolean {
+  const titleF = fold(title);
+  const hay = fold(`${title} ${summary ?? ""} ${categories.join(" ")}`);
+  if (NOISE_RE.test(hay) || FAIR_NOISE_RE.test(titleF)) return false;
+  if (FAIR_NAMED_RE.test(titleF)) return true;
+  if (!FAIR_EVENT_RE.test(titleF)) return false;
+  // Başlıkta etkinlik + başlıkta bağlam → kesin; başlıkta yalnızca etkinlik → gövdede en az 2 farklı bağlam ya da cosplay
+  if (FAIR_CONTEXT_RE.test(titleF)) return true;
+  const ctx = new Set(hay.match(new RegExp(FAIR_CONTEXT_RE.source, "g")) ?? []);
+  if ([...ctx].some((c) => /^(cosplay|kosplay)/.test(c))) return true;
+  return ctx.size >= 2;
+}
+
+/** Haberin konusu: anime fuarı / etkinlik haberi ise "fuar", değilse null. */
+export const newsTopic = (title: string, summary: string | null, categories: string[] = []): "fuar" | null =>
+  isFairNews(title, summary, categories) ? "fuar" : null;
 
 /** Türkçe / İngilizce / Japonca eşdeğer seri adları (haber → katalog serisi eşleştirmesi için). */
 const ALIAS_GROUPS: string[][] = [
@@ -133,6 +190,7 @@ export type ParsedNews = {
   imageUrl: string | null;
   publishedAt: Date;
   categories: string[];
+  topic: "fuar" | null;
 };
 
 const stripHtml = (raw: string) =>
@@ -247,6 +305,12 @@ export function matchCatalogSeries(title: string, summary: string | null, catalo
     .map(([id]) => id);
 }
 
+/** Fuar sorgularında yalnızca fuar haberleri; diğer kaynaklarda manga haberleri ve fuar haberleri kabul edilir. */
+function acceptNews(feed: FeedDef, topic: "fuar" | null, title: string, summary: string | null, categories: string[]): boolean {
+  if (feed.fairOnly) return topic === "fuar";
+  return topic === "fuar" || isMangaNews(title, summary, categories, feed.mangaDedicated);
+}
+
 export function parseRssXml(xml: string, feed: FeedDef): ParsedNews[] {
   const $ = cheerio.load(xml, { xmlMode: true });
   const out: ParsedNews[] = [];
@@ -270,7 +334,8 @@ export function parseRssXml(xml: string, feed: FeedDef): ParsedNews[] {
     const parsedDate = dateRaw ? new Date(dateRaw) : new Date();
     const publishedAt = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
 
-    if (!isMangaNews(title, summary, categories, feed.mangaDedicated)) return;
+    const topic = newsTopic(title, summary, categories);
+    if (!acceptNews(feed, topic, title, summary, categories)) return;
 
     out.push({
       title: title.slice(0, 220),
@@ -282,6 +347,7 @@ export function parseRssXml(xml: string, feed: FeedDef): ParsedNews[] {
       imageUrl,
       publishedAt,
       categories,
+      topic,
     });
   });
   return out;
@@ -313,7 +379,8 @@ export function parseWpJson(posts: WpPost[], feed: FeedDef): ParsedNews[] {
     const summary = cleanExcerpt(fullText, 1100);
     const highlight = pickHighlight(fullText, title);
 
-    if (!isMangaNews(title, summary, [], feed.mangaDedicated)) continue;
+    const topic = newsTopic(title, summary);
+    if (!acceptNews(feed, topic, title, summary, [])) continue;
 
     const featured = p._embedded?.["wp:featuredmedia"]?.[0]?.source_url;
     const imgFromHtml = rawContent.match(/<img[^>]+src=["'](https:\/\/[^"']+)["']/i)?.[1];
@@ -333,6 +400,7 @@ export function parseWpJson(posts: WpPost[], feed: FeedDef): ParsedNews[] {
       imageUrl,
       publishedAt,
       categories: [],
+      topic,
     });
   }
   return out;
@@ -391,6 +459,7 @@ export async function ingestNews(): Promise<{ added: number; updated: number; ch
             language: "tr",
             imageUrl: item.imageUrl,
             seriesId,
+            topic: item.topic,
             publishedAt: item.publishedAt,
           })
           .onConflictDoUpdate({
@@ -400,6 +469,7 @@ export async function ingestNews(): Promise<{ added: number; updated: number; ch
               highlight: sql`coalesce(${s.newsItems.highlight}, ${item.highlight})`,
               imageUrl: sql`coalesce(${s.newsItems.imageUrl}, ${item.imageUrl})`,
               seriesId: sql`coalesce(${s.newsItems.seriesId}, ${seriesId})`,
+              topic: sql`coalesce(${s.newsItems.topic}, ${item.topic})`,
             },
           })
           .returning({ id: s.newsItems.id, isNew: sql<boolean>`(xmax = 0)` });
@@ -413,12 +483,17 @@ export async function ingestNews(): Promise<{ added: number; updated: number; ch
   }
 
   // Var olan eşleşmemiş haberler için de yeni katalog serilerini/aliaslarını tarayıp bağla, gürültüyü temizle
-  const existing = await rows<{ id: number; title: string; summary: string | null; seriesId: number | null }>(sql`
-    SELECT id, title, summary, series_id AS "seriesId" FROM news_items WHERE language = 'tr'`);
+  const existing = await rows<{ id: number; title: string; summary: string | null; seriesId: number | null; topic: string | null }>(sql`
+    SELECT id, title, summary, series_id AS "seriesId", topic FROM news_items WHERE language = 'tr'`);
   for (const row of existing) {
     if (NOISE_RE.test(fold(`${row.title} ${row.summary ?? ""}`))) {
       await db.delete(s.newsItems).where(eq(s.newsItems.id, row.id));
       continue;
+    }
+    // Fuar sınıflandırıcısı güncellendiğinde eski haberleri de yeniden etiketle
+    const topic = newsTopic(row.title, row.summary);
+    if (topic !== row.topic) {
+      await db.update(s.newsItems).set({ topic }).where(eq(s.newsItems.id, row.id));
     }
     if (row.seriesId === null) {
       const m = matchCatalogSeries(row.title, row.summary, catalog, 1);

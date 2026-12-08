@@ -162,6 +162,13 @@
       "when": 1796800006000,
       "tag": "0022_admin_icerik_duzeltme",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796800007000,
+      "tag": "0023_haber_konu_fuar",
+      "breakpoints": true
     }
   ]
 }

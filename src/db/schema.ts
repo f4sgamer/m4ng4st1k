@@ -608,9 +608,15 @@ export const newsItems = pgTable("news_items", {
   language: text("language").notNull().default("tr"),
   imageUrl: text("image_url"),
   seriesId: integer("series_id").references(() => series.id, { onDelete: "set null" }),
+  /** Haber konusu: "fuar" = anime/manga fuarı, festival, cosplay ve hayran buluşması; null = genel haber */
+  topic: text("topic"),
   publishedAt: ts("published_at").notNull().defaultNow(),
   createdAt: createdAt(),
-}, (t) => [index("news_published_idx").on(t.publishedAt), index("news_series_idx").on(t.seriesId)]);
+}, (t) => [
+  index("news_published_idx").on(t.publishedAt),
+  index("news_series_idx").on(t.seriesId),
+  index("news_topic_idx").on(t.topic, t.publishedAt),
+]);
 
 /** Haber yönlendirme tıklama takibi (kişisel veri tutulmaz). */
 export const newsClickEvents = pgTable("news_click_events", {
