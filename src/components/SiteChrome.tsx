@@ -112,7 +112,7 @@ function ChromeInner({
             <Link href="/manga">Seriler</Link>
             <Link href="/takvim">Takvim</Link>
             <Link href="/haberler">Haberler</Link>
-            <Link href="/haberler?kategori=fuar">Anime Fuarları</Link>
+            <Link href="/anime-fuarlari">Anime Fuarları</Link>
             <Link href="/topluluk">Topluluk</Link>
             <Link href="/kesfet">Keşfet</Link>
             <Link href="/tur">Manga Türleri</Link>

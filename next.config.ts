@@ -3,12 +3,9 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   poweredByHeader: false,
-  // Ayrı fuar sayfaları Haberler > Anime Fuarları alt kategorisinde birleşti
+  // Fuar takvimi "Anime Fuarları" sayfasında
   async redirects() {
-    return [
-      { source: "/anime-fuarlari", destination: "/haberler?kategori=fuar", permanent: true },
-      { source: "/fuar-takvimi", destination: "/haberler?kategori=fuar", permanent: true },
-    ];
+    return [{ source: "/fuar-takvimi", destination: "/anime-fuarlari", permanent: true }];
   },
   images: {
     remotePatterns: [

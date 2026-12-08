@@ -526,7 +526,7 @@ function MenuSheet({
     { href: "/kesfet", label: "Keşfet", icon: I.compass },
     { href: "/takvim", label: "Takvim", icon: I.calendar },
     { href: "/haberler", label: "Haberler", icon: I.news },
-    { href: "/haberler?kategori=fuar", label: "Anime Fuarları", icon: I.tent },
+    { href: "/anime-fuarlari", label: "Anime Fuarları", icon: I.tent },
     { href: "/yayinevi", label: "Yayınevleri", icon: I.publisher },
     { href: "/tur", label: "Türler", icon: I.genre },
     { href: "/ara?dip=1", label: "İndirimler", icon: I.tag },

@@ -81,7 +81,7 @@ export default async function Page() {
   return (
     <div className="space-y-8">
       <p className="mag-panel border-l-4 border-l-accent2 p-4 text-sm text-muted">
-        Fuarlar <Link href="/haberler?kategori=fuar" className="book-a">Haberler › Anime Fuarları</Link> sayfasındaki fuar takviminde listelenir. Tarihi açıklanmamış fuarlar
+        Fuarlar <Link href="/anime-fuarlari" className="book-a">Anime Fuarları</Link> sayfasında listelenir. Tarihi açıklanmamış fuarlar
         “Tarih henüz açıklanmadı” olarak gösterilir. Bitişinden bir yıl geçen fuarlar sitede otomatik gizlenir; yeni yılın tarihi
         açıklanınca kaydı güncelleyebilir veya yeni kayıt ekleyebilirsin. Tarihleri resmî duyurudan doğrulamadan “doğrulandı” işaretleme.
       </p>

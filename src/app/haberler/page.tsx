@@ -3,12 +3,11 @@ import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { countFairNews, listNews, listNewsSources } from "@/db/queries";
 import { AdBanner } from "@/components/AdBanner";
-import { FairCalendar } from "@/components/FairCalendar";
 import { NewsCardItem } from "@/components/NewsCardItem";
 import { PageBand, PageHero } from "@/components/PageBand";
 import { getAdSettings } from "@/lib/ads";
 import { SITE_URL } from "@/lib/config";
-import { FAIR_NEWS_PATH, publicFairs, todayTr } from "@/lib/fairs";
+import { FAIR_NEWS_PATH } from "@/lib/fairs";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +18,11 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   const fair = (await searchParams).kategori === "fuar";
   return fair
     ? pageMeta({
-        title: "Anime Fuarları ve Kitap Fuarı Takvimi — Etkinlik Haberleri, Tarih ve Adresler",
+        title: "Fuar ve Etkinlik Haberleri — Anime Fuarı, Cosplay, Japon Kültürü Festivali",
         description:
-          "Türkiye'deki kitap fuarları ve anime/manga etkinliklerinin tarihleri, fuar alanı adresleri ve yol tarifi; anime fuarı, Japon kültürü festivali, cosplay ve imza günü haberleri.",
+          "Anime ve manga fuarları, Japon kültürü festivalleri, cosplay yarışmaları, mangaka imza günleri ve hayran buluşmalarıyla ilgili Türkçe haberler.",
         path: FAIR_NEWS_PATH,
-        keywords: ["anime fuarı", "kitap fuarı takvimi", "kitap fuarları 2027", "tüyap kitap fuarı", "cosplay yarışması", "japon kültür festivali"],
+        keywords: ["anime fuarı haberleri", "cosplay yarışması", "japon kültür festivali", "manga fuarı", "comic con"],
       })
     : pageMeta({
         title: "Türkçe Manga Haberleri — Yeni Baskılar, Duyurular ve Gündem",
@@ -41,15 +40,13 @@ export default async function NewsPage({ searchParams }: Props) {
   const fairCat = sp.kategori === "fuar";
   const onlyWithManga = !fairCat && sp.mangali === "1";
   const limit = 18;
-  const today = todayTr();
 
-  const [{ items, total }, sources, ads, fairCount, allCount, fairs] = await Promise.all([
+  const [{ items, total }, sources, ads, fairCount, allCount] = await Promise.all([
     listNews({ page, limit, source, onlyWithManga, topic: fairCat ? "fuar" : null }),
     listNewsSources(fairCat ? "fuar" : null),
     getAdSettings(),
     countFairNews(),
     fairCat ? listNewsSources().then((x) => x.reduce((sum, r) => sum + r.n, 0)) : Promise.resolve(0),
-    fairCat ? publicFairs() : Promise.resolve([]),
   ]);
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const totalCat = sources.reduce((sum, x) => sum + x.n, 0);
@@ -76,7 +73,7 @@ export default async function NewsPage({ searchParams }: Props) {
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Ana sayfa", item: `${SITE_URL}/` },
       { "@type": "ListItem", position: 2, name: "Manga Haberleri", item: `${SITE_URL}/haberler` },
-      ...(fairCat ? [{ "@type": "ListItem", position: 3, name: "Anime Fuarları", item: `${SITE_URL}${FAIR_NEWS_PATH}` }] : []),
+      ...(fairCat ? [{ "@type": "ListItem", position: 3, name: "Fuar ve Etkinlik Haberleri", item: `${SITE_URL}${FAIR_NEWS_PATH}` }] : []),
     ],
   };
 
@@ -89,7 +86,7 @@ export default async function NewsPage({ searchParams }: Props) {
         tone="gn"
         crumbs={
           fairCat
-            ? [{ label: "Ana sayfa", href: "/" }, { label: "Manga Haberleri", href: "/haberler" }, { label: "Anime Fuarları" }]
+            ? [{ label: "Ana sayfa", href: "/" }, { label: "Manga Haberleri", href: "/haberler" }, { label: "Fuar ve Etkinlik Haberleri" }]
             : [{ label: "Ana sayfa", href: "/" }, { label: "Manga Haberleri" }]
         }
         eyebrow={
@@ -98,10 +95,10 @@ export default async function NewsPage({ searchParams }: Props) {
             Her saat otomatik güncellenir · {totalAll} Türkçe haber
           </span>
         }
-        title={fairCat ? "Anime Fuarları ve Etkinlikler" : "Türkçe Manga Haberleri"}
+        title={fairCat ? "Fuar ve Etkinlik Haberleri" : "Türkçe Manga Haberleri"}
         subtitle={
           fairCat
-            ? "Türkiye'deki kitap fuarları ve anime etkinliklerinin takvimi, fuar alanı adresleri ve yol tarifiyle; altında anime/manga fuarı, Japon kültürü festivali, cosplay ve imza günü haberleri."
+            ? "Anime ve manga fuarları, Japon kültürü festivalleri, cosplay yarışmaları ve mangaka imza günleriyle ilgili Türkçe haberler saatlik derlenir."
             : "Yeni baskılar, seri duyuruları ve anime uyarlamaları Türkçe kaynaklardan saatlik derlenir; haberde geçen mangaların en ucuz fiyatları kartın hemen altında yer alır."
         }
         actions={
@@ -120,7 +117,7 @@ export default async function NewsPage({ searchParams }: Props) {
             Tüm haberler ({totalAll})
           </Link>
           <Link href={href({ fuar: true })} className={`tab text-xs ${fairCat ? "tab-on" : ""}`}>
-            🎪 Anime Fuarları & Etkinlikler ({fairCount})
+            🎪 Fuar & Etkinlik Haberleri ({fairCount})
           </Link>
         </nav>
         {sources.length > 1 && (
@@ -142,20 +139,6 @@ export default async function NewsPage({ searchParams }: Props) {
       </PageHero>
 
       <PageBand tone="wh" innerClassName="space-y-8">
-        {fairCat && page === 1 && !source && fairs.length > 0 && (
-          <section aria-labelledby="fuar-takvimi" className="space-y-5">
-            <div>
-              <h2 id="fuar-takvimi" className="mag-section-h2">Fuar takvimi</h2>
-              <p className="mt-1 text-sm text-muted">
-                Türkiye&apos;deki kitap fuarları ve anime etkinlikleri: tarih, fuar alanı, yol tarifi ve takvime ekleme.
-              </p>
-            </div>
-            <FairCalendar fairs={fairs} today={today} />
-          </section>
-        )}
-
-        {fairCat && page === 1 && !source && <h2 className="mag-section-h2 pt-2">Fuar ve etkinlik haberleri</h2>}
-
         {!items.length ? (
           <div className="mag-panel p-10 text-center">
             <p className="text-sm text-muted">

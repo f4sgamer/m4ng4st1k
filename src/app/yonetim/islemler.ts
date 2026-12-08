@@ -692,7 +692,7 @@ export async function saveFair(_: Result, f: FormData): Promise<Result> {
     for (let i = 2; (await rows(sql`SELECT 1 FROM fairs WHERE slug = ${slug}`)).length; i++) slug = `${base}-${i}`;
     await db.insert(s.fairs).values({ ...values, slug });
   }
-  revalidatePath("/haberler");
+  revalidatePath("/anime-fuarlari");
   revalidatePath("/yonetim/fuarlar");
   return { ok: id ? "Kaydedildi." : "Fuar eklendi." };
 }
@@ -702,7 +702,7 @@ export async function deleteFair(_: Result, f: FormData): Promise<Result> {
   const id = num(f, "id");
   if (!id) return { error: "Geçersiz kayıt." };
   await (await getDb()).delete(s.fairs).where(eq(s.fairs.id, id));
-  revalidatePath("/haberler");
+  revalidatePath("/anime-fuarlari");
   revalidatePath("/yonetim/fuarlar");
   return { ok: "Silindi." };
 }

@@ -59,7 +59,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ]
       : []),
     { url: `${SITE_URL}/haberler`, changeFrequency: "hourly", priority: 0.8, lastModified: date(latestNews) },
-    { url: `${SITE_URL}/haberler?kategori=fuar`, changeFrequency: "daily", priority: 0.7 },
+    { url: `${SITE_URL}/anime-fuarlari`, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE_URL}/haberler?kategori=fuar`, changeFrequency: "daily", priority: 0.6 },
     { url: `${SITE_URL}/takvim`, changeFrequency: "daily", priority: 0.8, lastModified: date(latest) },
     { url: `${SITE_URL}/topluluk`, changeFrequency: "hourly", priority: 0.7 },
     { url: `${SITE_URL}/kesfet`, changeFrequency: "daily", priority: 0.7 },
