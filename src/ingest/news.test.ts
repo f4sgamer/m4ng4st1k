@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { isFairNews, isMangaNews, matchCatalogSeries, NEWS_FEEDS, parseRssXml, parseWpJson } from "./news";
+import { isFairNews, isMangaNews, isSameStory, titleWords, matchCatalogSeries, NEWS_FEEDS, parseRssXml, parseWpJson } from "./news";
 
 describe("Manga haber ayrıştırıcı ve seri eşleştirici", () => {
   it("yalnızca Türkçe haber kaynaklarını barındırır", () => {
@@ -94,6 +94,8 @@ describe("Manga haber ayrıştırıcı ve seri eşleştirici", () => {
       "Anime dünyasının kostümleri İzmir Fuarı'nda yarıştı",
       "Konoha Fest bu yıl iki gün sürecek",
       "AnimeJapan 2027 konuk listesi açıklandı",
+      "Kimicon Cosplay Etkinliğine Rekor Katılım",
+      "Comic Con Astana dünya yıldızları ve binlerce cosplay hayranını Kazakistan'a çekti",
     ];
     for (const t of yes) assert.equal(isFairNews(t, null), true, t);
 
@@ -108,8 +110,37 @@ describe("Manga haber ayrıştırıcı ve seri eşleştirici", () => {
       ["Fortnite Out of Time Etkinliği Başladı", null],
       ["Gamescom 2025 Açılış Gecesi’nde Yapılan Tüm Duyurular", "Yeni oyunlar tanıtıldı."],
       ["One Piece 1150. Bölüm Yayınlandı", "Manga serisi yeni arka geçti."],
+      ["Sagopa Kajmer ve Manga, İstanbul Festivali'nde aynı sahnede", null],
+      ["Bursa Kahve Festivali 2026 Başlıyor: Manga, LVBEL C5 Sahne Alacak", null],
+      ["2 Ağustos Manga konseri nerede, İstanbul Festivali Manga konseri saat kaçta?", null],
     ] as const;
     for (const [t, sm] of no) assert.equal(isFairNews(t, sm), false, t);
+  });
+
+  it("Google Haberler beslemesinde yayıncı adını kaynak yapar ve başlıktaki eki temizler", () => {
+    const xml = `<?xml version="1.0"?><rss version="2.0"><channel>
+      <item><title>Kimicon Cosplay Etkinliğine Rekor Katılım - Gazete Merhaba</title>
+        <link>https://news.google.com/rss/articles/abc?oc=5</link>
+        <pubDate>Sun, 24 Aug 2025 10:00:00 GMT</pubDate>
+        <description>&lt;a href="x"&gt;Kimicon Cosplay Etkinliğine Rekor Katılım&lt;/a&gt;</description>
+        <source url="https://www.gazetemerhaba.com">Gazete Merhaba</source></item>
+    </channel></rss>`;
+    const out = parseRssXml(xml, { source: "Google Haberler", url: "x", language: "tr", kind: "gnews", mangaDedicated: false, fairOnly: true });
+    assert.equal(out.length, 1);
+    assert.equal(out[0].title, "Kimicon Cosplay Etkinliğine Rekor Katılım");
+    assert.equal(out[0].source, "Gazete Merhaba");
+    assert.equal(out[0].summary, null);
+    assert.equal(out[0].topic, "fuar");
+  });
+
+  it("farklı yayıncıların aynı etkinlik haberini tek habere indirir", () => {
+    const a = titleWords("Ümraniye’de Japon kültürü festivaline tekbirlerle saldırı");
+    assert.equal(isSameStory(a, titleWords("Ümraniye’de Japon Kültür Festivali’ne saldırı düzenlendi")), true);
+    assert.equal(isSameStory(a, titleWords("Ümraniye’de anime festivalinde gerginlik! Saldırı sonrası etkinlik erken sonlandırıldı")), true);
+    assert.equal(
+      isSameStory(titleWords("Dolu dolu programıyla COMIKON-İstanbul Fest"), titleWords("Yeni dünya festivali Comikon İstanbul başlıyor")),
+      false,
+    );
   });
 
   it("fuar odaklı sorgularda yalnızca fuar haberlerini, genel kaynaklarda fuar haberlerini de kabul eder", () => {

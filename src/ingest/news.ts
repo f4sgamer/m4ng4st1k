@@ -10,7 +10,8 @@ export type FeedDef = {
   source: string;
   url: string;
   language: "tr";
-  kind?: "rss" | "wp";
+  /** gnews: Google Haberler arama beslemesi (başlıkta " - Yayıncı" eki, yayıncı <source> içinde, görsel yok) */
+  kind?: "rss" | "wp" | "gnews";
   /** true: tüm öğeler zaten manga/anime odaklı, false: başlık/özet/etiket manga filtresinden geçer */
   mangaDedicated: boolean;
   /** Kaynaktan tek seferde alınacak maksimum öğe */
@@ -60,6 +61,23 @@ export const NEWS_FEEDS: FeedDef[] = [
   { source: "Medyascope", url: "https://www.medyascope.tv/wp-json/wp/v2/posts?search=anime%20festival&per_page=15&_embed=wp:featuredmedia", language: "tr", kind: "wp", mangaDedicated: false, fairOnly: true, limit: 15 },
   { source: "Kayıp Rıhtım", url: "https://kayiprihtim.com/?s=fuar&feed=rss2", language: "tr", kind: "rss", mangaDedicated: false, fairOnly: true, limit: 20 },
   { source: "Kayıp Rıhtım", url: "https://kayiprihtim.com/?s=cosplay&feed=rss2", language: "tr", kind: "rss", mangaDedicated: false, fairOnly: true, limit: 20 },
+
+  // Google Haberler arama beslemeleri: ulusal/yerel basındaki fuar ve festival haberleri (kaynak adı yayıncıdan alınır)
+  ...[
+    "anime (fuarı OR festivali OR fest OR cosplay)",
+    "\"manga fuarı\" OR \"manga festivali\" OR \"mangaka imza\"",
+    "\"japon kültür festivali\" OR \"japonya festivali\"",
+    "cosplay (yarışması OR festivali OR fuarı)",
+    "comikon OR \"comic con istanbul\" OR animecon",
+  ].map((q): FeedDef => ({
+    source: "Google Haberler",
+    url: `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=tr&gl=TR&ceid=TR:tr`,
+    language: "tr",
+    kind: "gnews",
+    mangaDedicated: false,
+    fairOnly: true,
+    limit: 30,
+  })),
 ];
 
 /** Kesin manga/anime konu filtresi: genel oyun/Marvel/TCG gürültüsünü dışarıda bırakır. */
@@ -87,6 +105,10 @@ const FAIR_CONTEXT_RE =
 const FAIR_NOISE_RE =
   /\b(film festival\w*|sinema festival\w*|muzik festival\w*|cannes|venedik|berlinale|sundance|toronto film|altin portakal|altin koza|oscar\w*|fortnite|battle pass|sezon gecisi|steam festival\w*|steam next fest|next fest|summer game fest|oyun ici etkinlig\w*|black friday|kasim indirim\w*)\b/;
 
+/** Türk rock grubu "Manga" haberleri (konser, sahne, grup üyeleri). */
+const MUSIC_BAND_RE =
+  /\b(konser\w*|sahne al\w*|sahnede|rock|grubu|grup|sagopa|tarkan|lvbel|ferman akgul|kiraz festival\w*|kahve festival\w*|genclik festival\w*|istanbul festivali)\b/;
+
 /**
  * Anime / manga fuarı, festival, cosplay yarışması ve hayran buluşması haberlerini tanır.
  * Başlıkta etkinlik terimi aranır; genel terimlerde (fuar, festival, Comic Con…) anime/manga/cosplay bağlamı da şarttır.
@@ -95,6 +117,8 @@ export function isFairNews(title: string, summary: string | null, categories: st
   const titleF = fold(title);
   const hay = fold(`${title} ${summary ?? ""} ${categories.join(" ")}`);
   if (NOISE_RE.test(hay) || FAIR_NOISE_RE.test(titleF)) return false;
+  // "Manga" rock grubunun festival konserleri: anime/cosplay/Japon bağlamı yoksa ele
+  if (MUSIC_BAND_RE.test(titleF) && !/\b(anime\w*|cosplay\w*|kosplay\w*|japon\w*|otaku|mangaka\w*)\b/.test(titleF)) return false;
   if (FAIR_NAMED_RE.test(titleF)) return true;
   if (!FAIR_EVENT_RE.test(titleF)) return false;
   // Başlıkta etkinlik + başlıkta bağlam → kesin; başlıkta yalnızca etkinlik → gövdede en az 2 farklı bağlam ya da cosplay
@@ -305,6 +329,18 @@ export function matchCatalogSeries(title: string, summary: string | null, catalo
     .map(([id]) => id);
 }
 
+/** Başlığın anlamlı kelime kökleri (Türkçe ekleri yok saymak için ilk 5 harf). */
+export const titleWords = (t: string) =>
+  new Set(fold(t).split(" ").filter((w) => w.length >= 4 && !/^\d+$/.test(w)).map((w) => w.slice(0, 5)));
+
+/** İki başlık aynı olayı mı anlatıyor? (anlamlı kelimelerin en az yarısı ortak) */
+export function isSameStory(a: Set<string>, b: Set<string>): boolean {
+  if (!a.size || !b.size) return false;
+  let common = 0;
+  for (const w of a) if (b.has(w)) common++;
+  return common / Math.min(a.size, b.size) >= 0.5;
+}
+
 /** Fuar sorgularında yalnızca fuar haberleri; diğer kaynaklarda manga haberleri ve fuar haberleri kabul edilir. */
 function acceptNews(feed: FeedDef, topic: "fuar" | null, title: string, summary: string | null, categories: string[]): boolean {
   if (feed.fairOnly) return topic === "fuar";
@@ -316,13 +352,18 @@ export function parseRssXml(xml: string, feed: FeedDef): ParsedNews[] {
   const out: ParsedNews[] = [];
   $("item, entry").each((_, el) => {
     const c = $(el);
-    const title = stripHtml(c.find("title").first().text());
+    let title = stripHtml(c.find("title").first().text());
     const link = (c.find("link").first().attr("href") || c.find("link").first().text() || "").trim();
+    // Google Haberler: yayıncı adı <source> içinde, başlığın sonunda " - Yayıncı" eki var
+    const publisher = feed.kind === "gnews" ? stripHtml(c.find("source").first().text()).slice(0, 60) : "";
+    if (publisher && title.endsWith(` - ${publisher}`)) title = title.slice(0, -(publisher.length + 3)).trim();
     if (!title || !/^https?:\/\//i.test(link)) return;
 
     const rawEncoded = c.find("content\\:encoded, content").first().text() || "";
     const rawDesc = c.find("description, summary").first().text() || "";
-    const fullText = stripHtml(rawEncoded.length > rawDesc.length ? rawEncoded : rawDesc);
+    let fullText = stripHtml(rawEncoded.length > rawDesc.length ? rawEncoded : rawDesc);
+    // Google Haberler açıklaması yalnızca başlık + yayıncı tekrarıdır: özet olarak kullanılmaz
+    if (feed.kind === "gnews") fullText = "";
     const summary = cleanExcerpt(fullText, 1100);
     const highlight = pickHighlight(fullText, title);
 
@@ -342,7 +383,7 @@ export function parseRssXml(xml: string, feed: FeedDef): ParsedNews[] {
       summary,
       highlight,
       url: link.slice(0, 500),
-      source: feed.source,
+      source: publisher || feed.source,
       language: "tr",
       imageUrl,
       publishedAt,
@@ -420,6 +461,9 @@ export async function ingestNews(): Promise<{ added: number; updated: number; ch
 
   let added = 0, updated = 0, checked = 0, matched = 0;
   const seenUrls = new Set<string>();
+  // Aynı olayı anlatan farklı yayıncı haberleri (Google Haberler) tek habere indirilir
+  const recentTitles = (await rows<{ title: string }>(sql`
+    SELECT title FROM news_items WHERE topic = 'fuar'`)).map((r) => titleWords(r.title));
 
   for (const feed of NEWS_FEEDS) {
     try {
@@ -440,6 +484,11 @@ export async function ingestNews(): Promise<{ added: number; updated: number; ch
       for (const item of items) {
         if (seenUrls.has(item.url)) continue;
         seenUrls.add(item.url);
+        if (feed.kind === "gnews") {
+          const words = titleWords(item.title);
+          if (recentTitles.some((w) => isSameStory(w, words))) continue;
+          recentTitles.push(words);
+        }
 
         const hash = createHash("sha1").update(item.url).digest("hex").slice(0, 7);
         const slug = `${slugify(item.title).slice(0, 65) || "haber"}-${hash}`;
