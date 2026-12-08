@@ -11,7 +11,7 @@ const fmtDate = (iso: string) =>
     timeZone: "Europe/Istanbul",
   }).format(new Date(iso));
 
-/** Haber listesi kartı (/haberler ve /anime-fuarlari ortak). */
+/** Haber listesi kartı. */
 export function NewsCardItem({ n }: { n: NewsCard }) {
   return (
     <article className="glass-card flex h-full min-w-0 flex-col overflow-hidden">
@@ -36,7 +36,7 @@ export function NewsCardItem({ n }: { n: NewsCard }) {
           <span className="flex flex-wrap items-center gap-1.5">
             <span className="mag-badge mag-badge-ok">{n.source}</span>
             {n.topic === "fuar" && (
-              <Link href="/anime-fuarlari" prefetch={false} className="mag-badge mag-badge-ink">
+              <Link href="/haberler?kategori=fuar" prefetch={false} className="mag-badge mag-badge-ink">
                 Fuar & Etkinlik
               </Link>
             )}

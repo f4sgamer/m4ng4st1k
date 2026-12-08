@@ -1,6 +1,9 @@
 import { sql } from "drizzle-orm";
 import { rows } from "@/db/client";
 
+/** Fuar takvimi ve fuar haberleri: Haberler sayfasının "Anime Fuarları" alt kategorisi. */
+export const FAIR_NEWS_PATH = "/haberler?kategori=fuar";
+
 export const FAIR_KINDS = {
   kitap: "Kitap Fuarı",
   anime: "Anime & Manga Etkinliği",
@@ -77,7 +80,7 @@ export function fairIcs(f: Fair, siteUrl: string, now = new Date()): string | nu
   const endExclusive = new Date(utc(f.endDate ?? f.startDate) + DAY).toISOString().slice(0, 10);
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const location = [f.venue, f.address, f.city].filter(Boolean).join(", ");
-  const desc = [f.note, f.organizer ? `Düzenleyen: ${f.organizer}` : null, f.website, `${siteUrl}/fuar-takvimi`]
+  const desc = [f.note, f.organizer ? `Düzenleyen: ${f.organizer}` : null, f.website, `${siteUrl}${FAIR_NEWS_PATH}`]
     .filter(Boolean)
     .join("\n");
   return [

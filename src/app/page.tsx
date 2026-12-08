@@ -331,8 +331,7 @@ export default async function Home() {
           <div className="mag-hd">
             <h2 id="haberler">Manga haberleri</h2>
             <span className="flex flex-wrap gap-x-5 gap-y-1">
-              <Link href="/fuar-takvimi">Fuar takvimi</Link>
-              <Link href="/anime-fuarlari">Anime fuarları</Link>
+              <Link href="/haberler?kategori=fuar">Anime fuarları</Link>
               <Link href="/haberler">Tüm haberler</Link>
             </span>
           </div>

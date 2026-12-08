@@ -3,6 +3,13 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   poweredByHeader: false,
+  // Ayrı fuar sayfaları Haberler > Anime Fuarları alt kategorisinde birleşti
+  async redirects() {
+    return [
+      { source: "/anime-fuarlari", destination: "/haberler?kategori=fuar", permanent: true },
+      { source: "/fuar-takvimi", destination: "/haberler?kategori=fuar", permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "img.kitapyurdu.com", pathname: "/v1/getImage/**", search: "" },
