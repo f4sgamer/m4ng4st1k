@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AccountMenu } from "./AccountMenu";
 import { HeaderSearch } from "./HeaderSearch";
+import { InstallAppButton } from "./PwaSupport";
 import { ThemeToggle } from "./ThemeToggle";
 
 type UserBrief = { email: string; handle: string | null; role: string; unread?: number } | null;
@@ -129,6 +130,7 @@ function ChromeInner({
           </p>
           <div className="mt-6 flex flex-col gap-2.5 border-t border-white/25 pt-5 text-xs text-white/85 sm:flex-row sm:items-center sm:justify-between">
             <span>© 2026 Mangastik. Tüm hakları saklıdır.</span>
+            <InstallAppButton className="w-fit font-semibold underline decoration-white/60 underline-offset-4 hover:text-white hover:decoration-white" />
             <Link
               href="/gizlilik"
               className="w-fit underline decoration-white/60 underline-offset-4 hover:text-white hover:decoration-white"

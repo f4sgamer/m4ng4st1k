@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { formatPrice, volumeName } from "@/lib/text";
 
 export type FairEntry = { series: string; number: number; label: string | null; slug: string; price: number | null; store: string | null };
-const KEY = "mangastik_fuar_eksikler_v1";
+export const FAIR_LIST_KEY = "mangastik_fuar_eksikler_v1";
+const KEY = FAIR_LIST_KEY;
 
 /** Kullanıcının eksik cilt listesini fuar/kitapçı için yerel önbelleğe kaydeder. */
 export function OfflineFairSync({ items }: { items: FairEntry[] }) {

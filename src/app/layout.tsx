@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, Dela_Gothic_One, JetBrains_Mono, M_PLUS_1p, Newsreader } from "next/font/google";
 import { MobileBar } from "@/components/MobileBar";
+import { PwaRegister } from "@/components/PwaSupport";
 import { SiteChrome } from "@/components/SiteChrome";
 import { getAdSettings } from "@/lib/ads";
 import { currentUser } from "@/lib/auth";
@@ -149,6 +150,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </SiteChrome>
         <MobileBar user={userBrief} showSecondhand={SHOW_SECONDHAND} />
+        <PwaRegister sessionKey={user ? String(user.id) : null} />
       </body>
     </html>
   );

@@ -4,6 +4,10 @@ const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   poweredByHeader: false,
   // Fuar takvimi "Anime Fuarları" sayfasında
+  // Service worker her ziyarette yeniden kontrol edilsin ki güncellemeler hemen ulaşsın.
+  async headers() {
+    return [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] }];
+  },
   async redirects() {
     return [{ source: "/fuar-takvimi", destination: "/anime-fuarlari", permanent: true }];
   },
