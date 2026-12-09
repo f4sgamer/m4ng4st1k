@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { LANDING_PAGES } from "@/lib/landing";
 import { usePathname } from "next/navigation";
 import { AccountMenu } from "./AccountMenu";
 import { HeaderSearch } from "./HeaderSearch";
@@ -110,6 +111,9 @@ function ChromeInner({
         <div className="mag-in">
           <nav aria-label="Alt menü">
             <Link href="/manga">Seriler</Link>
+            {LANDING_PAGES.map((l) => (
+              <Link key={l.path} href={l.path}>{l.label}</Link>
+            ))}
             <Link href="/takvim">Takvim</Link>
             <Link href="/haberler">Haberler</Link>
             <Link href="/anime-fuarlari">Anime Fuarları</Link>

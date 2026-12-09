@@ -264,6 +264,39 @@ export const bestDiscounts = async (limit = 7): Promise<VolumeCard[]> => {
   return picked;
 };
 
+/** Şu an stokta olan en ucuz ciltler (ön sipariş hariç; önce her seriden bir cilt). */
+export const cheapestVolumes = async (limit = 24): Promise<VolumeCard[]> => {
+  const list = await rows<VolumeCard>(sql`
+    ${cards()} WHERE b.price IS NOT NULL AND NOT ${IS_PREORDER}
+    ORDER BY b.price ASC, s.popularity DESC, v.id
+    LIMIT ${limit * 8}`);
+  const picked: VolumeCard[] = [];
+  const seen = new Set<string>();
+  for (const item of list) {
+    if (seen.has(item.seriesSlug)) continue;
+    seen.add(item.seriesSlug);
+    picked.push(item);
+    if (picked.length >= limit) break;
+  }
+  return picked;
+};
+
+export type StoreCheapestShare = { store: string; slug: string; wins: number; offers: number };
+/** Her kitapçının kaç ciltte en ucuz teklifi verdiği (stoktaki ciltler üzerinden). */
+export const storeCheapestShare = () => rows<StoreCheapestShare>(sql`
+  WITH inst AS (
+    SELECT l.volume_id, l.store_id, l.price, l.id FROM listings l JOIN stores st ON st.id = l.store_id
+    JOIN volumes v ON v.id = l.volume_id JOIN series s ON s.id = v.series_id JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+    WHERE l.in_stock AND ${ACTIVE}
+  ), best AS (
+    SELECT DISTINCT ON (volume_id) volume_id, store_id FROM inst ORDER BY volume_id, price, id
+  )
+  SELECT st.name AS store, st.slug, coalesce(w.n, 0)::int AS wins, o.n::int AS offers
+  FROM (SELECT store_id, count(*) AS n FROM inst GROUP BY store_id) o
+  JOIN stores st ON st.id = o.store_id
+  LEFT JOIN (SELECT store_id, count(*) AS n FROM best GROUP BY store_id) w ON w.store_id = o.store_id
+  ORDER BY wins DESC, offers DESC`);
+
 export type SeriesCard = { slug: string; title: string; coverUrl: string | null; publisher: string; volumes: number; minPrice: number | null };
 export const popularSeries = (limit: number) => rows<SeriesCard>(sql`
   SELECT s.slug, s.title, p.name AS publisher, count(DISTINCT v.id)::int AS volumes,

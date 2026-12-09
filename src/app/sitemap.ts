@@ -4,6 +4,7 @@ import { rows } from "@/db/client";
 import { COVER, listGenres, listPublishers } from "@/db/queries";
 import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { slugCity } from "@/lib/market-shared";
+import { LANDING_PAGES } from "@/lib/landing";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1, lastModified: date(latest) },
     { url: `${SITE_URL}/manga`, changeFrequency: "daily", priority: 0.9, lastModified: date(latest) },
+    ...LANDING_PAGES.map((x) => ({ url: `${SITE_URL}${x.path}`, changeFrequency: "daily" as const, priority: 0.9, lastModified: date(latest) })),
     { url: `${SITE_URL}/tur`, changeFrequency: "weekly", priority: 0.7 },
     ...(SHOW_SECONDHAND
       ? [
