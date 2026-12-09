@@ -4,6 +4,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatPrice, volumeName } from "@/lib/text";
 import { StoreLogo } from "./StoreLogo";
+import { OfflinePackStatus } from "./OfflinePackStatus";
+import { loadPack } from "@/lib/offline-pack-client";
+import { findInPack } from "@/lib/offline-prices";
 
 type ScanResult = {
   isbn: string;
@@ -15,7 +18,32 @@ type ScanResult = {
   };
   offers?: { id: number; store: string; price: number; shipping: number | null; inStock: boolean }[];
   status?: { loggedIn: boolean; owned: boolean; read: boolean; wish: boolean };
+  /** Sonuç internetsiz, cihazdaki fiyat listesinden geldiyse listenin tarihi. */
+  offlineAt?: string;
 };
+
+/** İnternet yokken ISBN'i cihaza indirilmiş fiyat listesinde arar. */
+async function offlineLookup(isbn: string): Promise<ScanResult | null> {
+  const pack = await loadPack();
+  if (!pack) return null;
+  const hit = findInPack(pack, isbn);
+  if (!hit) return { isbn, found: false, offlineAt: pack.at };
+  const best = hit.offers[0];
+  return {
+    isbn,
+    found: true,
+    offlineAt: pack.at,
+    volume: {
+      id: -1, slug: hit.slug, seriesTitle: hit.series, seriesSlug: "", number: hit.number, label: hit.label,
+      publisher: hit.publisher, coverUrl: null, price: best?.price ?? null, store: best?.store ?? null,
+      isAllTimeLow: false, oop: false,
+    },
+    offers: hit.offers.map((o, i) => ({ id: i, store: o.store, price: o.price, shipping: o.shipping, inStock: true })),
+  };
+}
+
+const fmtPackDate = (iso: string) =>
+  new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 
 type BarcodeDetectorLike = { detect: (src: HTMLVideoElement) => Promise<{ rawValue?: string }[]> };
 type BarcodeDetectorCtor = {
@@ -209,6 +237,24 @@ export function BarcodeScanner({
     if (opts?.fromCamera) {
       setScrollNonce((n) => n + 1);
     }
+    const useOffline = async () => {
+      const off = await offlineLookup(clean);
+      if (!off) {
+        setError("İnternet bağlantısı yok ve cihazında çevrimdışı fiyat listesi bulunmuyor. İnternet varken bu sayfayı bir kez açman yeterli.");
+        setResult(null);
+      } else {
+        setResult(off);
+        if (off.volume) {
+          const name = volumeName(off.volume.seriesTitle, off.volume.number, off.volume.label);
+          setHistory((prev) => [{ isbn: clean, name, added: false }, ...prev.filter((x) => x.isbn !== clean)].slice(0, 20));
+        }
+      }
+      setScrollNonce((n) => n + 1);
+    };
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      try { await useOffline(); } finally { setLoading(false); }
+      return;
+    }
     try {
       const r = await fetch(`/api/isbn/${encodeURIComponent(clean)}`);
       const data = (await r.json().catch(() => null)) as (ScanResult & { error?: string }) | null;
@@ -232,8 +278,7 @@ export function BarcodeScanner({
       }
       setHistory((prev) => [{ isbn: clean, name, added }, ...prev.filter((x) => x.isbn !== clean)].slice(0, 20));
     } catch {
-      setError("Bağlantı kurulamadı. Çevrimdışıysan Kitaplığım sayfasındaki Fuar Listesini kullanabilirsin.");
-      setScrollNonce((n) => n + 1);
+      await useOffline();
     } finally {
       setLoading(false);
     }
@@ -366,6 +411,8 @@ export function BarcodeScanner({
           </button>
         </form>
 
+        <OfflinePackStatus />
+
         {sampleIsbns.length > 0 && (
           <div className="mt-4 space-y-2">
             <p className="text-xs font-extrabold tracking-wide text-muted uppercase">Hızlı dene:</p>
@@ -407,7 +454,9 @@ export function BarcodeScanner({
 
         {result && !result.found && (
           <div className="mag-panel p-5">
-            <p className="font-extrabold">ISBN {result.isbn} katalogda bulunamadı.</p>
+            <p className="font-extrabold">
+              ISBN {result.isbn} {result.offlineAt ? "çevrimdışı fiyat listesinde bulunamadı." : "katalogda bulunamadı."}
+            </p>
             <p className="mt-1 text-sm text-muted">
               Seri adını <Link href="/ara" className="book-a">arama sayfasında</Link> arayarak kontrol edebilirsin.
             </p>
@@ -428,6 +477,11 @@ export function BarcodeScanner({
             aria-live="polite"
             className={`mag-panel-hard p-5 transition-shadow ${scanFlash ? "ring-4 ring-[var(--mag-yellow)]" : ""}`}
           >
+            {result.offlineAt && (
+              <p className="mb-4 border-2 border-[var(--mag-border)] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-bold text-[#15152b]">
+                İnternet yok: fiyatlar cihazındaki listeden ({fmtPackDate(result.offlineAt)} itibarıyla). Bağlantı gelince güncel fiyatlar gösterilir.
+              </p>
+            )}
             {result.status?.owned && (
               <p className="mb-4 border-2 border-[#15152b] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-extrabold text-[#15152b]">
                 BU CİLT RAFINDA ZATEN VAR! Çift almanı engelledik.
@@ -464,7 +518,7 @@ export function BarcodeScanner({
                 )}
               </div>
               <div className="flex flex-wrap gap-2 text-sm">
-                {result.status?.loggedIn ? (
+                {result.offlineAt ? null : result.status?.loggedIn ? (
                   <>
                     <button
                       type="button"
@@ -507,14 +561,18 @@ export function BarcodeScanner({
                         {o.store} {!o.inStock && <span className="font-normal text-muted">(Stokta yok)</span>}
                       </span>
                     </span>
-                    <a
-                      href={`/git/${o.id}`}
-                      target="_blank"
-                      rel="sponsored nofollow noopener"
-                      className="mag-price text-base text-price hover:underline"
-                    >
-                      {formatPrice(o.price)} →
-                    </a>
+                    {result.offlineAt ? (
+                      <span className="mag-price text-base text-price">{formatPrice(o.price)}</span>
+                    ) : (
+                      <a
+                        href={`/git/${o.id}`}
+                        target="_blank"
+                        rel="sponsored nofollow noopener"
+                        className="mag-price text-base text-price hover:underline"
+                      >
+                        {formatPrice(o.price)} →
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

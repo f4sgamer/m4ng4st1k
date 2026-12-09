@@ -20,6 +20,7 @@ export function OfflineView() {
     <>
       <div className="mt-6 flex flex-wrap gap-3">
         <button type="button" onClick={() => window.location.reload()} className="btn-primary text-sm">Tekrar dene</button>
+        <a href="/tara" className="glass-btn text-sm">Barkodla fiyat bak</a>
         <a href="/kitapligim" className="glass-btn text-sm">Kitaplığım</a>
         <a href="/" className="glass-btn text-sm">Ana sayfa</a>
       </div>

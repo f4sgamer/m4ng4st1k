@@ -3,13 +3,16 @@
  * - Sayfalar (gezinme istekleri): önce ağ; ağ yoksa en son görülen sürüm, o da yoksa /cevrimdisi.
  * - /_next/static (içerik özetli dosya adları), ikonlar, fontlar: önce önbellek.
  * - Kapak görselleri (/_next/image, /kapak): önbellekten hemen göster, arkada tazele.
+ * - Çevrimdışı fiyat paketi sayfa tarafından "mangastik-data" önbelleğine yazılır.
  * - API, yönetim, hesap, yönlendirme ve POST istekleri hiç önbelleğe alınmaz.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `mangastik-static-${VERSION}`;
 const PAGES = `mangastik-pages-${VERSION}`;
 const IMAGES = `mangastik-images-${VERSION}`;
 const META = "mangastik-meta";
+// Çevrimdışı fiyat paketi (src/lib/offline-pack-client.ts yazar); kişisel değildir, oturum değişince silinmez.
+const DATA = "mangastik-data";
 const OFFLINE_URL = "/cevrimdisi";
 const PRECACHE = [OFFLINE_URL, "/icon-192.png", "/icon-512.png", "/icon.svg"];
 const MAX_PAGES = 60;
@@ -28,7 +31,7 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  const keep = new Set([STATIC, PAGES, IMAGES, META]);
+  const keep = new Set([STATIC, PAGES, IMAGES, META, DATA]);
   event.waitUntil(
     caches
       .keys()
@@ -40,6 +43,11 @@ self.addEventListener("activate", (event) => {
 // Oturum değişince (çıkış / başka hesap) önceki kullanıcının sayfaları silinir.
 self.addEventListener("message", (event) => {
   const data = event.data || {};
+  if (data.type === "precache" && Array.isArray(data.urls)) {
+    const urls = data.urls.filter((u) => typeof u === "string" && u.startsWith("/") && !NO_CACHE.test(u));
+    event.waitUntil(caches.open(PAGES).then((c) => Promise.all(urls.map((u) => c.add(u).catch(() => {})))));
+    return;
+  }
   if (data.type !== "session") return;
   event.waitUntil(
     (async () => {
