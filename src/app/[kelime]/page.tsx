@@ -9,9 +9,10 @@ import {
   getSeries,
   listGenres,
   listPublishers,
-  listVolumes,
   newest,
+  popularInStock,
   preorderVolumes,
+  priceBandCounts,
   seriesVolumes,
   storeBestVolumes,
   storeCheapestShare,
@@ -31,7 +32,6 @@ import {
 } from "@/components/LandingBits";
 import { PageHero, type BandTone } from "@/components/PageBand";
 import { SITE_URL } from "@/lib/config";
-import { parseFilters } from "@/lib/filters";
 import { median, monthYearTr } from "@/lib/landing";
 import { GUIDES } from "@/lib/seo-guides";
 import { keywordBySlug, SEO_KEYWORDS, siblingKeywords, type KwKind, type SeoKeyword } from "@/lib/seo-keywords";
@@ -82,8 +82,6 @@ function perSeries(xs: VolumeCard[], per: number, limit: number) {
   return out;
 }
 
-const vols = async (p: Record<string, string>) => listVolumes(parseFilters(p));
-
 async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
   const ay = monthYearTr();
   switch (kind.t) {
@@ -111,12 +109,17 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
     }
     case "priceBands": {
       const bands = [
-        { label: "150 TL ve altı", min: "0", max: "150" },
+        { label: "150 TL altı", min: "0", max: "150" },
         { label: "150–200 TL", min: "150", max: "200" },
         { label: "200–250 TL", min: "200", max: "250" },
         { label: "250 TL ve üzeri", min: "250", max: "" },
       ];
-      const res = await Promise.all(bands.map((b) => vols({ min: b.min, ...(b.max && { max: b.max }), stok: "1" })));
+      const [counts, ...lists] = await Promise.all([
+        priceBandCounts(),
+        ...bands.map((b) => popularInStock({ min: Number(b.min) * 100, ...(b.max && { max: Number(b.max) * 100 }), limit: 12 })),
+      ]);
+      const nums = [counts.le150, counts.b150, counts.b200, counts.gt250];
+      const res = bands.map((_, i) => ({ total: nums[i], items: lists[i] }));
       return {
         body: (
           <>
@@ -139,7 +142,7 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
                   more={{ href: `/ara?stok=1&min=${b.min}${b.max ? `&max=${b.max}` : ""}`, label: "Tümünü gör" }}
                   tone={i % 2 ? "mag-yl" : ""}
                 >
-                  <VolumeGrid items={perSeries(res[i].items, 1, 12)} />
+                  <VolumeGrid items={res[i].items} />
                 </LandingSection>
               ) : null,
             )}
@@ -185,11 +188,11 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
       };
     }
     case "budget": {
-      const r = await vols({ max: String(kind.max / 100), stok: "1" });
-      const items = perSeries(r.items, 2, 24);
+      const [counts, items] = await Promise.all([priceBandCounts(), popularInStock({ max: kind.max, per: 2, limit: 24 })]);
+      const r = { total: counts.le150 };
       return {
         body: (
-          <LandingSection id="liste" title={`${formatPrice(kind.max)} ve altındaki mangalar`} lead={`Şu an bu fiyata satılan ${r.total.toLocaleString("tr-TR")} cilt var.`} more={{ href: `/ara?stok=1&max=${kind.max / 100}&sirala=ucuz`, label: "Tümünü fiyata göre gör" }} tone="mag-pk">
+          <LandingSection id="liste" title={`${formatPrice(kind.max)} altındaki mangalar`} lead={`Şu an bu fiyata satılan ${r.total.toLocaleString("tr-TR")} cilt var.`} more={{ href: `/ara?stok=1&max=${kind.max / 100}&sirala=ucuz`, label: "Tümünü fiyata göre gör" }} tone="mag-pk">
             <VolumeGrid items={items} />
           </LandingSection>
         ),
@@ -201,8 +204,7 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
       };
     }
     case "buy": {
-      const r = await vols({ stok: "1" });
-      const items = perSeries(r.items, 1, 24);
+      const items = await popularInStock({ limit: 24 });
       return {
         body: (
           <LandingSection id="liste" title="En popüler Türkçe mangalar ve en ucuz teklifleri" more={{ href: "/ara?stok=1", label: "Tüm stoktaki ciltler" }}>

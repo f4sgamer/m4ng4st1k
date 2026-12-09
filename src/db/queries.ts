@@ -286,6 +286,38 @@ export const storeBestVolumes = (storeSlug: string, limit = 24) => rows<VolumeCa
   ${cards()} WHERE b."storeSlug" = ${storeSlug} AND NOT ${IS_PREORDER}
   ORDER BY s.popularity DESC, v.number, v.id LIMIT ${limit}`);
 
+/** Stoktaki ciltler popülerliğe göre, her seriden en fazla `per` cilt (fiyat sınırları kuruş). */
+export async function popularInStock(opts: { min?: number; max?: number; limit?: number; per?: number } = {}): Promise<VolumeCard[]> {
+  const { min, max, limit = 24, per = 1 } = opts;
+  const list = await rows<VolumeCard>(sql`
+    ${cards()} WHERE b.price IS NOT NULL AND NOT ${IS_PREORDER}
+    ${min != null ? sql`AND b.price >= ${min}` : sql``} ${max != null ? sql`AND b.price < ${max}` : sql``}
+    ORDER BY s.popularity DESC, v.number, v.id LIMIT 1500`);
+  const n = new Map<string, number>();
+  const out: VolumeCard[] = [];
+  for (const v of list) {
+    const c = n.get(v.seriesSlug) ?? 0;
+    if (c >= per) continue;
+    n.set(v.seriesSlug, c + 1);
+    out.push(v);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+export type PriceBandCounts = { le150: number; b150: number; b200: number; gt250: number };
+/** Stoktaki ciltlerin en ucuz fiyatlarına göre fiyat aralığı sayıları. */
+export const priceBandCounts = async (): Promise<PriceBandCounts> => (await rows<PriceBandCounts>(sql`
+  SELECT count(*) FILTER (WHERE x.p < 15000)::int AS le150,
+         count(*) FILTER (WHERE x.p >= 15000 AND x.p < 20000)::int AS b150,
+         count(*) FILTER (WHERE x.p >= 20000 AND x.p < 25000)::int AS b200,
+         count(*) FILTER (WHERE x.p >= 25000)::int AS gt250
+  FROM (
+    SELECT min(l.price) AS p FROM listings l JOIN stores st ON st.id = l.store_id
+    JOIN volumes v ON v.id = l.volume_id JOIN series s ON s.id = v.series_id JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+    WHERE l.in_stock AND ${ACTIVE} GROUP BY l.volume_id
+  ) x`))[0] ?? { le150: 0, b150: 0, b200: 0, gt250: 0 };
+
 /** Popüler serilerin stoktaki 1. ciltleri. */
 export const firstVolumes = (limit = 24) => rows<VolumeCard>(sql`
   ${cards()} WHERE v.number = 1 AND b.price IS NOT NULL ORDER BY s.popularity DESC, v.id LIMIT ${limit}`);
