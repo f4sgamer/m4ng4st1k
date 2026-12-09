@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { listGenres, shelfSeries } from "@/db/queries";
+import { listGenres } from "@/db/queries";
+import { cachedShelfSeries } from "@/db/cached";
 import { SeriesCatalog } from "@/components/SeriesCatalog";
 import { SITE_URL } from "@/lib/config";
 import { genreIntro } from "@/lib/genre-copy";
 import { breadcrumbLd, ldJson, pageMeta } from "@/lib/seo";
-import { buildShelves } from "@/lib/shelf";
+import { catalogShelves } from "@/lib/shelf";
 
 type Props = { params: Promise<{ slug: string }> };
 const find = async (slug: string) => (await listGenres()).find((g) => g.slug === slug);
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function GenrePage({ params }: Props) {
   const g = await find((await params).slug);
   if (!g) notFound();
-  const [list, genres] = await Promise.all([shelfSeries(undefined, g.slug), listGenres()]);
+  const [list, genres] = await Promise.all([cachedShelfSeries(undefined, g.slug), listGenres()]);
   const top = [...list].sort((a, b) => b.volumes - a.volumes || a.title.localeCompare(b.title, "tr")).slice(0, 30);
   const jsonLd = [
     breadcrumbLd([
@@ -46,7 +47,7 @@ export default async function GenrePage({ params }: Props) {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(jsonLd) }} />
       <SeriesCatalog
-        shelves={buildShelves(list)}
+        shelves={catalogShelves(list)}
         title={`${g.name} mangaları`}
         intro={`${list.length} Türkçe ${g.name.toLocaleLowerCase("tr")} manga serisi · Her cildin en ucuz fiyatı`}
         crumbs={[

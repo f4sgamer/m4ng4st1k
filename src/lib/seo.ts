@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "./config";
 
+/** Kök opengraph-image.tsx dosyasının ürettiği varsayılan paylaşım kartı. */
+export const DEFAULT_OG_IMAGES = [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Mangastik — En ucuz manga fiyatları" }];
+
 /**
  * Sayfa düzeyinde tutarlı SEO meta verisi: canonical, Open Graph (site adı, tr_TR yerel ayarı, url) ve Twitter.
  * Next.js alt sayfadaki `openGraph` nesnesini köktekiyle birleştirmez, tamamen değiştirir; bu yüzden ortak alanlar
@@ -16,9 +19,13 @@ export function pageMeta(opts: {
   images?: { url: string; width?: number; height?: number; alt?: string }[];
   keywords?: string[];
   noindex?: boolean;
+  /** Sayfanın kendi opengraph-image dosyası var: varsayılan görsel eklenmez. */
+  ownImage?: boolean;
 }): Metadata {
   const ogTitle = opts.ogTitle ?? opts.title;
   const description = clip(opts.description, 300);
+  // openGraph nesnesi üst düzeninkini tamamen ezer; görselsiz sayfalar paylaşımda boş kalmasın.
+  const images = opts.images ?? (opts.ownImage ? undefined : DEFAULT_OG_IMAGES);
   return {
     title: opts.title,
     description,
@@ -31,13 +38,13 @@ export function pageMeta(opts: {
       url: opts.path,
       title: ogTitle,
       description,
-      ...(opts.images && { images: opts.images }),
+      ...(images && { images }),
     },
     twitter: {
       card: "summary_large_image",
       title: ogTitle,
       description,
-      ...(opts.images && { images: opts.images.map((i) => i.url) }),
+      ...(images && { images: images.map((i) => i.url) }),
     },
     ...(opts.noindex && { robots: { index: false, follow: true } }),
   };

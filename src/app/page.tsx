@@ -4,17 +4,13 @@ import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import {
   activeSponsored,
-  bestDiscounts,
   calendarVolumes,
-  discoverCatalog,
-  heroFeatured,
   labelPct,
   listNews,
-  newest,
   preorderVolumes,
-  siteStats,
   type VolumeCard,
 } from "@/db/queries";
+import { cachedBestDiscounts, cachedDiscoverCatalog, cachedHeroFeatured, cachedNewest, cachedSiteStats } from "@/db/cached";
 import { AdBanner } from "@/components/AdBanner";
 import { Cover } from "@/components/Cover";
 import { SearchForm } from "@/components/SearchForm";
@@ -87,14 +83,14 @@ export default async function Home() {
   const monthHeading = `${monthRaw[0].toLocaleUpperCase("tr-TR")}${monthRaw.slice(1)} takvimi`;
 
   const [stats, heroRaw, discounts, fresh, monthCal, preorders, news, catalog, sponsored, ads, showcase] = await Promise.all([
-    siteStats(),
-    heroFeatured(5),
-    bestDiscounts(7),
-    newest(8),
+    cachedSiteStats(),
+    cachedHeroFeatured(5),
+    cachedBestDiscounts(7),
+    cachedNewest(8),
     calendarVolumes(year, month),
     preorderVolumes(4),
     listNews({ limit: 4 }),
-    discoverCatalog(),
+    cachedDiscoverCatalog(),
     activeSponsored("home"),
     getAdSettings(),
     // İkinci el ilanlar ana sayfada YALNIZCA "Ana Sayfa Vitrini" paketi alınmışsa görünür.

@@ -7,6 +7,7 @@ import { getAdSettings } from "@/lib/ads";
 import { currentUser } from "@/lib/auth";
 import { unreadCount } from "@/lib/notify";
 import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
+import { DEFAULT_OG_IMAGES } from "@/lib/seo";
 import "./globals.css";
 
 // Dela Gothic One ve M PLUS 1p Japonca fontlar: Google bunları yüzlerce unicode-range parçasına böler.
@@ -45,12 +46,13 @@ export const metadata: Metadata = {
     locale: "tr_TR",
     title: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri",
     description: SITE_DESCRIPTION,
-    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "Mangastik" }],
+    images: DEFAULT_OG_IMAGES,
   },
   twitter: {
     card: "summary_large_image",
     title: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri",
     description: SITE_DESCRIPTION,
+    images: DEFAULT_OG_IMAGES.map((i) => i.url),
   },
   robots: DEMO
     ? { index: false, follow: false }

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import type { Shelf } from "@/lib/shelf";
+import type { CatalogShelf } from "@/lib/shelf";
 import { fold, formatPrice } from "@/lib/text";
 import { Cover } from "./Cover";
 import { PageBand, PageHero, type Crumb } from "./PageBand";
@@ -19,7 +19,7 @@ export function SeriesCatalog({
   crumbs,
   children,
 }: {
-  shelves: Shelf[];
+  shelves: CatalogShelf[];
   title?: string;
   intro?: string;
   crumbs?: Crumb[];

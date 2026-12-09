@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { listGenres, shelfSeries } from "@/db/queries";
+import { listGenres } from "@/db/queries";
+import { cachedShelfSeries } from "@/db/cached";
 import { SeriesCatalog } from "@/components/SeriesCatalog";
 import { filterUrl, parseFilters, type Params } from "@/lib/filters";
-import { buildShelves } from "@/lib/shelf";
+import { catalogShelves } from "@/lib/shelf";
 
 export const metadata: Metadata = pageMeta({
   title: "Türkçe Manga Serileri Listesi — Tüm Mangalar ve En Ucuz Fiyatları",
@@ -20,7 +21,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const p = await searchParams;
   const url = filterUrl(parseFilters(p));
   if (url !== "/ara") redirect(url);
-  const [list, genres] = await Promise.all([shelfSeries(), listGenres()]);
+  const [list, genres] = await Promise.all([cachedShelfSeries(), listGenres()]);
   // Katalog ızgarası istemci tarafında parça parça çizilir; tüm serilerin taranabilir bağlantısı için A–Z dizini.
   const byLetter = new Map<string, { slug: string; title: string }[]>();
   for (const s of [...list].sort((a, b) => a.title.localeCompare(b.title, "tr"))) {
@@ -30,7 +31,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   }
   return (
     <>
-      <SeriesCatalog shelves={buildShelves(list)}>
+      <SeriesCatalog shelves={catalogShelves(list)}>
         {genres.length > 0 && (
           <nav aria-label="Manga türleri" className="flex flex-wrap gap-1.5">
             {genres.slice(0, 14).map((g) => (

@@ -9,7 +9,11 @@ const config: NextConfig = {
     return [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] }];
   },
   async redirects() {
-    return [{ source: "/fuar-takvimi", destination: "/anime-fuarlari", permanent: true }];
+    return [
+      { source: "/fuar-takvimi", destination: "/anime-fuarlari", permanent: true },
+      // www alt alan adı tek adrese (kök alan adı) kalıcı yönlenir; kopya içerik oluşmaz.
+      { source: "/:path*", has: [{ type: "host", value: "www.mangastik.com" }], destination: "https://mangastik.com/:path*", permanent: true },
+    ];
   },
   images: {
     remotePatterns: [

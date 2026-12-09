@@ -44,6 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       : `${name} Türkçe manga en ucuz ${formatPrice(v.price)} ile ${v.store} mağazasında. ${v.storeCount} mağazanın fiyatını, kargo dahil toplamı ve fiyat geçmişini karşılaştır. ${extra}.`,
     path: `/manga/${v.slug}`,
     type: "book",
+    ownImage: true,
     keywords: [`${name}`, `${v.seriesTitle} ${v.number}`, `${v.seriesTitle} ${v.number}. cilt`, `${v.seriesTitle} manga fiyat`, ...(v.isbn ? [v.isbn] : [])],
   });
 }

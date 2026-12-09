@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
-import { listPublishers, shelfSeries } from "@/db/queries";
+import { listPublishers } from "@/db/queries";
+import { cachedShelfSeries } from "@/db/cached";
 import { SeriesCatalog } from "@/components/SeriesCatalog";
 import { SITE_URL } from "@/lib/config";
-import { buildShelves } from "@/lib/shelf";
+import { catalogShelves } from "@/lib/shelf";
 
 type Props = { params: Promise<{ slug: string }> };
 const find = async (slug: string) => (await listPublishers()).find((p) => p.slug === slug);
@@ -23,8 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PublisherPage({ params }: Props) {
   const p = await find((await params).slug);
   if (!p) notFound();
-  const list = await shelfSeries(p.slug);
-  const shelves = buildShelves(list);
+  const list = await cachedShelfSeries(p.slug);
+  const shelves = catalogShelves(list);
   const breadcrumb = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",

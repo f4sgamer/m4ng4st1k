@@ -7,6 +7,19 @@ export const SHELF_ORDER = ["Shonen", "Seinen", "Shoujo", "Romantik", "Fantastik
 export type ShelfItem = Omit<ShelfSeries, "searchText"> & { name: string; find: string; summary: string };
 export type Shelf = { name: string; id: string; items: ShelfItem[] };
 
+/** Katalog ızgarasının (istemci) ihtiyaç duyduğu alanlar; açıklama/özet gibi büyük alanlar gönderilmez. */
+export type CatalogItem = Pick<ShelfItem, "id" | "slug" | "title" | "name" | "publisher" | "volumes" | "coverUrl" | "minPrice" | "find">;
+export type CatalogShelf = { name: string; id: string; items: CatalogItem[] };
+
+/** Rafları katalog için inceltir: /manga sayfasının HTML/RSC yükü yüzlerce KB küçülür. */
+export function catalogShelves(list: ShelfSeries[]): CatalogShelf[] {
+  return buildShelves(list).map((s) => ({
+    name: s.name,
+    id: s.id,
+    items: s.items.map(({ id, slug, title, name, publisher, volumes, coverUrl, minPrice, find }) => ({ id, slug, title, name, publisher, volumes, coverUrl, minPrice, find })),
+  }));
+}
+
 /** "Ölüm Defteri / Death Note" sırta sığsın diye ilk ad. */
 export const shortTitle = (t: string) => t.split(" / ")[0];
 

@@ -301,6 +301,8 @@ export function VolumeDetailView({
               <div className="min-w-0 flex-1">
                 <h1 className="font-display text-xl leading-tight sm:text-2xl">
                   {shortTitle(series.title)}
+                  {/* Blok span görsel olarak alt satırda; metin olarak (Google, ekran okuyucu) başlık "Seri 4. Cilt" okunsun. */}
+                  {cur.v.number > 0 && " "}
                   {cur.v.number > 0 && (
                     <span className="mt-1 block font-sans text-sm font-extrabold text-accent2 sm:text-base">
                       {volumeShort(cur.v.number, cur.v.label)}
