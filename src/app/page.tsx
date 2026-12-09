@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { daysUntil, fairStatus, publicFairs, shortFairDates, todayTr } from "@/lib/fairs";
 import { pageMeta } from "@/lib/seo";
-import { LANDING_PAGES } from "@/lib/landing";
 import Link from "next/link";
 import {
   activeSponsored,
@@ -481,29 +480,6 @@ export default async function Home() {
           </div>
         </section>
       )}
-
-      {/* Arama motorları ve yeni ziyaretçiler için: genel sorguları ("en ucuz manga", "manga fiyatları") karşılayan rehberler */}
-      <section className="mag-sec border-t-[3px] border-[var(--mag-border)]" aria-labelledby="manga-fiyat-rehberi">
-        <div className="mag-in space-y-4">
-          <div className="mag-hd">
-            <h2 id="manga-fiyat-rehberi">En ucuz manga nereden alınır?</h2>
-            <Link href="/manga-rehberi">Tüm manga rehberi</Link>
-          </div>
-          <p className="max-w-3xl text-sm leading-relaxed">
-            Mangastik, Türkiye&apos;deki kitapçıların Türkçe manga fiyatlarını her gün tarayan bağımsız bir manga fiyat karşılaştırma
-            sitesidir. Her cildin en ucuz ve en uygun fiyatlı teklifini, kargo dahil toplamını, fiyat geçmişini ve gerçek indirimleri tek
-            sayfada görürsün; bir seriyi baştan sona en ucuza nasıl tamamlayacağını da hesaplarız.
-          </p>
-          <nav aria-label="Manga fiyat rehberleri" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {LANDING_PAGES.map((l) => (
-              <Link key={l.path} href={l.path} className="glass-card block p-4 hover:underline">
-                <b className="block">{l.label}</b>
-                <span className="mag-sm">{l.blurb}</span>
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </section>
 
       {/* BÖLÜM 5 — LACİVERT ŞERİT: Yapay Zeka Öneri Asistanı çağrısı */}
       <section className="mag-bot" aria-label="Öneri Asistanı">
