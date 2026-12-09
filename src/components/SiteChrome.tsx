@@ -114,6 +114,7 @@ function ChromeInner({
             {LANDING_PAGES.map((l) => (
               <Link key={l.path} href={l.path}>{l.label}</Link>
             ))}
+            <Link href="/manga-rehberi">Manga Rehberi</Link>
             <Link href="/takvim">Takvim</Link>
             <Link href="/haberler">Haberler</Link>
             <Link href="/anime-fuarlari">Anime Fuarları</Link>

@@ -5,6 +5,7 @@ import { COVER, listGenres, listPublishers } from "@/db/queries";
 import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { slugCity } from "@/lib/market-shared";
 import { LANDING_PAGES } from "@/lib/landing";
+import { SEO_KEYWORDS } from "@/lib/seo-keywords";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1, lastModified: date(latest) },
     { url: `${SITE_URL}/manga`, changeFrequency: "daily", priority: 0.9, lastModified: date(latest) },
     ...LANDING_PAGES.map((x) => ({ url: `${SITE_URL}${x.path}`, changeFrequency: "daily" as const, priority: 0.9, lastModified: date(latest) })),
+    { url: `${SITE_URL}/manga-rehberi`, changeFrequency: "weekly", priority: 0.8 },
+    ...SEO_KEYWORDS.filter((k) => k.kind.t !== "existing").map((k) => ({
+      url: `${SITE_URL}/${k.slug}`,
+      changeFrequency: (k.group === "Rehberler" ? "monthly" : "daily") as "monthly" | "daily",
+      priority: k.group === "Fiyat ve satın alma" ? 0.9 : 0.8,
+      lastModified: k.group === "Rehberler" ? undefined : date(latest),
+    })),
     { url: `${SITE_URL}/tur`, changeFrequency: "weekly", priority: 0.7 },
     ...(SHOW_SECONDHAND
       ? [

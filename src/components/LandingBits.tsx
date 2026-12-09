@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { CuratedSeries, StoreCheapestShare, VolumeCard } from "@/db/queries";
 import { MangaCard } from "@/components/MangaCard";
 import { LANDING_PAGES } from "@/lib/landing";
+import { clip } from "@/lib/seo";
 import { formatPrice } from "@/lib/text";
+import { Cover } from "@/components/Cover";
 
 /** Açılış sayfalarında bölüm başlığı + isteğe bağlı açıklama ve bağlantı. */
 export function LandingSection({
@@ -150,6 +152,70 @@ export function RelatedLandings({ current }: { current: string }) {
           <b className="block">Manga Çıkış Takvimi</b>
           <span className="mag-sm">Bu ay ve gelecek ay çıkacak Türkçe mangalar</span>
         </Link>
+      </nav>
+    </LandingSection>
+  );
+}
+
+/** Numaralı seri listesi: kapak, konu özeti, cilt sayısı ve fiyat (öneri sayfaları için). */
+export function RankedSeriesList({ items, note }: { items: (CuratedSeries & { note?: string })[]; note?: (s: CuratedSeries) => string | null }) {
+  return (
+    <ol className="grid gap-4 md:grid-cols-2">
+      {items.map((s, i) => {
+        const extra = s.note ?? note?.(s) ?? null;
+        return (
+          <li key={s.id} className="glass-card flex gap-3 p-3">
+            <Link href={`/seri/${s.slug}`} prefetch={false} className="block w-20 shrink-0 sm:w-24">
+              <Cover title={s.title} url={s.coverUrl} small sizes="96px" />
+            </Link>
+            <div className="min-w-0 text-sm">
+              <h3 className="font-extrabold leading-snug">
+                <span className="mr-1 tabular-nums opacity-60">{i + 1}.</span>
+                <Link href={`/seri/${s.slug}`} prefetch={false} className="hover:underline">{s.title}</Link>
+              </h3>
+              <p className="mag-sm mt-0.5">
+                {s.publisher} · {s.volumes} cilt{s.completed ? " · tamamlandı" : ""}
+                {s.genres.length > 0 && ` · ${s.genres.slice(0, 3).join(", ")}`}
+              </p>
+              {s.description && <p className="mt-1 line-clamp-3 leading-relaxed">{clip(s.description, 220)}</p>}
+              <p className="mt-1 font-bold">
+                {s.minPrice != null && <>Cilt {formatPrice(s.minPrice)}'den başlıyor · </>}
+                Tüm seri {formatPrice(s.totalCost)}
+              </p>
+              {extra && <p className="mag-sm mt-0.5">{extra}</p>}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Uzun metin bölümü (rehber sayfaları). */
+export function ProseSection({ id, title, paragraphs, tone = "" }: { id: string; title: string; paragraphs: string[]; tone?: string }) {
+  return (
+    <LandingSection id={id} title={title} tone={tone}>
+      <div className="max-w-3xl space-y-3 text-[15px] leading-relaxed">
+        {paragraphs.map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+      </div>
+    </LandingSection>
+  );
+}
+
+/** Aynı konudaki diğer anahtar kelime sayfaları. */
+export function KeywordLinks({ title, items }: { title: string; items: { slug: string; h1: string }[] }) {
+  if (!items.length) return null;
+  return (
+    <LandingSection id="ilgili-aramalar" title={title}>
+      <nav aria-label={title} className="flex flex-wrap gap-2">
+        {items.map((k) => (
+          <Link key={k.slug} href={`/${k.slug}`} className="mag-badge mag-badge-muted hover:underline">
+            {k.h1}
+          </Link>
+        ))}
+        <Link href="/manga-rehberi" className="mag-badge mag-badge-muted font-extrabold hover:underline">Tüm manga rehberleri →</Link>
       </nav>
     </LandingSection>
   );

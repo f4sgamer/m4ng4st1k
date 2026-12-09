@@ -281,6 +281,26 @@ export const cheapestVolumes = async (limit = 24): Promise<VolumeCard[]> => {
   return picked;
 };
 
+/** En ucuz teklifi verilen mağazada olan ciltler (popülerliğe göre). */
+export const storeBestVolumes = (storeSlug: string, limit = 24) => rows<VolumeCard>(sql`
+  ${cards()} WHERE b."storeSlug" = ${storeSlug} AND NOT ${IS_PREORDER}
+  ORDER BY s.popularity DESC, v.number, v.id LIMIT ${limit}`);
+
+/** Popüler serilerin stoktaki 1. ciltleri. */
+export const firstVolumes = (limit = 24) => rows<VolumeCard>(sql`
+  ${cards()} WHERE v.number = 1 AND b.price IS NOT NULL ORDER BY s.popularity DESC, v.id LIMIT ${limit}`);
+
+export type AnimeResume = { slug: string; title: string; publisher: string; resume: number; note: string | null; volumeSlug: string | null; price: number | null };
+/** Animesi olan ve mangaya hangi ciltten devam edileceği bilinen seriler. */
+export const animeResumeSeries = (limit = 60) => rows<AnimeResume>(sql`
+  SELECT s.slug, s.title, p.name AS publisher, s.anime_resume_volume AS resume, s.anime_note AS note,
+    (SELECT v.slug FROM volumes v WHERE v.series_id = s.id AND v.number = s.anime_resume_volume ORDER BY v.id LIMIT 1) AS "volumeSlug",
+    (SELECT min(l.price) FROM volumes v JOIN listings l ON l.volume_id = v.id JOIN stores st ON st.id = l.store_id
+      WHERE v.series_id = s.id AND v.number = s.anime_resume_volume AND l.in_stock AND ${ACTIVE}) AS price
+  FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+  WHERE s.anime_resume_volume IS NOT NULL AND EXISTS (SELECT 1 FROM volumes v WHERE v.series_id = s.id AND ${HAS_LISTING})
+  ORDER BY s.popularity DESC, s.id LIMIT ${limit}`);
+
 export type StoreCheapestShare = { store: string; slug: string; wins: number; offers: number };
 /** Her kitapçının kaç ciltte en ucuz teklifi verdiği (stoktaki ciltler üzerinden). */
 export const storeCheapestShare = () => rows<StoreCheapestShare>(sql`

@@ -487,6 +487,7 @@ export default async function Home() {
         <div className="mag-in space-y-4">
           <div className="mag-hd">
             <h2 id="manga-fiyat-rehberi">En ucuz manga nereden alınır?</h2>
+            <Link href="/manga-rehberi">Tüm manga rehberi</Link>
           </div>
           <p className="max-w-3xl text-sm leading-relaxed">
             Mangastik, Türkiye&apos;deki kitapçıların Türkçe manga fiyatlarını her gün tarayan bağımsız bir manga fiyat karşılaştırma
