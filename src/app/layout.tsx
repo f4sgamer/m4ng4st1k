@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     ? { index: false, follow: false }
     : { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   verification: {
-    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    google: process.env.GOOGLE_SITE_VERIFICATION || "KbpfSkO23fA895yxEVu98_8qxcXzC_2MwZFL4D6hoRM",
     yandex: process.env.YANDEX_SITE_VERIFICATION || undefined,
     other: verificationOther,
   },
