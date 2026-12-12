@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { logout } from "@/app/hesap-islemleri";
 
 type UserBrief = {
@@ -22,6 +22,26 @@ const MENU_ITEMS = [
 export function AccountMenu({ user }: { user: UserBrief | null }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+
+  // Menü ekran dışına taşarsa (ör. mobilde buton solda kalınca) yatayda içeri kaydır.
+  useLayoutEffect(() => {
+    if (!open) return setShift(0);
+    const fit = () => {
+      const el = menuRef.current;
+      if (!el) return;
+      const t = getComputedStyle(el).transform;
+      const cur = t && t !== "none" ? new DOMMatrixReadOnly(t).m41 : 0;
+      const r = el.getBoundingClientRect();
+      const left = r.left - cur, right = r.right - cur;
+      const vw = document.documentElement.clientWidth;
+      setShift(left < 8 ? 8 - left : right > vw - 8 ? vw - 8 - right : 0);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [open]);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
@@ -65,8 +85,10 @@ export function AccountMenu({ user }: { user: UserBrief | null }) {
 
       {open && (
         <div
+          ref={menuRef}
           role="menu"
-          className="mag-panel-hard absolute top-full right-0 z-50 mt-2 w-72 overflow-hidden p-2 text-ink"
+          style={shift ? { transform: `translateX(${shift}px)` } : undefined}
+          className="mag-panel-hard absolute top-full right-0 z-50 mt-2 w-72 max-w-[calc(100vw-1rem)] overflow-hidden p-2 text-ink"
         >
           <div className="border-b-2 border-line px-3 py-2.5">
             <p className="truncate text-xs font-extrabold text-ink">
