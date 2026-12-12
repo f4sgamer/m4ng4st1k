@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 const TABS = [
   ["/yonetim", "Durum"],
+  ["/yonetim/trafik", "Trafik"],
   ["/yonetim/asistan", "AI Asistan"],
   ["/yonetim/ortaklik", "Ortaklık"],
   ["/yonetim/magazalar", "Mağazalar"],

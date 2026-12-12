@@ -183,6 +183,13 @@
       "when": 1796800009000,
       "tag": "0025_fuar_takvimi_ek",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796800010000,
+      "tag": "0026_ziyaret_takibi",
+      "breakpoints": true
     }
   ]
 }

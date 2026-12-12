@@ -879,3 +879,14 @@ export const contentReports = pgTable("content_reports", {
   uniqueIndex("content_reports_uq").on(t.reporterId, t.targetKind, t.targetId),
   index("content_reports_status_idx").on(t.status, t.createdAt),
 ]);
+
+/* ---------- Ziyaret Takibi ---------- */
+/** Anonim sayfa görüntülemeleri. IP veya çerez tutulmaz; `visitor` her gün değişen tek yönlü özettir. */
+export const pageViews = pgTable("page_views", {
+  id: serial("id").primaryKey(),
+  path: text("path").notNull(),
+  referrer: text("referrer"),
+  visitor: text("visitor").notNull(),
+  device: text("device").notNull().default("desktop"),
+  createdAt: createdAt(),
+}, (t) => [index("page_views_created_idx").on(t.createdAt)]);

@@ -3,6 +3,7 @@ import { Caveat, Dela_Gothic_One, JetBrains_Mono, M_PLUS_1p, Newsreader } from "
 import { MobileBar } from "@/components/MobileBar";
 import { PwaRegister } from "@/components/PwaSupport";
 import { SiteChrome } from "@/components/SiteChrome";
+import { VisitTracker } from "@/components/VisitTracker";
 import { getAdSettings } from "@/lib/ads";
 import { currentUser } from "@/lib/auth";
 import { unreadCount } from "@/lib/notify";
@@ -152,6 +153,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </SiteChrome>
         <MobileBar user={userBrief} showSecondhand={SHOW_SECONDHAND} />
+        <VisitTracker />
         <PwaRegister sessionKey={user ? String(user.id) : null} />
       </body>
     </html>
