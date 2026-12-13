@@ -63,16 +63,16 @@ export default async function Page() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-8">
       <AutoRefresh seconds={30} />
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>div]:min-w-0">
         {cells.map(([k, v], i) => (
           <div key={k} className={`mag-panel p-4 ${i === 0 ? "border-l-4 border-l-accent2" : ""}`}>
             <dt className="text-xs font-bold text-muted">
               {i === 0 && <span className="mr-1.5 inline-block size-2 animate-pulse rounded-full bg-green-500 align-middle" />}
               {k}
             </dt>
-            <dd className="mt-1 font-display text-2xl text-ink">{fmt(v)}</dd>
+            <dd className="mt-1 font-display text-xl text-ink sm:text-2xl">{fmt(v)}</dd>
           </div>
         ))}
       </dl>
@@ -81,7 +81,7 @@ export default async function Page() {
         bir kez sayılır, bu yüzden "Son 7 gün ziyaretçi" günlük tekil ziyaretçilerin toplamıdır.
       </p>
 
-      <section className="mag-panel p-4">
+      <section className="mag-panel min-w-0 p-4">
         <h2 className="font-display text-lg text-ink">Son 30 gün</h2>
         <div className="mt-4 flex h-40 items-end gap-1" role="img" aria-label="Son 30 günün günlük sayfa görüntüleme grafiği">
           {days.map((d) => (
@@ -115,7 +115,7 @@ export default async function Page() {
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <List title="Şu an görüntülenen sayfalar" unit="kişi" items={live} empty="Son 5 dakikada ziyaret yok." link />
         <List title="En çok görüntülenen sayfalar (7 gün)" unit="görüntüleme" items={pages} empty="Henüz kayıt yok." link />
         <List title="Nereden geliyorlar (7 gün)" unit="ziyaretçi" items={refs} empty="Henüz kayıt yok." />
@@ -128,7 +128,7 @@ export default async function Page() {
 function List({ title, unit, items, empty, link }: { title: string; unit: string; items: Count[]; empty: string; link?: boolean }) {
   const top = Math.max(1, ...items.map((i) => i.n));
   return (
-    <section className="mag-panel p-4">
+    <section className="mag-panel min-w-0 p-4">
       <h2 className="font-display text-base text-ink">{title}</h2>
       {items.length === 0 ? (
         <p className="mt-2 text-sm text-muted">{empty}</p>
@@ -137,11 +137,11 @@ function List({ title, unit, items, empty, link }: { title: string; unit: string
           {items.map((i) => (
             <li key={i.label} className="relative overflow-hidden rounded px-2 py-1">
               <span className="absolute inset-y-0 left-0 bg-accent2/15" style={{ width: `${(i.n / top) * 100}%` }} />
-              <span className="relative flex justify-between gap-3">
+              <span className="relative flex min-w-0 justify-between gap-3">
                 {link ? (
-                  <a href={i.label} target="_blank" rel="noreferrer" className="truncate hover:underline">{i.label}</a>
+                  <a href={i.label} target="_blank" rel="noreferrer" className="min-w-0 truncate hover:underline">{i.label}</a>
                 ) : (
-                  <span className="truncate">{i.label}</span>
+                  <span className="min-w-0 truncate">{i.label}</span>
                 )}
                 <span className="shrink-0 font-bold" title={unit}>{fmt(i.n)}</span>
               </span>
