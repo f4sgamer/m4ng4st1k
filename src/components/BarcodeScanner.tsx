@@ -83,20 +83,15 @@ async function listBackCams() {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function openCamera(deviceId?: string) {
-  // `zoom: true` olmadan Chrome zoom değişikliklerini sessizce yok sayabiliyor.
-  const video = { width: { ideal: 1920 }, height: { ideal: 1080 }, zoom: true } as MediaTrackConstraints;
+/**
+ * Kamerayı açar. NOT: `zoom: true` (PTZ izni) istenmemeli; Android Chrome'da bu izinle
+ * açılan kamera, lens değiştirirken diğer kameranın `NotReadableError` vermesine yol açıyor.
+ */
+function openCamera(deviceId?: string) {
+  const video: MediaTrackConstraints = { width: { ideal: 1920 }, height: { ideal: 1080 } };
   if (deviceId) video.deviceId = { exact: deviceId };
   else video.facingMode = "environment";
-  try {
-    return await navigator.mediaDevices.getUserMedia({ video });
-  } catch (err) {
-    // Eski tarayıcılar `zoom` kısıtını tanımazsa onsuz tekrar dene.
-    if ((err as Error)?.name === "NotAllowedError") throw err;
-    const plain = { ...video } as MediaTrackConstraints & { zoom?: unknown };
-    delete plain.zoom;
-    return navigator.mediaDevices.getUserMedia({ video: plain });
-  }
+  return navigator.mediaDevices.getUserMedia({ video });
 }
 
 /**
@@ -107,8 +102,7 @@ async function openCamera(deviceId?: string) {
  */
 async function openCameraRetry(deviceId: string) {
   const variants: MediaTrackConstraints[] = [
-    { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 }, zoom: true } as MediaTrackConstraints,
-    { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } },
     { deviceId: { exact: deviceId } },
   ];
   let lastErr: unknown;
