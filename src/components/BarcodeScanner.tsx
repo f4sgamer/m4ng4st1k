@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { formatPrice, volumeName } from "@/lib/text";
 import { StoreLogo } from "./StoreLogo";
 import { OfflinePackStatus } from "./OfflinePackStatus";
 import { loadPack } from "@/lib/offline-pack-client";
 import { findInPack } from "@/lib/offline-prices";
+import { backCameras, planLenses, type LensOption, type ZoomRange } from "@/lib/camera-lens";
 
 type ScanResult = {
   isbn: string;
@@ -57,6 +58,36 @@ declare global {
   }
 }
 
+/** Kamera özellikleri (TS kütüphanesinde henüz tanımlı olmayan alanlar). */
+type CamCaps = { zoom?: ZoomRange & { step?: number }; focusMode?: string[] };
+type CamConstraint = MediaTrackConstraintSet & { zoom?: number; focusMode?: string; pointsOfInterest?: { x: number; y: number }[] };
+
+const LENS_PREF_KEY = "mangastik:tara-lens";
+const DEFAULT_CAM_KEY = "mangastik:tara-varsayilan-kamera";
+const readLs = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const writeLs = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* özel mod */ } };
+
+const trackCaps = (t: MediaStreamTrack): CamCaps =>
+  (typeof t.getCapabilities === "function" ? (t.getCapabilities() as CamCaps) : {});
+
+/** Destekleniyorsa sürekli otomatik odaklamayı açar. */
+async function enableAutofocus(t: MediaStreamTrack) {
+  const modes = trackCaps(t).focusMode ?? [];
+  if (!modes.includes("continuous")) return;
+  try { await t.applyConstraints({ advanced: [{ focusMode: "continuous" } as CamConstraint] }); } catch { /* opsiyonel */ }
+}
+
+async function listBackCams() {
+  try { return backCameras(await navigator.mediaDevices.enumerateDevices()); } catch { return []; }
+}
+
+function openCamera(deviceId?: string) {
+  const video: MediaTrackConstraints = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  if (deviceId) video.deviceId = { exact: deviceId };
+  else video.facingMode = "environment";
+  return navigator.mediaDevices.getUserMedia({ video });
+}
+
 const PREFERRED_FORMATS = ["ean_13", "qr_code", "ean_8", "code_128"];
 
 function extractScannedCode(raw: string): { isbn?: string; mangaSlug?: string } {
@@ -94,6 +125,10 @@ export function BarcodeScanner({
   const [camOn, setCamOn] = useState(false);
   const [camHint, setCamHint] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [lenses, setLenses] = useState<LensOption[]>([]);
+  const [lensId, setLensId] = useState<string | null>(null);
+  const [lensBusy, setLensBusy] = useState(false);
+  const [focusPulse, setFocusPulse] = useState<{ x: number; y: number; n: number } | null>(null);
 
   const scannerTopRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -105,6 +140,9 @@ export function BarcodeScanner({
   const soundOnRef = useRef(soundOn);
   const unmountedRef = useRef(false);
   const lastScanRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
+  /** Kamera oturumu açık mı (lens değişirken akış kısa süre boş kalsa da tarama döngüsü sürer). */
+  const camActiveRef = useRef(false);
+  const lensBusyRef = useRef(false);
 
   useEffect(() => {
     soundOnRef.current = soundOn;
@@ -171,6 +209,7 @@ export function BarcodeScanner({
   }, []);
 
   const stopCamera = useCallback(() => {
+    camActiveRef.current = false;
     if (scanTimerRef.current) {
       clearTimeout(scanTimerRef.current);
       scanTimerRef.current = null;
@@ -178,6 +217,92 @@ export function BarcodeScanner({
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setCamOn(false);
+    setLenses([]);
+    setLensId(null);
+  }, []);
+
+  /** Yeni akışı video öğesine bağlar. */
+  const attachStream = useCallback((stream: MediaStream) => {
+    streamRef.current = stream;
+    const v = videoRef.current;
+    if (v) { v.srcObject = stream; void v.play().catch(() => {}); }
+  }, []);
+
+  /** Açık kameraya göre 0.5x / 1x seçeneklerini yeniden hesaplar. */
+  const refreshLenses = useCallback(async (): Promise<LensOption[]> => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return [];
+    const caps = trackCaps(track);
+    const backs = await listBackCams();
+    const current = track.getSettings().deviceId;
+    const plan = planLenses(backs, current, caps.zoom, readLs(DEFAULT_CAM_KEY) ?? undefined);
+    setLenses(plan);
+    const zoomNow = (track.getSettings() as { zoom?: number }).zoom;
+    const active =
+      plan.find((l) => l.deviceId === current && (l.zoom == null || zoomNow == null || Math.abs(l.zoom - zoomNow) < 0.05)) ??
+      plan.find((l) => l.deviceId === current);
+    setLensId(active?.id ?? null);
+    return plan;
+  }, []);
+
+  /** Seçilen lense geçer (gerekirse kamerayı değiştirir, gerekirse zoom uygular). */
+  const applyLens = useCallback(async (lens: LensOption, opts?: { remember?: boolean }) => {
+    if (lensBusyRef.current) return;
+    lensBusyRef.current = true;
+    setLensBusy(true);
+    try {
+      let track = streamRef.current?.getVideoTracks()[0];
+      if (lens.deviceId && track && track.getSettings().deviceId !== lens.deviceId) {
+        const prevId = track.getSettings().deviceId;
+        // Bazı telefonlar iki kamerayı aynı anda açamaz: önce eskisini kapat.
+        streamRef.current?.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+        let next: MediaStream;
+        try {
+          next = await openCamera(lens.deviceId);
+        } catch {
+          next = await openCamera(prevId);
+        }
+        if (!camActiveRef.current || unmountedRef.current) { next.getTracks().forEach((t) => t.stop()); return; }
+        attachStream(next);
+        track = next.getVideoTracks()[0];
+      }
+      if (track && lens.zoom != null) {
+        const z = trackCaps(track).zoom;
+        if (z) {
+          const val = Math.min(z.max, Math.max(z.min, lens.zoom));
+          try { await track.applyConstraints({ advanced: [{ zoom: val } as CamConstraint] }); } catch { /* opsiyonel */ }
+        }
+      }
+      if (track) await enableAutofocus(track);
+      if (opts?.remember !== false) writeLs(LENS_PREF_KEY, lens.id);
+      await refreshLenses();
+    } catch {
+      setCamHint("Lens değiştirilemedi; kamerayı kapatıp yeniden açmayı dene.");
+    } finally {
+      lensBusyRef.current = false;
+      setLensBusy(false);
+    }
+  }, [attachStream, refreshLenses]);
+
+  /** Görüntüye dokununca o noktaya yeniden odaklanmayı dener. */
+  const tapToFocus = useCallback(async (e: ReactMouseEvent<HTMLVideoElement>) => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    setFocusPulse((p) => ({ x, y, n: (p?.n ?? 0) + 1 }));
+    const modes = trackCaps(track).focusMode ?? [];
+    try {
+      await track.applyConstraints({ advanced: [{ pointsOfInterest: [{ x, y }] } as CamConstraint] });
+    } catch { /* desteklenmiyor */ }
+    if (modes.includes("single-shot")) {
+      try {
+        await track.applyConstraints({ advanced: [{ focusMode: "single-shot" } as CamConstraint] });
+        setTimeout(() => { void enableAutofocus(track); }, 1200);
+      } catch { /* desteklenmiyor */ }
+    }
   }, []);
 
   useEffect(() => {
@@ -297,16 +422,54 @@ export function BarcodeScanner({
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      // Kamera izni daha önce verildiyse cihaz adları bellidir: tercih edilen lensi doğrudan aç.
+      const pref = readLs(LENS_PREF_KEY) ?? "main";
+      const knownBacks = await listBackCams();
+      const savedDefault = readLs(DEFAULT_CAM_KEY) ?? undefined;
+      const directPlan = savedDefault ? planLenses(knownBacks, savedDefault, undefined, savedDefault) : [];
+      const directId = directPlan.find((l) => l.id === pref)?.deviceId;
+
+      let stream: MediaStream;
+      let openedByFacing = false;
+      try {
+        stream = await openCamera(directId);
+        openedByFacing = !directId;
+      } catch (err) {
+        if (!directId) throw err;
+        stream = await openCamera();
+        openedByFacing = true;
+      }
       if (unmountedRef.current) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
+      if (openedByFacing) {
+        const id = stream.getVideoTracks()[0]?.getSettings().deviceId;
+        if (id) writeLs(DEFAULT_CAM_KEY, id);
+      }
+      camActiveRef.current = true;
       streamRef.current = stream;
       setCamOn(true);
       requestAnimationFrame(() => {
-        if (videoRef.current) { videoRef.current.srcObject = stream; void videoRef.current.play(); }
+        if (videoRef.current && streamRef.current) {
+          videoRef.current.srcObject = streamRef.current;
+          void videoRef.current.play().catch(() => {});
+        }
       });
+
+      // Varsayılan olarak 1x (ana kamera): 0.5x geniş açı yakına odaklanamıyor.
+      void (async () => {
+        const plan = await refreshLenses();
+        const want = plan.find((l) => l.id === pref) ?? plan.find((l) => l.id === "main");
+        const track = streamRef.current?.getVideoTracks()[0];
+        if (want && track) {
+          const s = track.getSettings() as { deviceId?: string; zoom?: number };
+          const needSwitch = want.deviceId && want.deviceId !== s.deviceId;
+          const needZoom = want.zoom != null && s.zoom != null && Math.abs(want.zoom - s.zoom) > 0.05;
+          if (needSwitch || needZoom) { await applyLens(want, { remember: false }); return; }
+        }
+        if (track) await enableAutofocus(track);
+      })();
 
       let formats = ["ean_13", "qr_code"];
       try {
@@ -319,9 +482,9 @@ export function BarcodeScanner({
 
       const detector = new window.BarcodeDetector({ formats });
       const tick = async () => {
-        if (!streamRef.current || !videoRef.current) return;
+        if (!camActiveRef.current) return;
         try {
-          if (videoRef.current.readyState >= 2) {
+          if (streamRef.current && videoRef.current && videoRef.current.readyState >= 2) {
             const found = await detector.detect(videoRef.current);
             const hit = found[0]?.rawValue?.trim();
             if (hit && (hit !== lastScanRef.current.code || Date.now() - lastScanRef.current.at > 4000)) {
@@ -336,7 +499,7 @@ export function BarcodeScanner({
             }
           }
         } catch { /* kare atlandı */ }
-        if (streamRef.current) {
+        if (camActiveRef.current) {
           scanTimerRef.current = setTimeout(tick, 300);
         }
       };
@@ -345,7 +508,7 @@ export function BarcodeScanner({
       setCamHint("Kamera izni verilmedi veya kamera başlatılamadı.");
       stopCamera();
     }
-  }, [lookup, playScanBeep, stopCamera, unlockAudio]);
+  }, [applyLens, lookup, playScanBeep, refreshLenses, stopCamera, unlockAudio]);
 
   const autoInitKeyRef = useRef<string | null>(null);
   useEffect(() => {
@@ -383,7 +546,47 @@ export function BarcodeScanner({
 
         {camOn && (
           <div className={`relative mt-4 w-full max-w-md overflow-hidden border-[3px] bg-black transition-colors ${scanFlash ? "border-[var(--c-drop)]" : "border-[var(--mag-border)]"}`}>
-            <video ref={videoRef} playsInline muted className="aspect-video w-full object-cover" />
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              onClick={(e) => void tapToFocus(e)}
+              className="aspect-video w-full cursor-crosshair object-cover"
+            />
+            {focusPulse && (
+              <span
+                key={focusPulse.n}
+                aria-hidden
+                className="pointer-events-none absolute size-14 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2 border-[var(--mag-yellow)] [animation-iteration-count:1]"
+                style={{ left: `${focusPulse.x * 100}%`, top: `${focusPulse.y * 100}%` }}
+              />
+            )}
+            {lenses.length > 1 && (
+              <div
+                role="radiogroup"
+                aria-label="Kamera lensi"
+                className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-black/60 p-1 backdrop-blur-sm"
+              >
+                {lenses.map((l) => {
+                  const active = l.id === lensId;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      disabled={lensBusy}
+                      onClick={(e) => { e.stopPropagation(); if (!active) void applyLens(l); }}
+                      className={`min-h-9 min-w-11 rounded-full px-2.5 text-sm font-extrabold transition-colors disabled:opacity-60 ${
+                        active ? "bg-[var(--mag-yellow)] text-[#15152b]" : "text-white hover:bg-white/15"
+                      }`}
+                    >
+                      {l.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div
               className={`pointer-events-none absolute inset-x-8 top-1/2 h-1 -translate-y-1/2 transition-colors ${
                 scanFlash ? "bg-[var(--c-drop)]" : "bg-[var(--mag-yellow)]"
@@ -395,6 +598,11 @@ export function BarcodeScanner({
               </span>
             )}
           </div>
+        )}
+        {camOn && (
+          <p className="mt-2 max-w-md text-xs text-muted">
+            Barkod okunmuyorsa <b>1x</b> lense geç ve telefonu kitaptan 10–15 cm uzak tut; netlemek için görüntüye dokun.
+          </p>
         )}
 
         <form onSubmit={(e) => { e.preventDefault(); unlockAudio(); void lookup(code); }} className="mag-sf mt-4 max-w-lg">
