@@ -63,28 +63,37 @@ export function planLenses(
   zoom: ZoomRange | undefined,
   defaultDeviceId?: string,
 ): LensOption[] {
+  const sorted = [...backs].sort((a, b) => camIndex(a.label) - camIndex(b.label));
+  const out: LensOption[] = [];
+  const used = new Set<string>();
+
   // 1) Mantıksal çoklu kamera: zoom 1'in altına inebiliyorsa geniş açı aynı kamerada.
   if (zoom && zoom.min < 0.95 && zoom.max >= 1) {
-    return [
+    out.push(
       { id: "wide", label: fmtZoom(zoom.min), deviceId: currentDeviceId, zoom: zoom.min },
       { id: "main", label: "1x", deviceId: currentDeviceId, zoom: 1 },
-    ];
+    );
+    if (currentDeviceId) used.add(currentDeviceId);
+  } else {
+    // 2) Ayrı arka kameralar.
+    const main = pickMainCamera(backs);
+    if (main) {
+      const ultra =
+        backs.find((d) => isUltraWide(d.label) && d.deviceId !== main.deviceId) ??
+        backs.find((d) => d.deviceId === defaultDeviceId && d.deviceId !== main.deviceId);
+      if (ultra) {
+        out.push({ id: "wide", label: "0.5x", deviceId: ultra.deviceId });
+        used.add(ultra.deviceId);
+      }
+      out.push({ id: "main", label: "1x", deviceId: main.deviceId, zoom: zoom ? 1 : undefined });
+      used.add(main.deviceId);
+    }
   }
 
-  // 2) Ayrı arka kameralar.
-  if (backs.length < 2) return [];
-  const main = pickMainCamera(backs);
-  if (!main) return [];
-  const ultra =
-    backs.find((d) => isUltraWide(d.label) && d.deviceId !== main.deviceId) ??
-    backs.find((d) => d.deviceId === defaultDeviceId && d.deviceId !== main.deviceId);
-
-  const out: LensOption[] = [];
-  if (ultra) out.push({ id: "wide", label: "0.5x", deviceId: ultra.deviceId });
-  out.push({ id: "main", label: "1x", deviceId: main.deviceId, zoom: zoom ? 1 : undefined });
+  // Tahmin yanlış çıkarsa kullanıcı diğer arka kameraları da doğrudan seçebilsin.
   let n = 2;
-  for (const d of [...backs].sort((a, b) => camIndex(a.label) - camIndex(b.label))) {
-    if (d.deviceId === main.deviceId || d.deviceId === ultra?.deviceId) continue;
+  for (const d of sorted) {
+    if (used.has(d.deviceId)) continue;
     // iOS'taki sanal (dual/triple) kameralar kafa karıştırır; listeye almıyoruz.
     if (/dual|triple/i.test(d.label)) continue;
     out.push({ id: d.deviceId, label: /tele/i.test(d.label) ? "Tele" : `Lens ${n++}`, deviceId: d.deviceId });

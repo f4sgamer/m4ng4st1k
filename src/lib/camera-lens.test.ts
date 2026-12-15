@@ -28,6 +28,16 @@ describe("camera-lens", () => {
     ]);
   });
 
+  it("zoom modunda diğer arka kameraları da seçenek olarak ekler", () => {
+    const l = planLenses(backCameras(android), "a", { min: 0.6, max: 10 });
+    expect(l.map((x) => [x.id, x.label])).toEqual([
+      ["wide", "0.6x"],
+      ["main", "1x"],
+      ["b", "Lens 2"],
+      ["c", "Lens 3"],
+    ]);
+  });
+
   it("tarayıcının kendiliğinden açtığı ana olmayan kamerayı 0.5x sayar", () => {
     const l = planLenses(backCameras(android), "b", undefined, "b");
     expect(l.map((x) => [x.id, x.label, x.deviceId])).toEqual([

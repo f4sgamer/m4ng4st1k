@@ -81,11 +81,55 @@ async function listBackCams() {
   try { return backCameras(await navigator.mediaDevices.enumerateDevices()); } catch { return []; }
 }
 
-function openCamera(deviceId?: string) {
-  const video: MediaTrackConstraints = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function openCamera(deviceId?: string) {
+  // `zoom: true` olmadan Chrome zoom değişikliklerini sessizce yok sayabiliyor.
+  const video = { width: { ideal: 1920 }, height: { ideal: 1080 }, zoom: true } as MediaTrackConstraints;
   if (deviceId) video.deviceId = { exact: deviceId };
   else video.facingMode = "environment";
-  return navigator.mediaDevices.getUserMedia({ video });
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video });
+  } catch (err) {
+    // Eski tarayıcılar `zoom` kısıtını tanımazsa onsuz tekrar dene.
+    if ((err as Error)?.name === "NotAllowedError") throw err;
+    const plain = { ...video } as MediaTrackConstraints & { zoom?: unknown };
+    delete plain.zoom;
+    return navigator.mediaDevices.getUserMedia({ video: plain });
+  }
+}
+
+/** Kamera kapatıldıktan hemen sonra açılamazsa (Android'de sık) birkaç kez yeniden dener. */
+async function openCameraRetry(deviceId: string) {
+  let lastErr: unknown;
+  for (const delay of [0, 250, 600, 1200]) {
+    if (delay) await wait(delay);
+    try {
+      const s = await openCamera(deviceId);
+      if (s.getVideoTracks()[0]?.getSettings().deviceId === deviceId || !s.getVideoTracks()[0]?.getSettings().deviceId) return s;
+      s.getTracks().forEach((t) => t.stop());
+      lastErr = new Error("Farklı kamera açıldı");
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
+/** Zoom'u uygular ve gerçekten değişip değişmediğini döner. */
+async function setZoom(t: MediaStreamTrack, target: number): Promise<boolean> {
+  const z = trackCaps(t).zoom;
+  if (!z) return false;
+  let val = Math.min(z.max, Math.max(z.min, target));
+  if (z.step && z.step > 0) val = Math.round((val - z.min) / z.step) * z.step + z.min;
+  const ok = () => {
+    const now = (t.getSettings() as { zoom?: number }).zoom;
+    return now == null || Math.abs(now - val) < 0.05;
+  };
+  try { await t.applyConstraints({ zoom: val } as CamConstraint); } catch { /* aşağıda advanced dene */ }
+  if (ok()) return true;
+  try { await t.applyConstraints({ advanced: [{ zoom: val } as CamConstraint] }); } catch { /* destek yok */ }
+  return ok();
 }
 
 const PREFERRED_FORMATS = ["ean_13", "qr_code", "ean_8", "code_128"];
@@ -128,6 +172,7 @@ export function BarcodeScanner({
   const [lenses, setLenses] = useState<LensOption[]>([]);
   const [lensId, setLensId] = useState<string | null>(null);
   const [lensBusy, setLensBusy] = useState(false);
+  const [diag, setDiag] = useState<string | null>(null);
   const [focusPulse, setFocusPulse] = useState<{ x: number; y: number; n: number } | null>(null);
 
   const scannerTopRef = useRef<HTMLDivElement>(null);
@@ -250,6 +295,7 @@ export function BarcodeScanner({
     if (lensBusyRef.current) return;
     lensBusyRef.current = true;
     setLensBusy(true);
+    let problem: string | null = null;
     try {
       let track = streamRef.current?.getVideoTracks()[0];
       if (lens.deviceId && track && track.getSettings().deviceId !== lens.deviceId) {
@@ -257,33 +303,57 @@ export function BarcodeScanner({
         // Bazı telefonlar iki kamerayı aynı anda açamaz: önce eskisini kapat.
         streamRef.current?.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
+        if (videoRef.current) videoRef.current.srcObject = null;
         let next: MediaStream;
         try {
-          next = await openCamera(lens.deviceId);
-        } catch {
-          next = await openCamera(prevId);
+          next = await openCameraRetry(lens.deviceId);
+        } catch (err) {
+          problem = `Bu lens açılamadı (${(err as Error)?.name || "hata"}). Önceki kameraya dönüldü.`;
+          next = prevId ? await openCameraRetry(prevId).catch(() => openCamera()) : await openCamera();
         }
         if (!camActiveRef.current || unmountedRef.current) { next.getTracks().forEach((t) => t.stop()); return; }
         attachStream(next);
         track = next.getVideoTracks()[0];
       }
-      if (track && lens.zoom != null) {
-        const z = trackCaps(track).zoom;
-        if (z) {
-          const val = Math.min(z.max, Math.max(z.min, lens.zoom));
-          try { await track.applyConstraints({ advanced: [{ zoom: val } as CamConstraint] }); } catch { /* opsiyonel */ }
+      if (track && lens.zoom != null && !problem) {
+        const ok = await setZoom(track, lens.zoom);
+        if (!ok && trackCaps(track).zoom && lens.id !== "main") {
+          problem = "Telefonun tarayıcısı bu lense geçişe izin vermedi. Listede başka lens varsa onu dene.";
         }
       }
       if (track) await enableAutofocus(track);
-      if (opts?.remember !== false) writeLs(LENS_PREF_KEY, lens.id);
+      if (!problem && opts?.remember !== false) writeLs(LENS_PREF_KEY, lens.id);
       await refreshLenses();
-    } catch {
-      setCamHint("Lens değiştirilemedi; kamerayı kapatıp yeniden açmayı dene.");
+    } catch (err) {
+      problem = `Lens değiştirilemedi (${(err as Error)?.name || "hata"}); kamerayı kapatıp yeniden aç.`;
     } finally {
       lensBusyRef.current = false;
       setLensBusy(false);
+      setCamHint(problem);
     }
   }, [attachStream, refreshLenses]);
+
+  /** Sorun bildirmek için kamera bilgilerini toplar. */
+  const collectDiag = useCallback(async () => {
+    const track = streamRef.current?.getVideoTracks()[0];
+    const devices = await navigator.mediaDevices.enumerateDevices().catch(() => [] as MediaDeviceInfo[]);
+    const short = (id?: string) => (id ? id.slice(0, 6) : "-");
+    const lines = [
+      `Tarayıcı: ${navigator.userAgent}`,
+      ...devices.filter((d) => d.kind === "videoinput").map((d) => `Kamera ${short(d.deviceId)}: ${d.label || "(adsız)"}`),
+    ];
+    if (track) {
+      const st = track.getSettings() as MediaTrackSettings & { zoom?: number; focusMode?: string };
+      const caps = trackCaps(track);
+      lines.push(
+        `Açık: ${short(st.deviceId)} ${track.label} ${st.width}x${st.height}`,
+        `Zoom: ${st.zoom ?? "-"} (aralık ${caps.zoom ? `${caps.zoom.min}–${caps.zoom.max}` : "yok"})`,
+        `Odak: ${st.focusMode ?? "-"} (${(caps.focusMode ?? []).join(", ") || "yok"})`,
+      );
+    }
+    lines.push(`Lensler: ${lenses.map((l) => `${l.label}=${short(l.deviceId)}${l.zoom != null ? `@${l.zoom}` : ""}`).join(" ") || "-"}`);
+    setDiag(lines.join("\n"));
+  }, [lenses]);
 
   /** Görüntüye dokununca o noktaya yeniden odaklanmayı dener. */
   const tapToFocus = useCallback(async (e: ReactMouseEvent<HTMLVideoElement>) => {
@@ -601,8 +671,14 @@ export function BarcodeScanner({
         )}
         {camOn && (
           <p className="mt-2 max-w-md text-xs text-muted">
-            Barkod okunmuyorsa <b>1x</b> lense geç ve telefonu kitaptan 10–15 cm uzak tut; netlemek için görüntüye dokun.
+            Barkod okunmuyorsa <b>1x</b> lense geç ve telefonu kitaptan 10–15 cm uzak tut; netlemek için görüntüye dokun.{" "}
+            <button type="button" onClick={() => (diag ? setDiag(null) : void collectDiag())} className="underline">
+              {diag ? "Kamera bilgisini gizle" : "Kamera bilgisi"}
+            </button>
           </p>
+        )}
+        {camOn && diag && (
+          <pre className="mt-2 max-w-md overflow-x-auto border-2 border-[var(--mag-border)] p-2 text-[11px] leading-snug whitespace-pre-wrap">{diag}</pre>
         )}
 
         <form onSubmit={(e) => { e.preventDefault(); unlockAudio(); void lookup(code); }} className="mag-sf mt-4 max-w-lg">
