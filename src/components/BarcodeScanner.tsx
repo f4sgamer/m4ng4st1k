@@ -99,18 +99,32 @@ async function openCamera(deviceId?: string) {
   }
 }
 
-/** Kamera kapatıldıktan hemen sonra açılamazsa (Android'de sık) birkaç kez yeniden dener. */
+/**
+ * Belirli bir kamerayı açar. Bazı telefonlarda (özellikle geniş açı lensi) yüksek
+ * çözünürlük veya zoom isteğiyle açılış `NotReadableError` verdiği için her denemede
+ * önce tam ayarlarla, sonra giderek sadeleşen ayarlarla dener; kamera kapatıldıktan
+ * hemen sonra serbest kalmamış olabileceği için denemeler arasında bekler.
+ */
 async function openCameraRetry(deviceId: string) {
+  const variants: MediaTrackConstraints[] = [
+    { deviceId: { exact: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 }, zoom: true } as MediaTrackConstraints,
+    { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    { deviceId: { exact: deviceId } },
+  ];
   let lastErr: unknown;
-  for (const delay of [0, 250, 600, 1200]) {
+  for (const delay of [0, 400, 1000]) {
     if (delay) await wait(delay);
-    try {
-      const s = await openCamera(deviceId);
-      if (s.getVideoTracks()[0]?.getSettings().deviceId === deviceId || !s.getVideoTracks()[0]?.getSettings().deviceId) return s;
-      s.getTracks().forEach((t) => t.stop());
-      lastErr = new Error("Farklı kamera açıldı");
-    } catch (err) {
-      lastErr = err;
+    for (const video of variants) {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ video });
+        const got = s.getVideoTracks()[0]?.getSettings().deviceId;
+        if (!got || got === deviceId) return s;
+        s.getTracks().forEach((t) => t.stop());
+        lastErr = new Error("Farklı kamera açıldı");
+      } catch (err) {
+        if ((err as Error)?.name === "NotAllowedError") throw err;
+        lastErr = err;
+      }
     }
   }
   throw lastErr;
@@ -305,10 +319,26 @@ export function BarcodeScanner({
         streamRef.current = null;
         if (videoRef.current) videoRef.current.srcObject = null;
         let next: MediaStream;
+        let opened: MediaStream | null = null;
+        let failName = "";
         try {
-          next = await openCameraRetry(lens.deviceId);
+          opened = await openCameraRetry(lens.deviceId);
         } catch (err) {
-          problem = `Bu lens açılamadı (${(err as Error)?.name || "hata"}). Önceki kameraya dönüldü.`;
+          failName = (err as Error)?.name || "hata";
+        }
+        // 0.5x, tarayıcının kendiliğinden açtığı kameraydı: adıyla açılamıyorsa
+        // ilk açılıştaki gibi hiçbir ek ayar vermeden arka kamerayı iste.
+        if (!opened && lens.id === "wide") {
+          try {
+            const s2 = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+            if (s2.getVideoTracks()[0]?.getSettings().deviceId !== prevId) opened = s2;
+            else s2.getTracks().forEach((t) => t.stop());
+          } catch { /* aşağıda önceki kameraya dön */ }
+        }
+        if (opened) {
+          next = opened;
+        } else {
+          problem = `Telefon bu lensi tarayıcıya açmadı (${failName}). Önceki kameraya dönüldü.`;
           next = prevId ? await openCameraRetry(prevId).catch(() => openCamera()) : await openCamera();
         }
         if (!camActiveRef.current || unmountedRef.current) { next.getTracks().forEach((t) => t.stop()); return; }
