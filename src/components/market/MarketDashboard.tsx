@@ -77,7 +77,7 @@ export function MarketDashboard({ tab: initialTab, listings, data, notes, isPro 
               <span>{!n.read && <b className="mr-1 text-price">●</b>}{n.text}</span>
               <span className="flex items-center gap-3 text-muted">
                 {dateTime(n.createdAt)}
-                {n.href && <Link href={n.href} className="book-a font-bold">Git →</Link>}
+                {n.href && <Link href={n.href} className="book-a font-bold">Git</Link>}
               </span>
             </li>
           ))}
@@ -95,7 +95,7 @@ function ListingsTab({ listings, isPro, pending, run }: { listings: Listings; is
   if (!listings.length) {
     return (
       <div className="mag-panel p-8 text-center text-sm text-muted">
-        Henüz ilan oluşturmadın. <Link href="/ikinci-el/sat" className="book-a">30 saniyede ilk ilanını ver →</Link> veya <Link href="/ikinci-el/toplu" className="book-a">kitaplığından toplu ilan aç →</Link>
+        Henüz ilan oluşturmadın. <Link href="/ikinci-el/sat" className="book-a">30 saniyede ilk ilanını ver</Link> veya <Link href="/ikinci-el/toplu" className="book-a">kitaplığından toplu ilan aç</Link>
       </div>
     );
   }
@@ -111,7 +111,7 @@ function ListingsTab({ listings, isPro, pending, run }: { listings: Listings; is
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <span className={`mag-badge ${l.status === "active" ? "mag-badge-ok" : "mag-badge-muted"}`}>{LISTING_STATUS_LABELS[l.status] ?? l.status}</span>
                   {l.flagged && <span className="mag-badge mag-badge-new">İncelemede (şikayet)</span>}
-                  {promos.map((p) => <span key={p.kind} className="mag-badge mag-badge-yl">★ {PROMOTION_LABELS[p.kind]} · {date(p.endsAt)}</span>)}
+                  {promos.map((p) => <span key={p.kind} className="mag-badge mag-badge-yl">{PROMOTION_LABELS[p.kind]} · {date(p.endsAt)}</span>)}
                   {l.swapOk && <span className="mag-badge mag-badge-info">Takas</span>}
                   <span className="font-semibold text-muted">{CONDITIONS[l.condition as MarketCondition]?.short} · {l.city}</span>
                 </div>
@@ -123,10 +123,10 @@ function ListingsTab({ listings, isPro, pending, run }: { listings: Listings; is
                 </p>
               </div>
               {l.status === "active" && (
-                <Link href={`/ikinci-el/one-cikar/${l.id}`} className="btn-primary text-xs">★ Öne çıkar / Yenile</Link>
+                <Link href={`/ikinci-el/one-cikar/${l.id}`} className="btn-primary text-xs">Öne çıkar / Yenile</Link>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-2 border-t-2 border-line pt-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs">
               {(l.status === "active" || l.status === "expired") && (
                 <span className="flex items-center gap-1.5">
                   <input type="number" min={20} value={edit[l.id] ?? String(Math.round(l.price / 100))} onChange={(e) => setEdit((p) => ({ ...p, [l.id]: e.target.value }))} className="mag-input w-24 text-xs" aria-label="Yeni fiyat (TL)" />
@@ -156,7 +156,7 @@ function ListingsTab({ listings, isPro, pending, run }: { listings: Listings; is
                     </button>
                   </span>
                 ) : (
-                  <Link href="/ikinci-el/cuzdan#pro" className="book-a text-xs">{l.favorites} kişi favoriledi: Pro ile özel fiyat gönder →</Link>
+                  <Link href="/ikinci-el/cuzdan#pro" className="book-a text-xs">{l.favorites} kişi favoriledi: Pro ile özel fiyat gönder</Link>
                 )
               )}
             </div>
@@ -186,7 +186,7 @@ function OffersTab({ data, pending, run }: { data: Dash; pending: boolean; run: 
             ) : (
               <p>Teklif: <span className="mag-price text-lg text-price">{formatPrice(o.offerPrice)}</span> <span className="text-muted">(liste {formatPrice(o.listingPrice)}{o.counterPrice ? ` · karşı teklifin ${formatPrice(o.counterPrice)}` : ""})</span></p>
             )}
-            {o.message && <p className="border-l-4 border-[var(--mag-border)] bg-bg p-2.5 text-muted">&ldquo;{o.message}&rdquo;</p>}
+            {o.message && <p className="bg-bg p-2.5 text-muted">&ldquo;{o.message}&rdquo;</p>}
             {o.status === "pending" && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button type="button" disabled={pending} onClick={() => run(() => respondOfferAction(o.id, "accepted"), "Teklif kabul edildi! Alıcıya bildirildi.")} className="btn-primary text-xs">Kabul et</button>
@@ -214,16 +214,16 @@ function OffersTab({ data, pending, run }: { data: Dash; pending: boolean; run: 
             </div>
             <p>{o.kind === "takas" ? "Takas teklifi" : "Teklifin"}: <span className="mag-price text-lg text-price">{formatPrice(o.offerPrice)}</span>{o.sellerReply && <span className="text-muted"> · Satıcı: “{o.sellerReply}”</span>}</p>
             {o.status === "countered" && o.counterPrice && (
-              <div className="flex flex-wrap items-center gap-2 border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] p-2.5 text-[var(--mag-yl-ink)]">
+              <div className="flex flex-wrap items-center gap-2 border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-2.5 text-[var(--mag-yl-ink)]">
                 <b>Satıcının karşı teklifi: {formatPrice(o.counterPrice)}</b>
                 <button type="button" disabled={pending} onClick={() => run(() => respondOfferAction(o.id, "accept_counter"), "Karşı teklifi kabul ettin! Şimdi bu fiyattan satın alabilirsin.")} className="btn-primary text-xs">Kabul et</button>
                 <button type="button" disabled={pending} onClick={() => run(() => respondOfferAction(o.id, "reject_counter"), "Karşı teklif reddedildi.")} className="glass-btn text-xs">Reddet</button>
               </div>
             )}
             {o.status === "accepted" && o.kind !== "takas" && (
-              <Link href={`/ikinci-el/${o.listingSlug}`} className="btn-primary inline-flex text-xs">Bu fiyattan satın al →{o.expiresAt ? ` (${dateTime(o.expiresAt)}'e kadar)` : ""}</Link>
+              <Link href={`/ikinci-el/${o.listingSlug}`} className="btn-primary inline-flex text-xs">Bu fiyattan satın al{o.expiresAt ? ` (${dateTime(o.expiresAt)}'e kadar)` : ""}</Link>
             )}
-            {o.status === "accepted" && o.kind === "takas" && <Link href="/ikinci-el/mesajlar" className="book-a font-bold">Takası mesajlardan planla →</Link>}
+            {o.status === "accepted" && o.kind === "takas" && <Link href="/ikinci-el/mesajlar" className="book-a font-bold">Takası mesajlardan planla</Link>}
             {(o.status === "pending" || o.status === "countered") && (
               <button type="button" disabled={pending} onClick={() => run(() => respondOfferAction(o.id, "cancelled"), "Teklif geri çekildi.")} className="glass-btn text-xs">Geri çek</button>
             )}
@@ -254,7 +254,7 @@ function SalesTab({ data, pending, run }: { data: Dash; pending: boolean; run: R
               Net kazancın: <span className="mag-price text-lg text-drop">{formatPrice(net)}</span>{" "}
               <span className="text-muted">({o.sellerCommission > 0 ? `komisyon -${formatPrice(o.sellerCommission)}` : "%0 komisyon"}{o.bundleDiscount ? ` · paket indirimi -${formatPrice(o.bundleDiscount)}` : ""})</span> · {o.deliveryMethod === "elden" ? "Elden" : "Kargo"} · {date(o.createdAt)}
             </p>
-            {o.shippingAddress && <p className="border-2 border-line bg-bg p-2.5 text-muted"><b>Adres:</b> {o.shippingAddress}</p>}
+            {o.shippingAddress && <p className="border border-line bg-bg p-2.5 text-muted"><b>Adres:</b> {o.shippingAddress}</p>}
             {o.buyerNote && <p className="text-muted">Alıcı notu: {o.buyerNote}</p>}
             {o.trackingCode && <p className="font-mono font-bold text-accent2">Kargo: {o.shippingCarrier} — {o.trackingCode}</p>}
             {o.closeNote && <p className="text-muted">{o.closeNote}</p>}
@@ -319,7 +319,7 @@ function PurchasesTab({ data, pending, run }: { data: Dash; pending: boolean; ru
 
   return (
     <div className="space-y-3">
-      {!data.purchases.length && <p className="mag-panel p-6 text-center text-xs text-muted">Henüz ikinci el siparişin yok. <Link href="/ikinci-el" className="book-a">Pazara göz at →</Link></p>}
+      {!data.purchases.length && <p className="mag-panel p-6 text-center text-xs text-muted">Henüz ikinci el siparişin yok. <Link href="/ikinci-el" className="book-a">Pazara göz at</Link></p>}
       {data.purchases.map((o) => {
         const rv = review[o.id] ?? { rating: 5, comment: "" };
         const dp = dispute[o.id] ?? { reason: "farkli", details: "", photos: [], open: false };
@@ -352,7 +352,7 @@ function PurchasesTab({ data, pending, run }: { data: Dash; pending: boolean; ru
             {dp.open && (
               <form
                 onSubmit={(e) => { e.preventDefault(); run(() => orderAction(o.id, "dispute", { reason: dp.reason, details: dp.details, photos: dp.photos }), "Sorun kaydın açıldı. Satıcı hatasında güvence bedelin dahil %100 iade edilir."); }}
-                className="space-y-2 border-2 border-line bg-bg p-3"
+                className="space-y-2 border border-line bg-bg p-3"
               >
                 <select value={dp.reason} onChange={(e) => setDispute((p) => ({ ...p, [o.id]: { ...dp, reason: e.target.value } }))} className="mag-select w-full">
                   {Object.entries(DISPUTE_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -366,7 +366,7 @@ function PurchasesTab({ data, pending, run }: { data: Dash; pending: boolean; ru
             )}
 
             {o.status === "completed" && !o.hasReview && (
-              <div className="flex flex-wrap items-center gap-2 border-t-2 border-line pt-3">
+              <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
                 <span className="font-extrabold">Satıcıyı puanla:</span>
                 <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map((st) => (

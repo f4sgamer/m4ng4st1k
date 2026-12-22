@@ -200,7 +200,7 @@ function SearchOverlay({
         href: `/seri/${s.slug}`,
         title: s.title,
         sub: `Seri · ${s.publisher} · ${s.volumes} cilt`,
-        price: s.minPrice !== null ? `${formatPrice(s.minPrice)}~` : undefined,
+        price: s.minPrice !== null ? `${formatPrice(s.minPrice)} ve üstü` : undefined,
       })),
       ...data.volumes.map((v) => ({
         key: `v-${v.slug}`,
@@ -253,7 +253,7 @@ function SearchOverlay({
       <form
         onSubmit={submit}
         role="search"
-        className="flex items-center gap-2 border-b-[3px] border-[var(--mag-border)] bg-[var(--mag-cover-bg)] px-2.5 pt-[calc(.6rem+env(safe-area-inset-top))] pb-2.5"
+        className="flex items-center gap-2 border-b border-[var(--glass-border)] bg-[var(--mag-cover-bg)] px-2.5 pt-[calc(.6rem+env(safe-area-inset-top))] pb-2.5"
       >
         <button
           type="button"
@@ -263,7 +263,7 @@ function SearchOverlay({
         >
           <Icon d={I.back} sw={2.6} />
         </button>
-        <div className="flex h-11 min-w-0 flex-1 items-center border-[2.5px] border-[var(--mag-border)] bg-[var(--mag-sf-bg)]">
+        <div className="flex h-11 min-w-0 flex-1 items-center border border-[var(--glass-border)] bg-[var(--mag-sf-bg)]">
           <span className="pl-2.5 text-muted">
             <Icon d={I.search} className="size-[18px]" sw={2.4} />
           </span>
@@ -298,7 +298,7 @@ function SearchOverlay({
           href="/tara?kamera=1"
           onClick={onClose}
           aria-label="Barkod veya karekod tarat"
-          className="flex h-11 w-11 shrink-0 items-center justify-center border-[2.5px] border-[var(--mag-border)] bg-[var(--mag-yellow)] text-[#15152b]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--glass-border)] bg-[var(--mag-yellow)] text-[#15152b]"
         >
           <Icon d={I.scan} className="size-[22px]" sw={2.1} />
         </Link>
@@ -313,7 +313,7 @@ function SearchOverlay({
               <span className="font-mono">{isbnDigits.length}/13 hane</span>
             </p>
             {isbnDigits.length < 13 && !isbnLoading && !isbnError && (
-              <p className="border-2 border-[var(--mag-border)] bg-bg px-3 py-2.5 text-xs text-muted">
+              <p className="border border-[var(--glass-border)] bg-bg px-3 py-2.5 text-xs text-muted">
                 Arka kapaktaki barkodun altındaki 13 haneli kodu yaz ya da{" "}
                 <Link href="/tara?kamera=1" onClick={onClose} className="font-extrabold text-ink underline">
                   kamerayla tarat
@@ -322,23 +322,23 @@ function SearchOverlay({
               </p>
             )}
             {isbnLoading && (
-              <p className="border-2 border-[var(--mag-border)] bg-bg px-3 py-2.5 text-xs font-bold text-muted">
+              <p className="border border-[var(--glass-border)] bg-bg px-3 py-2.5 text-xs font-bold text-muted">
                 ISBN sorgulanıyor, güncel mağaza fiyatları getiriliyor…
               </p>
             )}
             {isbnError && (
-              <p role="alert" className="border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] px-3 py-2 text-xs font-bold text-[var(--mag-pk-ink)]">
+              <p role="alert" className="bg-[var(--mag-pk-bg)] px-3 py-2 text-xs font-bold text-[var(--mag-pk-ink)]">
                 {isbnError}
               </p>
             )}
             {isbnResult && !isbnResult.found && (
-              <div className="space-y-2 border-2 border-[var(--mag-border)] bg-bg p-3">
+              <div className="space-y-2 border border-[var(--glass-border)] bg-bg p-3">
                 <p className="text-sm font-extrabold">ISBN {isbnResult.isbn} katalogda bulunamadı.</p>
                 <p className="text-xs text-muted">Seri adını yazarak aramayı deneyebilirsin.</p>
               </div>
             )}
             {isbnResult?.found && isbnResult.volume && (
-              <div className="space-y-2.5 border-2 border-[var(--mag-border)] bg-bg p-3">
+              <div className="space-y-2.5 border border-[var(--glass-border)] bg-bg p-3">
                 {isbnResult.status?.owned && (
                   <p className="border-2 border-[#15152b] bg-[var(--mag-yellow)] px-2.5 py-1.5 text-xs font-extrabold text-[#15152b]">
                     ✓ Bu cilt kitaplığında zaten var!
@@ -371,7 +371,7 @@ function SearchOverlay({
                 </div>
                 <div className="flex gap-2">
                   <Link href={`/manga/${isbnResult.volume.slug}`} onClick={onClose} className="btn-primary flex-1 py-2 text-xs">
-                    Cilt sayfası →
+                    Cilt sayfası
                   </Link>
                   <Link href={`/tara?isbn=${isbnResult.isbn}`} onClick={onClose} className="glass-btn flex-1 py-2 text-xs">
                     Tüm mağazalar
@@ -384,7 +384,7 @@ function SearchOverlay({
 
         {/* Canlı öneriler */}
         {!isbnDigits && trimmed.length >= 2 && (
-          <ul className="divide-y divide-line border-2 border-[var(--mag-border)] bg-bg">
+          <ul className="divide-y divide-line border border-[var(--glass-border)] bg-bg">
             {rows.map((r) => (
               <li key={r.key}>
                 <Link
@@ -411,7 +411,7 @@ function SearchOverlay({
               >
                 <Icon d={I.search} className="size-4 shrink-0" sw={2.5} />
                 <span className="min-w-0 truncate">“{trimmed}” için tüm sonuçlar</span>
-                <span aria-hidden className="ml-auto">→</span>
+                
               </button>
             </li>
           </ul>
@@ -423,7 +423,7 @@ function SearchOverlay({
             {recent.length > 0 && (
               <section>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <h2 className="text-xs font-extrabold tracking-wide text-muted uppercase">Son aramalar</h2>
+                  <h2 className="text-xs font-extrabold text-muted">Son aramalar</h2>
                   <button
                     type="button"
                     onClick={() => {
@@ -437,7 +437,7 @@ function SearchOverlay({
                     Temizle
                   </button>
                 </div>
-                <ul className="divide-y divide-line border-2 border-[var(--mag-border)] bg-bg">
+                <ul className="divide-y divide-line border border-[var(--glass-border)] bg-bg">
                   {recent.map((term) => (
                     <li key={term} className="flex items-center">
                       <button
@@ -468,20 +468,18 @@ function SearchOverlay({
             <Link
               href="/tara?kamera=1"
               onClick={onClose}
-              className="flex min-h-16 items-center gap-3 border-[2.5px] border-[var(--mag-border)] bg-[var(--mag-gn-bg)] px-3 py-3 text-[var(--mag-gn-ink)] shadow-[3px_3px_0_var(--mag-border)] active:translate-x-px active:translate-y-px active:shadow-none"
+              className="flex min-h-16 items-center gap-3 bg-[var(--mag-gn-bg)] px-3.5 py-3 text-[var(--mag-gn-ink)]"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[var(--mag-border)] bg-[var(--c-card-solid)] text-ink">
-                <Icon d={I.scan} className="size-6" sw={2} />
-              </span>
+              <Icon d={I.scan} className="size-6 shrink-0" sw={2} />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-extrabold leading-tight">Barkod / Karekod Tarat</span>
-                <span className="block text-xs opacity-80">Kitapçıdayken arka kapağı okut, en ucuz fiyatı anında gör</span>
+                <span className="block text-sm font-extrabold leading-tight">Barkod okut</span>
+                <span className="block text-xs opacity-80">Kitapçıdayken internetteki en ucuz fiyatı gör</span>
               </span>
               <span aria-hidden className="text-lg font-extrabold">›</span>
             </Link>
 
             <section>
-              <h2 className="mb-1.5 text-xs font-extrabold tracking-wide text-muted uppercase">Hızlı erişim</h2>
+              <h2 className="mb-1.5 text-xs font-extrabold text-muted">Hızlı erişim</h2>
               <div className="flex flex-wrap gap-2">
                 {[
                   { href: "/ara?dip=1", label: "Gerçek indirimler" },
@@ -552,18 +550,11 @@ function MenuSheet({
         href="/oneri-asistani"
         onClick={onClose}
         aria-current={assistantActive ? "page" : undefined}
-        className="flex items-center gap-3 border-[2.5px] border-[var(--mag-border)] bg-[var(--mag-yellow)] px-3 py-3 text-[#15152b] shadow-[3px_3px_0_var(--mag-border)] active:translate-x-px active:translate-y-px active:shadow-none"
+        className="flex items-center gap-3 bg-[var(--mag-yellow)] px-3.5 py-3 text-[#15152b]"
       >
-        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center border-2 border-[#15152b] bg-white">
-          <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d={I.chat} />
-            <path d="M12 7.5l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z" fill="currentColor" stroke="none" />
-          </svg>
-        </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-sm font-extrabold leading-tight">
             Öneri Asistanı
-            <span className="border border-[#15152b] bg-[#15152b] px-1 text-[9px] font-black leading-[1.3] text-[var(--mag-yellow)]">AI</span>
           </span>
           <span className="block text-xs font-semibold opacity-80">Zevkine ve bütçene göre sıradaki mangayı bul</span>
         </span>
@@ -581,10 +572,10 @@ function MenuSheet({
               href={t.href}
               onClick={onClose}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 border-2 px-1 py-2 text-center transition-colors ${
+              className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 border px-1 py-2 text-center transition-colors ${
                 active
                   ? "border-accent bg-accent text-on-accent"
-                  : "border-[var(--mag-border)] bg-bg active:bg-[var(--mag-yl-bg)]"
+                  : "border-[var(--glass-border)] bg-bg active:bg-[var(--mag-yl-bg)]"
               }`}
             >
               <Icon d={t.icon} className="size-[22px]" sw={2} />
@@ -595,7 +586,7 @@ function MenuSheet({
       </nav>
 
       {/* Hesap */}
-      <section className="border-t-2 border-[var(--mag-border)] pt-3">
+      <section className="border-t border-[var(--glass-border)] pt-3">
         {user ? (
           <>
             <p className="mb-2 truncate text-xs text-muted">
@@ -603,7 +594,7 @@ function MenuSheet({
               {" · "}
               {user.email}
             </p>
-            <ul className="divide-y divide-line border-2 border-[var(--mag-border)] bg-bg">
+            <ul className="divide-y divide-line border border-[var(--glass-border)] bg-bg">
               {accountLinks.map((a) => (
                 <li key={a.href}>
                   <Link
@@ -822,7 +813,7 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
         aria-label="Menü"
         aria-hidden={!menuOpen}
         inert={!menuOpen}
-        className={`fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-[49] max-h-[78dvh] overflow-y-auto overscroll-contain border-t-[3px] border-[var(--mag-border)] bg-[var(--c-card-solid)] px-4 pt-2 pb-5 text-ink transition-[transform,opacity] duration-200 ease-out ${
+        className={`fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-[49] max-h-[78dvh] overflow-y-auto overscroll-contain border-t border-[var(--glass-border)] bg-[var(--c-card-solid)] px-4 pt-2 pb-5 text-ink transition-[transform,opacity] duration-200 ease-out ${
           menuOpen ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"
         }`}
       >
@@ -833,7 +824,7 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
       {/* 5'li alt bar: [Ana Sayfa] [Seriler] [● Ara] [Kitaplığım] [Menü] */}
       <nav
         aria-label="Mobil alt menü"
-        className={`fixed inset-x-0 bottom-0 z-50 border-t-[3px] border-[var(--mag-border)] bg-[var(--c-card-solid)] pb-[env(safe-area-inset-bottom)] text-ink transition-transform duration-200 ease-out ${
+        className={`fixed inset-x-0 bottom-0 z-50 border-t border-[var(--glass-border)] bg-[var(--c-card-solid)] pb-[env(safe-area-inset-bottom)] text-ink transition-transform duration-200 ease-out ${
           hidden && !overlayOpen ? "translate-y-[calc(100%+1.5rem)]" : "translate-y-0"
         }`}
       >

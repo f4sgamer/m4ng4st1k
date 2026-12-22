@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 
-export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
+export default function ErrorPage({ retry }: { error: unknown; retry: () => void }) {
   return (
     <section className="mag-band mag-pk !py-16 sm:!py-24">
       <div className="mag-in">
@@ -12,7 +12,7 @@ export default function ErrorPage({ reset }: { error: Error; reset: () => void }
             Fiyatlar şu anda yüklenemiyor. Birazdan tekrar deneyebilirsin.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <button type="button" onClick={reset} className="btn-primary text-sm">
+            <button type="button" onClick={() => retry()} className="btn-primary text-sm">
               Tekrar dene
             </button>
             <Link href="/" className="glass-btn text-sm">

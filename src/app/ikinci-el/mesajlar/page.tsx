@@ -25,7 +25,7 @@ export default async function MessagesPage() {
             {threads.map((t) => (
               <li key={t.id}>
                 <Link href={`/ikinci-el/mesajlar/${t.id}`} className={`mag-panel flex items-center gap-3 p-3 hover:bg-bg ${t.unread ? "border-[var(--mag-cover-bg)]" : ""}`}>
-                  <div className="size-14 shrink-0 overflow-hidden border-2 border-line bg-bg">
+                  <div className="size-14 shrink-0 overflow-hidden border border-line bg-bg">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {t.photo && <img src={t.photo} alt="" className="h-full w-full object-cover" />}
                   </div>

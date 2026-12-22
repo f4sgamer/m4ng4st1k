@@ -20,7 +20,7 @@ export default async function SellerSettingsPage() {
         crumbs={[{ label: "İkinci El Pazarı", href: "/ikinci-el" }, { label: "Satıcı ayarları" }]}
         title="Satıcı ayarları"
         subtitle={s.isPro ? "Pro Dükkan aktif. Dükkan sayfanı kişiselleştirebilirsin." : "Tatil modu ve paket indirimi herkese ücretsiz. Dükkan profili ve toplu araçlar Pro Dükkan ile açılır."}
-        actions={<Link href={`/ikinci-el/satici/${key}`} className="glass-btn text-xs">Dükkan sayfamı gör →</Link>}
+        actions={<Link href={`/ikinci-el/satici/${key}`} className="glass-btn text-xs">Dükkan sayfamı gör</Link>}
       >
         <MarketNav userId={user.id} at="/ikinci-el/ayarlar" />
       </PageHero>

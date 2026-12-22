@@ -48,7 +48,7 @@ export default async function StatsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[40rem] text-left text-xs">
-                <thead><tr className="border-b-2 border-line"><th className="py-2">İlan</th><th>Fiyat</th><th>Gün</th><th>Görüntülenme</th><th>Favori</th><th>Teklif</th><th>Dönüşüm</th><th /></tr></thead>
+                <thead><tr className="border-b border-line"><th className="py-2">İlan</th><th>Fiyat</th><th>Gün</th><th>Görüntülenme</th><th>Favori</th><th>Teklif</th><th>Dönüşüm</th><th /></tr></thead>
                 <tbody>
                   {st.perListing.map((l) => {
                     const conv = l.views ? Math.round(((l.favorites + l.offers) / l.views) * 100) : 0;

@@ -54,7 +54,7 @@ export function SearchForm({
       ...data.series.map((s) => ({
         key: `s-${s.slug}`, href: `/seri/${s.slug}`, label: s.title,
         sub: `Seri · ${s.publisher} · ${s.volumes} cilt`,
-        price: s.minPrice !== null ? `${formatPrice(s.minPrice)}~` : undefined,
+        price: s.minPrice !== null ? `${formatPrice(s.minPrice)} ve üstü` : undefined,
       })),
       ...data.volumes.map((v) => ({
         key: `v-${v.slug}`, href: `/manga/${v.slug}`, label: volumeName(v.title, v.number, v.label),

@@ -13,13 +13,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <PageBand tone="wh" className="!py-10 sm:!py-14">
       <div className="mag-panel-hard mx-auto max-w-md overflow-hidden">
-        <div className="mag-cov border-b-[3px] border-[var(--mag-border)] px-6 py-5">
-          <p className="text-xs font-extrabold tracking-wide uppercase opacity-90">Mangastik Üyeliği</p>
+        <div className="mag-cov border-b border-[var(--glass-border)] px-6 py-5">
           <h1 className="font-display mt-1 text-3xl">Giriş yap</h1>
         </div>
         <div className="p-6">
           <LoginForm back={back} />
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-line pt-4 text-sm">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">
             <Link href={`/kayit?don=${encodeURIComponent(back)}`} className="book-a">Hesap aç</Link>
             <Link href="/sifre" className="font-bold text-muted underline underline-offset-4 hover:text-ink">Parolamı unuttum</Link>
           </div>

@@ -33,11 +33,11 @@ export default async function FollowingPage() {
         actions={
           user.handle && user.shelfPublic ? (
             <Link href={`/raf/${user.handle}`} className="btn-primary text-xs">
-              Herkese açık rafım (/raf/{user.handle}) →
+              Herkese açık rafım (/raf/{user.handle})
             </Link>
           ) : (
             <Link href="/hesap" className="btn-primary text-xs">
-              Rafını paylaşılabilir yap →
+              Rafını paylaşılabilir yap
             </Link>
           )
         }
@@ -72,14 +72,14 @@ export default async function FollowingPage() {
                   {s.covers.length > 0 && (
                     <Link href={`/raf/${s.handle}`} className="mt-3 grid grid-cols-4 gap-1.5">
                       {s.covers.slice(0, 4).map((c, i) => (
-                        <div key={i} className="mag-cv !border-2">
+                        <div key={i} className="mag-cv">
                           <Cover title={s.handle} url={c} fillContainer small sizes="80px" />
                         </div>
                       ))}
                     </Link>
                   )}
                   <Link href={`/raf/${s.handle}`} className="book-a mt-3 text-xs">
-                    Kitaplığı ve notlarını incele →
+                    Kitaplığı ve notlarını incele
                   </Link>
                 </li>
               ))}
@@ -105,7 +105,7 @@ export default async function FollowingPage() {
                     <h3 className="line-clamp-2">{s.title}</h3>
                     <span className="mag-sm truncate">{s.publisher} · {s.volumes} cilt</span>
                     {s.minPrice !== null && (
-                      <span className="mag-pr text-lg">{formatPrice(s.minPrice)}~</span>
+                      <span className="mag-pr text-lg">{formatPrice(s.minPrice)} <small className="mag-sm font-sans">ve üstü</small></span>
                     )}
                   </Link>
                 </li>
@@ -140,7 +140,7 @@ export default async function FollowingPage() {
                 {s.covers.length > 0 && (
                   <Link href={`/raf/${s.handle}`} className="mt-3 grid grid-cols-4 gap-1.5">
                     {s.covers.slice(0, 4).map((c, i) => (
-                      <div key={i} className="mag-cv !border-2">
+                      <div key={i} className="mag-cv">
                         <Cover title={s.handle} url={c} fillContainer small sizes="80px" />
                       </div>
                     ))}

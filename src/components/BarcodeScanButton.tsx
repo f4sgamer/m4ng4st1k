@@ -56,7 +56,7 @@ export function BarcodeScanButton({ onDetected }: { onDetected: (code: string) =
   return (
     <>
       <button type="button" onClick={() => { setErr(null); setOpen(true); }} className="glass-btn px-3 text-xs" aria-label="Barkodu kamerayla okut">
-        📷 Okut
+        Okut
       </button>
       {err && <span role="alert" className="basis-full text-xs font-bold text-price">{err}</span>}
       {open && (

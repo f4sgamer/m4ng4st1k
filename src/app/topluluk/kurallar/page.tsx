@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 const H = ({ children }: { children: React.ReactNode }) => (
-  <h2 className="mt-8 border-t-2 border-[var(--mag-border)] pt-6 pb-2 font-display text-xl">{children}</h2>
+  <h2 className="mt-8 border-t border-[var(--glass-border)] pt-6 pb-2 font-display text-xl">{children}</h2>
 );
 
 export default function RulesPage() {
@@ -46,7 +46,7 @@ export default function RulesPage() {
 
           <H>6. Değerlendirmeler dürüst olsun</H>
           <p>
-            Baskı değerlendirmeleri Türkçe baskı hakkındadır (çeviri, kâğıt, kapak, fiyat). Cildi rafına ekleyenlerin değerlendirmesinde <b>📚 Kitaplığında var</b> rozeti görünür.
+            Baskı değerlendirmeleri Türkçe baskı hakkındadır (çeviri, kâğıt, kapak, fiyat). Cildi rafına ekleyenlerin değerlendirmesinde <b>Kitaplığında var</b> rozeti görünür.
             Yayınevi, mağaza ya da rakip adına yönlendirilmiş, ücret karşılığı veya sahte değerlendirme yasaktır.
           </p>
 
@@ -56,7 +56,7 @@ export default function RulesPage() {
             yazarına bilgi verilir. Mangastik, kullanıcı içerikleri bakımından 5651 sayılı Kanun kapsamında yer sağlayıcıdır; kişilik hakkı ihlali ve diğer hukuka aykırılık bildirimleri de aynı yoldan iletilebilir.
           </p>
           <p className="mt-4">
-            <Link href="/topluluk" className="book-a">← Topluluğa dön</Link>
+            <Link href="/topluluk" className="book-a">Topluluğa dön</Link>
           </p>
         </article>
       </PageBand>

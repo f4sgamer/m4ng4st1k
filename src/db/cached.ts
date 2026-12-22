@@ -11,12 +11,12 @@ const REVALIDATE = 300;
 const opts = { revalidate: REVALIDATE, tags: ["katalog"] };
 
 export const cachedSiteStats = unstable_cache(() => siteStats(), ["siteStats"], opts);
-export const cachedHeroFeatured = unstable_cache((limit: number) => heroFeatured(limit), ["heroFeatured"], opts);
-export const cachedBestDiscounts = unstable_cache((limit: number) => bestDiscounts(limit), ["bestDiscounts"], opts);
-export const cachedNewest = unstable_cache((limit: number) => newest(limit), ["newest"], opts);
+export const cachedHeroFeatured = unstable_cache((limit: number) => heroFeatured(limit), ["heroFeatured-v2"], opts);
+export const cachedBestDiscounts = unstable_cache((limit: number) => bestDiscounts(limit), ["bestDiscounts-v2"], opts);
+export const cachedNewest = unstable_cache((limit: number) => newest(limit), ["newest-v2"], opts);
 export const cachedDiscoverCatalog = unstable_cache(() => discoverCatalog(), ["discoverCatalog"], opts);
 export const cachedShelfSeries = unstable_cache(
   (publisher?: string, genre?: string) => shelfSeries(publisher, genre),
-  ["shelfSeries"],
+  ["shelfSeries-v2"],
   opts,
 );

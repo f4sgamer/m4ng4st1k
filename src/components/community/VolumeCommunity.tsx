@@ -30,7 +30,7 @@ export async function VolumeCommunity({
   const asker = Math.max(0, owners - (viewerOwns ? 1 : 0));
 
   return (
-    <section className="mag-sec border-t-[3px] border-[var(--mag-border)]" aria-labelledby="okur-degerlendirmeleri">
+    <section className="mag-sec border-t border-[var(--glass-border)]" aria-labelledby="okur-degerlendirmeleri">
       <div className="mag-in space-y-6">
         <div className="mag-hd">
           <h2 id="okur-degerlendirmeleri">Okur değerlendirmeleri {summary.count > 0 && `(${summary.count})`}</h2>
@@ -56,7 +56,7 @@ export async function VolumeCommunity({
                       <div key={a.key} className="flex items-center gap-2 text-xs">
                         <dt className="w-28 shrink-0 font-bold">{a.label}</dt>
                         <dd className="flex flex-1 items-center gap-2">
-                          <span className="h-2.5 flex-1 border-2 border-[var(--mag-border)]">
+                          <span className="h-2.5 flex-1 border border-[var(--glass-border)]">
                             <span className="block h-full bg-[#f5a400]" style={{ width: `${((v ?? 0) / 5) * 100}%` }} />
                           </span>
                           <span className="w-7 text-right font-extrabold">{v?.toLocaleString("tr-TR") ?? "–"}</span>
@@ -71,8 +71,8 @@ export async function VolumeCommunity({
                 <b>Bu cilt henüz değerlendirilmedi.</b> Çeviri, baskı ve kâğıt kalitesi hakkında ilk yazan sen ol; Türkçe baskı hakkındaki bu bilgiler başka hiçbir yerde yok.
               </p>
             )}
-            <p className="border-t-2 border-line pt-2 text-[11px] text-muted">
-              Puanlar Türkçe baskıya aittir. <span className="font-bold">📚 Kitaplığında var</span> rozeti, yazarın bu cildi rafına eklediğini gösterir.
+            <p className="border-t border-line pt-2 text-[11px] text-muted">
+              Puanlar Türkçe baskıya aittir. <span className="font-bold">Kitaplığında var</span> rozeti, yazarın bu cildi rafına eklediğini gösterir.
             </p>
           </div>
 
@@ -90,14 +90,14 @@ export async function VolumeCommunity({
                   <li key={r.id} id={`inceleme-${r.id}`} className="glass-card scroll-mt-24 p-4">
                     <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                       <UserTag handle={r.handle} shelfPublic={r.shelfPublic} />
-                      {r.owned && <span className="mag-badge mag-badge-ok !text-[10px]">📚 Kitaplığında var{r.read ? " · okudu" : ""}</span>}
+                      {r.owned && <span className="mag-badge mag-badge-ok !text-[10px]">Kitaplığında var{r.read ? " · okudu" : ""}</span>}
                       <Stars value={r.overall} />
                       <time dateTime={r.createdAt} className="text-muted">{timeAgo(r.createdAt)}</time>
                       <span className="ml-auto"><ReportButton kind="review" targetId={r.id} loggedIn={Boolean(viewerId)} /></span>
                     </div>
                     <ul className="mb-2 flex flex-wrap gap-1.5">
                       {AXES.filter((a) => r[a.key] !== null).map((a) => (
-                        <li key={a.key} className="border-2 border-line px-1.5 py-0.5 text-[11px] font-bold">
+                        <li key={a.key} className="border border-line px-1.5 py-0.5 text-[11px] font-bold">
                           {a.label}: {r[a.key]}/5
                         </li>
                       ))}
@@ -105,7 +105,7 @@ export async function VolumeCommunity({
                     {r.body && <Gated text={r.body} spoilerUpTo={r.spoilerUpTo} readUpTo={progress} isAuthor={viewerId === r.userId} />}
                     <div className="mt-3 flex flex-wrap items-center gap-3">
                       <HelpfulButton reviewId={r.id} count={r.helpful} voted={r.voted} disabled={viewerId === r.userId} loggedIn={Boolean(viewerId)} />
-                      {r.replies.length > 0 && <span className="text-xs font-bold text-muted">💬 {r.replies.length} cevap</span>}
+                      {r.replies.length > 0 && <span className="text-xs font-bold text-muted">{r.replies.length} cevap</span>}
                     </div>
                     {(r.replies.length > 0 || !problem) && (
                       <details className="mt-2" open={r.replies.length > 0 && r.replies.length <= 3}>
@@ -132,7 +132,7 @@ export async function VolumeCommunity({
         {/* Sahiplerine sor + bu cildin başlıkları */}
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="share-panel space-y-3">
-            <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-75">Sahiplerine sor</p>
+            <p className="text-[11px] font-extrabold opacity-75">Sahiplerine sor</p>
             <h3 className="font-display text-2xl leading-tight">
               {asker > 0 ? <>Bu cilt {asker} kişinin kitaplığında</> : <>Bu cilt hakkında bir sorun mu var?</>}
             </h3>
@@ -160,7 +160,7 @@ export async function VolumeCommunity({
               items={threads}
               empty={<p className="text-sm text-muted">Henüz başlık yok. Cilt çıktığında çıkış günü tartışması otomatik açılır.</p>}
             />
-            <Link href={`/seri/${series.slug}/tartisma`} className="book-a text-xs">Tüm {series.title} tartışmaları →</Link>
+            <Link href={`/seri/${series.slug}/tartisma`} className="book-a text-xs">Tüm {series.title} tartışmaları</Link>
           </div>
         </div>
       </div>

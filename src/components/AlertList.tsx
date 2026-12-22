@@ -24,7 +24,7 @@ export function AlertList({ list }: { list: AlertRow[] }) {
   const row = (a: AlertRow) => (
     <li
       key={a.volumeId}
-      className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--mag-border)] py-3.5 last:border-b-2"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--glass-border)] py-3.5 last:border-b-2"
     >
       <div className="min-w-0 flex-1 basis-56">
         <Link href={`/manga/${a.slug}`} className="font-extrabold hover:underline">
@@ -71,7 +71,7 @@ export function AlertList({ list }: { list: AlertRow[] }) {
   return (
     <div className="space-y-8">
       {error && (
-        <p role="alert" className="border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
+        <p role="alert" className="bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
           {error}
         </p>
       )}
@@ -81,7 +81,7 @@ export function AlertList({ list }: { list: AlertRow[] }) {
             Alarmın yok. Bir cildin sayfasında &ldquo;Fiyat alarmı kur&rdquo; ya da stokta olmayan ciltlerde &ldquo;Stoka girince haber ver&rdquo; ile takip başlat.
           </p>
           <Link href="/ara?sirala=indirim" className="btn-primary mt-4 text-xs">
-            İndirimdeki ciltlere bak →
+            İndirimdeki ciltlere bak
           </Link>
         </div>
       )}

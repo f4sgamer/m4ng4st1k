@@ -150,7 +150,7 @@ export default async function CheapestMangaPage() {
           more={{ href: "/indirimli-manga", label: "Tüm indirimli mangalar" }}
           tone="mag-pk"
         >
-          <VolumeGrid items={drops} />
+          <VolumeGrid items={drops} listDiscount />
         </LandingSection>
       )}
 

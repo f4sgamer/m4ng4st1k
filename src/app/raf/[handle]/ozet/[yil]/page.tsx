@@ -38,7 +38,6 @@ export default async function PublicYearPage({ params }: Props) {
       <PageHero
         tone="pk"
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: `@${d.handle}`, href: `/raf/${d.handle}` }, { label: `${d.summary.year} Özeti` }]}
-        eyebrow={<span className="mag-badge mag-badge-ink">Mangastik Yıllık Özet</span>}
         title={`@${d.handle} — ${d.summary.year} manga yılı`}
       />
       <PageBand tone="wh">

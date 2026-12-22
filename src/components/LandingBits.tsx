@@ -23,12 +23,12 @@ export function LandingSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className={`mag-sec ${tone} border-t-[3px] border-[var(--mag-border)]`} aria-labelledby={id}>
+    <section className={`mag-sec ${tone} border-t border-[var(--glass-border)]`} aria-labelledby={id}>
       <div className="mag-in">
         <div className="mag-hd">
           <div>
             <h2 id={id}>{title}</h2>
-            {lead && <p className="mag-sm mt-1 max-w-3xl">{lead}</p>}
+            {lead && <p className="mt-3 max-w-3xl text-[15px] leading-relaxed">{lead}</p>}
           </div>
           {more && <Link href={more.href}>{more.label}</Link>}
         </div>
@@ -38,11 +38,11 @@ export function LandingSection({
   );
 }
 
-export function VolumeGrid({ items }: { items: VolumeCard[] }) {
+export function VolumeGrid({ items, listDiscount }: { items: VolumeCard[]; listDiscount?: boolean }) {
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
       {items.map((v, i) => (
-        <MangaCard key={v.id} v={v} eager={i < 6} />
+        <MangaCard key={v.id} v={v} eager={i < 6} listDiscount={listDiscount} />
       ))}
     </div>
   );
@@ -55,7 +55,7 @@ export function SeriesCostTable({ items, caption }: { items: CuratedSeries[]; ca
       <table className="w-full min-w-[560px] border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b-2 border-[var(--mag-border)] text-left">
+          <tr className="border-b border-[var(--glass-border)] text-left">
             <th scope="col" className="py-2 pr-3">Seri</th>
             <th scope="col" className="py-2 pr-3">Yayınevi</th>
             <th scope="col" className="py-2 pr-3 text-right">Cilt</th>
@@ -94,7 +94,7 @@ export function StoreShareTable({ items }: { items: StoreCheapestShare[] }) {
       <table className="w-full min-w-[420px] border-collapse text-sm">
         <caption className="sr-only">Kitapçılara göre en ucuz teklif sayısı</caption>
         <thead>
-          <tr className="border-b-2 border-[var(--mag-border)] text-left">
+          <tr className="border-b border-[var(--glass-border)] text-left">
             <th scope="col" className="py-2 pr-3">Kitapçı</th>
             <th scope="col" className="py-2 pr-3 text-right">En ucuz olduğu cilt</th>
             <th scope="col" className="py-2 pr-3 text-right">Pay</th>
@@ -119,9 +119,9 @@ export function StoreShareTable({ items }: { items: StoreCheapestShare[] }) {
 export function FaqList({ id = "sss", items }: { id?: string; items: { q: string; a: string }[] }) {
   return (
     <LandingSection id={id} title="Sıkça sorulan sorular">
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-x-12 md:grid-cols-2">
         {items.map((item) => (
-          <details key={item.q} className="glass-card p-4" open>
+          <details key={item.q} className="border-t border-current/25 py-3.5" open>
             <summary className="cursor-pointer text-sm font-extrabold">
               <h3 className="inline">{item.q}</h3>
             </summary>
@@ -137,18 +137,18 @@ export function FaqList({ id = "sss", items }: { id?: string; items: { q: string
 export function RelatedLandings({ current }: { current: string }) {
   return (
     <LandingSection id="ilgili" title="Ucuza manga almak için diğer rehberler">
-      <nav aria-label="Manga fiyat rehberleri" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <nav aria-label="Manga fiyat rehberleri" className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
         {LANDING_PAGES.filter((p) => p.path !== current).map((p) => (
-          <Link key={p.path} href={p.path} className="glass-card block p-4 hover:underline">
+          <Link key={p.path} href={p.path} className="block border-t border-current/25 pt-3 hover:underline">
             <b className="block">{p.label}</b>
             <span className="mag-sm">{p.blurb}</span>
           </Link>
         ))}
-        <Link href="/manga" className="glass-card block p-4 hover:underline">
+        <Link href="/manga" className="block border-t border-current/25 pt-3 hover:underline">
           <b className="block">Tüm Türkçe Manga Serileri</b>
           <span className="mag-sm">A'dan Z'ye seri listesi ve her cildin en ucuz fiyatı</span>
         </Link>
-        <Link href="/takvim" className="glass-card block p-4 hover:underline">
+        <Link href="/takvim" className="block border-t border-current/25 pt-3 hover:underline">
           <b className="block">Manga Çıkış Takvimi</b>
           <span className="mag-sm">Bu ay ve gelecek ay çıkacak Türkçe mangalar</span>
         </Link>
@@ -160,11 +160,11 @@ export function RelatedLandings({ current }: { current: string }) {
 /** Numaralı seri listesi: kapak, konu özeti, cilt sayısı ve fiyat (öneri sayfaları için). */
 export function RankedSeriesList({ items, note }: { items: (CuratedSeries & { note?: string })[]; note?: (s: CuratedSeries) => string | null }) {
   return (
-    <ol className="grid gap-4 md:grid-cols-2">
+    <ol className="grid gap-x-10 md:grid-cols-2">
       {items.map((s, i) => {
         const extra = s.note ?? note?.(s) ?? null;
         return (
-          <li key={s.id} className="glass-card flex gap-3 p-3">
+          <li key={s.id} className="flex gap-4 border-t border-current/25 py-4">
             <Link href={`/seri/${s.slug}`} prefetch={false} className="block w-20 shrink-0 sm:w-24">
               <Cover title={s.title} url={s.coverUrl} small sizes="96px" />
             </Link>
@@ -179,8 +179,8 @@ export function RankedSeriesList({ items, note }: { items: (CuratedSeries & { no
               </p>
               {s.description && <p className="mt-1 line-clamp-3 leading-relaxed">{clip(s.description, 220)}</p>}
               <p className="mt-1 font-bold">
-                {s.minPrice != null && <>Cilt {formatPrice(s.minPrice)}'den başlıyor · </>}
-                Tüm seri {formatPrice(s.totalCost)}
+                {s.minPrice != null && <>En ucuz cilt {formatPrice(s.minPrice)} · </>}
+                {s.inStockCount < s.volumes ? `Stoktaki ${s.inStockCount} cilt` : "Tüm seri"} {formatPrice(s.totalCost)}
               </p>
               {extra && <p className="mag-sm mt-0.5">{extra}</p>}
             </div>
@@ -209,13 +209,13 @@ export function KeywordLinks({ title, items }: { title: string; items: { slug: s
   if (!items.length) return null;
   return (
     <LandingSection id="ilgili-aramalar" title={title}>
-      <nav aria-label={title} className="flex flex-wrap gap-2">
+      <nav aria-label={title} className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         {items.map((k) => (
-          <Link key={k.slug} href={`/${k.slug}`} className="mag-badge mag-badge-muted hover:underline">
+          <Link key={k.slug} href={`/${k.slug}`} className="hover:underline">
             {k.h1}
           </Link>
         ))}
-        <Link href="/manga-rehberi" className="mag-badge mag-badge-muted font-extrabold hover:underline">Tüm manga rehberleri →</Link>
+        <Link href="/manga-rehberi" className="font-bold underline underline-offset-4">Tüm manga rehberleri</Link>
       </nav>
     </LandingSection>
   );

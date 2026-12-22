@@ -32,7 +32,7 @@ export function OfflinePackStatus() {
     : null;
 
   return (
-    <div className="mt-4 flex max-w-lg flex-wrap items-center gap-x-3 gap-y-2 border-l-4 border-[var(--mag-border)] bg-bg px-3.5 py-2.5 text-xs">
+    <div className="mt-4 flex max-w-lg flex-wrap items-center gap-x-3 gap-y-2 bg-bg px-3.5 py-2.5 text-xs">
       <span className="font-bold">
         {busy && !pack
           ? "Çevrimdışı fiyat listesi indiriliyor…"

@@ -11,7 +11,7 @@ type SortBy = "az" | "cilt" | "ucuz";
 /** İlk çizimde ve her "daha fazla" adımında gösterilen seri sayısı (mobilde 740 kapağı birden çizmemek için). */
 const STEP = 48;
 
-/** Tüm manga serileri kataloğu: sarı dergi başlık bandı, raf/tür sekmeleri ve keskin dergi kapak ızgarası. */
+/** Tüm manga serileri kataloğu: sarı dergi başlık bandı, tür sekmeleri ve keskin dergi kapak ızgarası. */
 export function SeriesCatalog({
   shelves,
   title = "Tüm manga serileri",
@@ -33,13 +33,19 @@ export function SeriesCatalog({
   const more = useRef<HTMLDivElement>(null);
 
   const allItems = useMemo(
-    () => shelves.flatMap((s) => s.items.map((item) => ({ ...item, shelfId: s.id, shelfName: s.name }))),
+    // Bir seri birden çok türde olabilir; türü bilinmeyen seri bulunduğu rafın adıyla süzülür.
+    () => shelves.flatMap((s) => s.items.map((item) => ({ ...item, genres: item.genres?.length ? item.genres : [s.name] }))),
     [shelves],
   );
+  const genres = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const i of allItems) for (const g of i.genres) n.set(g, (n.get(g) ?? 0) + 1);
+    return [...n].sort((a, b) => Number(a[0] === "Diğer") - Number(b[0] === "Diğer") || b[1] - a[1] || a[0].localeCompare(b[0], "tr"));
+  }, [allItems]);
 
   const filtered = useMemo(() => {
     const words = fold(dq).split(" ").filter(Boolean);
-    const list = allItems.filter((i) => (!cat || i.shelfId === cat) && (!words.length || words.every((w) => i.find.includes(w))));
+    const list = allItems.filter((i) => (!cat || i.genres.includes(cat)) && (!words.length || words.every((w) => i.find.includes(w))));
     if (sort === "az") return [...list].sort((a, b) => a.title.localeCompare(b.title, "tr"));
     if (sort === "ucuz") return [...list].sort((a, b) => (a.minPrice ?? 1e12) - (b.minPrice ?? 1e12));
     return [...list].sort((a, b) => b.volumes - a.volumes || a.title.localeCompare(b.title, "tr"));
@@ -64,7 +70,7 @@ export function SeriesCatalog({
         tone="yl"
         crumbs={crumbs ?? [{ label: "Ana sayfa", href: "/" }, { label: "Seriler" }]}
         title={title}
-        subtitle={intro ?? `${allItems.length} Türkçe manga serisi · Her cildin en ucuz fiyatını karşılaştır`}
+        subtitle={intro ?? `${allItems.length} Türkçe manga serisi. Birini seç, her cildinin en ucuz fiyatını gör.`}
         actions={
           <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:items-center">
             <input
@@ -89,14 +95,14 @@ export function SeriesCatalog({
         }
       >
         {children}
-        {shelves.length > 1 && (
-          <nav aria-label="Kategoriler" className="mag-tabs pt-1">
-            <button type="button" onClick={() => setCat("")} className={`tab ${cat === "" ? "tab-on" : ""}`}>
+        {genres.length > 1 && (
+          <nav aria-label="Türe göre süz" className="mag-tabs pt-1">
+            <button type="button" aria-pressed={cat === ""} onClick={() => setCat("")} className={`tab ${cat === "" ? "tab-on" : ""}`}>
               Hepsi ({allItems.length})
             </button>
-            {shelves.map((s) => (
-              <button key={s.id} type="button" onClick={() => setCat(s.id)} className={`tab ${cat === s.id ? "tab-on" : ""}`}>
-                {s.name} ({s.items.length})
+            {genres.map(([name, n]) => (
+              <button key={name} type="button" aria-pressed={cat === name} onClick={() => setCat(name)} className={`tab ${cat === name ? "tab-on" : ""}`}>
+                {name} ({n})
               </button>
             ))}
           </nav>
@@ -128,13 +134,18 @@ export function SeriesCatalog({
                       sizes="(max-width: 640px) 46vw, 190px"
                       small
                       out={s.minPrice === null}
+                      hideOut
                     />
                   </div>
                   <h3 className="line-clamp-2">{s.name}</h3>
-                  <span className="mag-sm truncate">{s.publisher} · {s.volumes} cilt</span>
-                  <span className="mag-pr text-[1.28rem]">
-                    {s.minPrice !== null ? `${formatPrice(s.minPrice)}~` : "Stokta yok"}
-                  </span>
+                  <span className="mag-sm truncate">{s.publisher}, {s.volumes} cilt</span>
+                  {s.minPrice !== null ? (
+                    <span className="mag-pr text-[1.28rem]">
+                      {formatPrice(s.minPrice)} <small className="mag-sm font-sans">ve üstü</small>
+                    </span>
+                  ) : (
+                    <span className="mag-sm mt-auto pt-2 font-bold">Stokta yok</span>
+                  )}
                 </Link>
               </li>
             ))}

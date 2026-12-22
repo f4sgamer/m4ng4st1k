@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { sql, type SQL } from "drizzle-orm";
 import { rows } from "./client";
-import { compareOffers, discountPct, shippingFor } from "@/lib/pricing";
+import { compareOffers, shippingFor } from "@/lib/pricing";
 import type { Filters, SortKey } from "@/lib/filters";
 import { fold, fuzzyScore, searchTokens, seriesMatchScore } from "@/lib/text";
 import { matchCatalogSeries, type CatalogSeriesEntry } from "@/ingest/news";
@@ -14,6 +14,8 @@ export type VolumeCard = {
   id: number; slug: string; number: number; label: string | null; seriesTitle: string; seriesSlug: string;
   publisher: string; author: string | null; isbn: string | null; amazonAsin?: string | null; coverUrl: string | null; releaseDate: string | null;
   price: number | null; listPrice: number | null; store: string | null; storeSlug?: string | null; storeCount: number; prevPrice: number | null;
+  /** İndirimin kıyaslandığı fiyat: mağazaların 90 gündeki kendi en yükseklerinin en düşüğü. */
+  refPrice?: number | null;
   allTimeLow: number | null; low90d: number | null; isAllTimeLow: boolean; isLow90d: boolean;
   /** Gerçek fiyat takibi geçmişinde (son 24s veya 90 gün) doğrulanan düşüş yüzdesi. */
   realDropPct: number;
@@ -36,17 +38,22 @@ const SHIP_FEE = sql`coalesce(l.shipping_fee, CASE WHEN l.price >= st.free_shipp
 const FREE_SHIPPING = sql`${SHIP_FEE} = 0`;
 
 /** Fiyat takibi geçmişine dayalı gerçek indirim / OOP / yeniden stok SQL koşulları */
-const IS_ALL_TIME_LOW = sql`(b.price IS NOT NULL AND hl."allTimeLow" IS NOT NULL AND hl."maxPrice" > b.price AND b.price <= hl."allTimeLow")`;
-const IS_LOW_90D = sql`(b.price IS NOT NULL AND hl."low90d" IS NOT NULL AND hl."max90d" > b.price AND b.price <= hl."low90d" AND NOT ${IS_ALL_TIME_LOW})`;
+const IS_ALL_TIME_LOW = sql`(b.price IS NOT NULL AND hl."allTimeLow" IS NOT NULL AND hl."refAll" > b.price AND b.price <= hl."allTimeLow")`;
+const IS_LOW_90D = sql`(b.price IS NOT NULL AND hl."low90d" IS NOT NULL AND hl."ref90d" > b.price AND b.price <= hl."low90d" AND NOT ${IS_ALL_TIME_LOW})`;
+/**
+ * Kıyas fiyatı (ref90d): her mağazanın 90 gündeki KENDİ en yüksek fiyatı alınır, bunların en düşüğü kullanılır.
+ * Tüm mağazaların tek bir en yükseğiyle kıyaslamak, fiyatı hiç değişmemiş bir cildi sırf başka bir satıcı
+ * pahalı (ör. ₺158 yerine ₺665) diye "%76 gerçek indirimde" gösteriyordu.
+ */
 const REAL_DROP_PCT = sql`CASE
-  WHEN b.price IS NOT NULL AND pr.price IS NOT NULL AND pr.price > b.price
-    THEN round((1 - b.price::numeric / pr.price::numeric) * 100)::int
-  WHEN b.price IS NOT NULL AND hl."max90d" IS NOT NULL AND hl."max90d" > b.price AND coalesce(hl."distinct90d", 0) >= 2
-    THEN round((1 - b.price::numeric / hl."max90d"::numeric) * 100)::int
+  WHEN b.price IS NOT NULL AND hl."ref90d" > b.price
+    THEN round((1 - b.price::numeric / hl."ref90d"::numeric) * 100)::int
   ELSE 0
 END`;
 const IS_NEW = sql`(v.release_date IS NOT NULL AND v.release_date <= current_date AND v.release_date >= current_date - 35 AND NOT EXISTS (SELECT 1 FROM volumes n2 WHERE n2.series_id = v.series_id AND n2.number > v.number AND n2.release_date < v.release_date))`;
-const IS_PREORDER = sql`(v.is_preorder OR (v.release_date IS NOT NULL AND v.release_date > current_date) OR EXISTS (SELECT 1 FROM listings lp WHERE lp.volume_id = v.id AND lp.is_preorder))`;
+/** Çıkış tarihi biliniyorsa tarih belirler; mağazadaki eski "ön sipariş" etiketi çıkmış cildi ön siparişte göstermesin. */
+const IS_PREORDER = sql`(CASE WHEN v.release_date IS NOT NULL THEN v.release_date > current_date
+  ELSE (v.is_preorder OR EXISTS (SELECT 1 FROM listings lp WHERE lp.volume_id = v.id AND lp.is_preorder)) END)`;
 const IS_OOP = sql`(b.price IS NULL AND NOT ${IS_PREORDER} AND (hl."lastStockAt" IS NULL OR hl."lastStockAt" < now() - interval '30 days'))`;
 const IS_RESTOCKED = sql`(b.price IS NOT NULL AND coalesce(hl."wasOut", false) AND NOT coalesce(hl."midStock", false) AND hl."lastStockAt" >= now() - interval '7 days')`;
 
@@ -54,7 +61,7 @@ const IS_RESTOCKED = sql`(b.price IS NOT NULL AND coalesce(hl."wasOut", false) A
 const cards = (offer: SQL = sql`true`) => sql`
   SELECT v.id, v.slug, v.number, v.label, s.title AS "seriesTitle", s.slug AS "seriesSlug", p.name AS publisher, s.author, v.isbn, v.amazon_asin AS "amazonAsin",
          coalesce(${COVER}, ${SIBLING}) AS "coverUrl", ${COVER} IS NULL AS "borrowed", v.release_date::text AS "releaseDate",
-         b.price, b.list_price AS "listPrice", b.store, b."storeSlug", coalesce(c.n, 0)::int AS "storeCount", pr.price AS "prevPrice",
+         b.price, b.list_price AS "listPrice", b.store, b."storeSlug", coalesce(c.n, 0)::int AS "storeCount", pr.price AS "prevPrice", hl."ref90d" AS "refPrice",
          hl."allTimeLow", hl."low90d", ${IS_ALL_TIME_LOW} AS "isAllTimeLow", ${IS_LOW_90D} AS "isLow90d",
          ${REAL_DROP_PCT} AS "realDropPct", ${IS_NEW} AS "isNew", ${IS_PREORDER} AS "isPreorder",
          bs.total AS "shipTotal", ${IS_OOP} AS oop, ${IS_RESTOCKED} AS restocked,
@@ -85,23 +92,29 @@ const cards = (offer: SQL = sql`true`) => sql`
     WHERE l.volume_id = v.id AND ${ACTIVE}
   ) pr ON true
   LEFT JOIN LATERAL (
-    SELECT min(ph.price) FILTER (WHERE ph.in_stock) AS "allTimeLow",
-           max(ph.price) FILTER (WHERE ph.in_stock) AS "maxPrice",
-           min(ph.price) FILTER (WHERE ph.in_stock AND ph.recorded_at >= now() - interval '90 days') AS "low90d",
-           max(ph.price) FILTER (WHERE ph.in_stock AND ph.recorded_at >= now() - interval '90 days') AS "max90d",
-           count(DISTINCT ph.price) FILTER (WHERE ph.in_stock AND ph.recorded_at >= now() - interval '90 days')::int AS "distinct90d",
-           max(ph.recorded_at) FILTER (WHERE ph.in_stock) AS "lastStockAt",
-           bool_or(NOT ph.in_stock AND ph.recorded_at <= now() - interval '14 days') AS "wasOut",
-           bool_or(ph.in_stock AND ph.recorded_at BETWEEN now() - interval '25 days' AND now() - interval '7 days') AS "midStock"
-    FROM listings l JOIN stores st ON st.id = l.store_id JOIN price_history ph ON ph.listing_id = l.id
-    WHERE l.volume_id = v.id AND ${ACTIVE}
+    SELECT min(x.low) AS "allTimeLow", min(x.top) AS "refAll", min(x.low90) AS "low90d", min(greatest(x.top90, x.before90)) AS "ref90d",
+           max(x.last_stock) AS "lastStockAt", bool_or(x.was_out) AS "wasOut", bool_or(x.mid_stock) AS "midStock"
+    FROM (
+      SELECT min(ph.price) FILTER (WHERE ph.in_stock) AS low,
+             max(ph.price) FILTER (WHERE ph.in_stock) AS top,
+             min(ph.price) FILTER (WHERE ph.in_stock AND ph.recorded_at >= now() - interval '90 days') AS low90,
+             max(ph.price) FILTER (WHERE ph.in_stock AND ph.recorded_at >= now() - interval '90 days') AS top90,
+             -- Geçmişe yalnızca değişim yazılır: pencere açıldığında geçerli olan fiyat, pencereden önceki son kayıttır.
+             (array_agg(ph.price ORDER BY ph.recorded_at DESC, ph.id DESC) FILTER (WHERE ph.in_stock AND ph.recorded_at < now() - interval '90 days'))[1] AS before90,
+             max(ph.recorded_at) FILTER (WHERE ph.in_stock) AS last_stock,
+             bool_or(NOT ph.in_stock AND ph.recorded_at <= now() - interval '14 days') AS was_out,
+             bool_or(ph.in_stock AND ph.recorded_at BETWEEN now() - interval '25 days' AND now() - interval '7 days') AS mid_stock
+      FROM listings l JOIN stores st ON st.id = l.store_id JOIN price_history ph ON ph.listing_id = l.id
+      WHERE l.volume_id = v.id AND ${ACTIVE}
+      GROUP BY l.id
+    ) x
   ) hl ON true`;
 
 const ORDER: Record<SortKey, SQL> = {
   populer: sql`s.popularity DESC, s.id, v.number`,
   ucuz: sql`b.price ASC NULLS LAST, v.id`,
   kargolu: sql`coalesce(bs.total, b.price) ASC NULLS LAST, v.id`,
-  indirim: sql`${REAL_DROP_PCT} DESC, (1 - b.price::float / nullif(b.list_price, 0)) DESC NULLS LAST, v.id`,
+  indirim: sql`greatest(${REAL_DROP_PCT}, coalesce(round((1 - b.price::numeric / nullif(b.list_price, 0)::numeric) * 100)::int, 0)) DESC, s.popularity DESC, v.id`,
   yeni: sql`v.release_date DESC NULLS LAST, v.id`,
 };
 
@@ -362,6 +375,7 @@ export const popularSeries = (limit: number) => rows<SeriesCard>(sql`
 export type ShelfSeries = {
   id: number; slug: string; title: string; author: string | null; publisher: string; publisherSlug: string; shelf: string; description: string | null; completed: boolean;
   volumes: number; first: string; coverUrl: string | null; tone: string | null; minPrice: number | null; searchText: string;
+  genres?: string[];
 };
 /** Kitaplıktaki tüm seriler; kapak ilk ciltten gelir. */
 export const shelfSeries = (publisher?: string, genre?: string) => rows<ShelfSeries>(sql`
@@ -370,8 +384,9 @@ export const shelfSeries = (publisher?: string, genre?: string) => rows<ShelfSer
     (array_agg(v.slug ORDER BY v.number))[1] AS first,
     (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
     (array_agg(v.tone ORDER BY v.number) FILTER (WHERE v.tone IS NOT NULL))[1] AS tone,
-    min(m.price) AS "minPrice", (array_agg(v.search_text))[1] AS "searchText"
-  FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+    min(m.price) AS "minPrice", (array_agg(v.search_text))[1] AS "searchText",
+    coalesce((SELECT json_agg(g.name ORDER BY g.name) FROM series_genres sg JOIN genres g ON g.id = sg.genre_id WHERE sg.series_id = s.id), '[]'::json) AS genres
+    FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
   JOIN volumes v ON v.series_id = s.id AND ${HAS_LISTING}
   LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}) m ON true
   ${publisher ? sql`WHERE p.slug = ${publisher}` : genre ? sql`WHERE EXISTS (SELECT 1 FROM series_genres sg JOIN genres g ON g.id = sg.genre_id WHERE sg.series_id = s.id AND g.slug = ${genre})` : sql``}
@@ -1028,7 +1043,3 @@ export async function shelfCompatibility(viewerId: string, ownerId: string): Pro
   const pct = union ? Math.round(((st.both / union) * 0.5 + (st.both / Math.max(1, Math.min(st.a, st.b))) * 0.5) * 100) : 0;
   return { pct: Math.min(100, pct), common, fromThem };
 }
-
-export const dropPct = (v: VolumeCard) => (v.price === null ? 0 : discountPct(v.price, v.prevPrice));
-export const labelPct = (v: VolumeCard) => (v.price === null ? 0 : discountPct(v.price, v.listPrice));
-

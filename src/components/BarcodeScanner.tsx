@@ -702,7 +702,7 @@ export function BarcodeScanner({
           </p>
         )}
         {camOn && diag && (
-          <pre className="mt-2 max-w-md overflow-x-auto border-2 border-[var(--mag-border)] p-2 text-[11px] leading-snug whitespace-pre-wrap">{diag}</pre>
+          <pre className="mt-2 max-w-md overflow-x-auto border border-[var(--glass-border)] p-2 text-[11px] leading-snug whitespace-pre-wrap">{diag}</pre>
         )}
 
         <form onSubmit={(e) => { e.preventDefault(); unlockAudio(); void lookup(code); }} className="mag-sf mt-4 max-w-lg">
@@ -723,7 +723,7 @@ export function BarcodeScanner({
 
         {sampleIsbns.length > 0 && (
           <div className="mt-4 space-y-2">
-            <p className="text-xs font-extrabold tracking-wide text-muted uppercase">Hızlı dene:</p>
+            <p className="text-xs font-extrabold text-muted">Hızlı dene:</p>
             <div className="flex flex-wrap gap-2">
               {sampleIsbns.map((s) => (
                 <button
@@ -755,7 +755,7 @@ export function BarcodeScanner({
         )}
 
         {error && (
-          <p role="alert" className="border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
+          <p role="alert" className="bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
             {error}
           </p>
         )}
@@ -786,7 +786,7 @@ export function BarcodeScanner({
             className={`mag-panel-hard p-5 transition-shadow ${scanFlash ? "ring-4 ring-[var(--mag-yellow)]" : ""}`}
           >
             {result.offlineAt && (
-              <p className="mb-4 border-2 border-[var(--mag-border)] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-bold text-[#15152b]">
+              <p className="mb-4 border border-[var(--glass-border)] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-bold text-[#15152b]">
                 İnternet yok: fiyatlar cihazındaki listeden ({fmtPackDate(result.offlineAt)} itibarıyla). Bağlantı gelince güncel fiyatlar gösterilir.
               </p>
             )}
@@ -852,16 +852,16 @@ export function BarcodeScanner({
                     Kitaplığına eklemek için giriş yap
                   </Link>
                 )}
-                <Link href={`/manga/${result.volume.slug}`} className="glass-btn">Cilt sayfası →</Link>
+                <Link href={`/manga/${result.volume.slug}`} className="glass-btn">Cilt sayfası</Link>
               </div>
             </div>
 
             {result.offers && result.offers.length > 0 && (
-              <ul className="mt-5 border-t-2 border-[var(--mag-border)] text-sm">
+              <ul className="mt-5 border-t border-[var(--glass-border)] text-sm">
                 {result.offers.map((o) => (
                   <li
                     key={o.id}
-                    className={`flex items-center justify-between gap-3 border-b-2 border-[var(--mag-border)] py-3 ${o.inStock ? "" : "opacity-55"}`}
+                    className={`flex items-center justify-between gap-3 border-b border-[var(--glass-border)] py-3 ${o.inStock ? "" : "opacity-55"}`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5 font-bold">
                       <StoreLogo name={o.store} size="md" />
@@ -878,7 +878,7 @@ export function BarcodeScanner({
                         rel="sponsored nofollow noopener"
                         className="mag-price text-base text-price hover:underline"
                       >
-                        {formatPrice(o.price)} →
+                        {formatPrice(o.price)}
                       </a>
                     )}
                   </li>
@@ -904,9 +904,9 @@ export function BarcodeScanner({
       {history.length > 0 && (
         <section>
           <h2 className="mag-section-h2 mb-3">Bu oturumda tarananlar ({history.length})</h2>
-          <ul className="border-t-2 border-[var(--mag-border)] text-sm">
+          <ul className="border-t border-[var(--glass-border)] text-sm">
             {history.map((h) => (
-              <li key={h.isbn} className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--mag-border)] py-2.5">
+              <li key={h.isbn} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--glass-border)] py-2.5">
                 <span className="font-bold">
                   {h.name} <span className="font-mono text-xs font-normal text-muted">({h.isbn})</span>
                 </span>

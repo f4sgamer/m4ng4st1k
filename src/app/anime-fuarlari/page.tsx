@@ -72,7 +72,7 @@ export default async function AnimeFairsPage({ searchParams }: Props) {
   ];
 
   const Grid = ({ items }: { items: Fair[] }) => (
-    <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
       {items.map((f) => (
         <li key={f.id} className="min-w-0">
           <FairCard f={f} today={today} />
@@ -88,14 +88,8 @@ export default async function AnimeFairsPage({ searchParams }: Props) {
       <PageHero
         tone="yl"
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Anime Fuarları" }]}
-        eyebrow={
-          <span className="mag-badge mag-badge-ink">
-            <span className="size-2 rounded-full bg-[var(--mag-yellow)]" aria-hidden />
-            {ongoing.length + upcoming.length} yaklaşan fuar · {cities.length} şehir
-          </span>
-        }
         title="Anime Fuarları"
-        subtitle="Türkiye'deki anime/manga etkinlikleri ve kitap fuarlarının takvimi: tarihler, fuar alanı adresleri, yol tarifi ve tek tıkla takvime ekleme."
+        subtitle="Türkiye'deki anime ve manga etkinlikleri ile kitap fuarları: tarihleri, adresleri ve yol tarifleri."
       >
         <div className="space-y-2 pt-1">
           {kinds.length > 1 && (
@@ -159,8 +153,8 @@ export default async function AnimeFairsPage({ searchParams }: Props) {
           </details>
         )}
 
-        <section className="mag-panel space-y-2 p-5 text-xs leading-relaxed text-muted sm:p-6">
-          <h2 className="font-display text-base">Fuara gitmeden önce</h2>
+        <section className="max-w-3xl space-y-2 text-sm leading-relaxed text-muted">
+          <h2 className="text-base font-extrabold text-ink">Fuara gitmeden önce</h2>
           <p>
             Tarihler, saatler ve giriş koşulları düzenleyiciler tarafından değiştirilebilir. Her kartta bilginin alındığı kaynak yer
             alır; yola çıkmadan önce fuarın resmî sitesinden güncel duyuruyu kontrol etmeni öneririz.

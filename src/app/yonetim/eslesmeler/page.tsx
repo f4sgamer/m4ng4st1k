@@ -80,18 +80,18 @@ export default async function Page({
         </div>
 
         {/* 3 Net Sayaç */}
-        <dl className="mt-5 grid grid-cols-1 gap-3 border-t-2 border-line pt-4 sm:grid-cols-3">
-          <div className="border-2 border-line bg-bg/50 p-3.5">
+        <dl className="mt-5 grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3">
+          <div className="border border-line bg-bg/50 p-3.5">
             <dt className="text-xs font-bold text-muted">Bekleyen Ürün</dt>
             <dd className="mt-0.5 font-display text-2xl text-ink">{stats.pendingTotal}</dd>
             <p className="mt-0.5 text-[11px] text-muted">Otomasyon sırasındaki veya onay bekleyenler</p>
           </div>
-          <div className="border-2 border-line bg-bg/50 p-3.5">
+          <div className="border border-line bg-bg/50 p-3.5">
             <dt className="text-xs font-bold text-muted">AI Eşleştirdi (30 gün)</dt>
             <dd className="mt-0.5 font-display text-2xl text-drop">{stats.matched30}</dd>
             <p className="mt-0.5 text-[11px] text-muted">Mevcut cilt sayfalarına bağlananlar</p>
           </div>
-          <div className="border-2 border-line bg-bg/50 p-3.5">
+          <div className="border border-line bg-bg/50 p-3.5">
             <dt className="text-xs font-bold text-muted">AI Yeni Sayfa Açtı (30 gün)</dt>
             <dd className="mt-0.5 font-display text-2xl text-accent2">{stats.createdPages30}</dd>
             <p className="mt-0.5 text-[11px] text-muted">
@@ -109,7 +109,7 @@ export default async function Page({
         )}
 
         {/* Basit Aç/Kapa Otomasyon Ayarları */}
-        <div className="mt-4 border-t-2 border-line pt-4">
+        <div className="mt-4 border-t border-line pt-4">
           <AdminForm action={saveAiSettings} submit="Ayarları Kaydet" variant="secondary" className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-bold">
               <input type="checkbox" name="oto" value="1" defaultChecked={cfg.autoEnabled} className="size-4 accent-accent2" />
@@ -126,7 +126,7 @@ export default async function Page({
           </AdminForm>
 
           {/* İsteğe Bağlı Gelişmiş LLM Ayarları (Varsayılan Kapalı — Kalabalık Yapmaz) */}
-          <details className="mt-4 border-2 border-line bg-bg/40 p-3.5">
+          <details className="mt-4 border border-line bg-bg/40 p-3.5">
             <summary className="cursor-pointer text-xs font-extrabold text-ink">
               ⚙️ Gelişmiş: Harici Yapay Zeka Anahtarı (İsteğe Bağlı — Gemini / OpenAI){" "}
               {maskedKey || active.fromEnv ? (
@@ -297,9 +297,9 @@ export default async function Page({
 
                     {/* Sistem Önerisi (Varsa tek net kutu) */}
                     {best && (
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] p-3 text-[var(--mag-yl-ink)]">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-3 text-[var(--mag-yl-ink)]">
                         <div className="min-w-0 text-sm">
-                          <span className="text-xs font-extrabold uppercase tracking-wide opacity-80">Önerilen Cilt</span>
+                          <span className="text-xs font-extrabold opacity-80">Önerilen Cilt</span>
                           <p className="mt-0.5 font-extrabold">
                             <Link href={`/manga/${best.slug}`} target="_blank" className="underline underline-offset-2">
                               {volumeName(best.title, best.number, best.label)}
@@ -321,7 +321,7 @@ export default async function Page({
                     )}
 
                     {/* 3 Net Tek-Tık Aksiyon */}
-                    <div className="mt-3.5 flex flex-wrap items-center gap-2.5 border-t-2 border-line pt-3">
+                    <div className="mt-3.5 flex flex-wrap items-center gap-2.5 border-t border-line pt-3">
                       <AdminForm
                         action={createPageFromListing}
                         submit="+ Yeni Sayfa Aç"

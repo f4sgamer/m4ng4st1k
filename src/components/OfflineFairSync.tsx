@@ -21,7 +21,7 @@ export function OfflineFairSync({ items }: { items: FairEntry[] }) {
 
   if (!items.length) return null;
   return (
-    <div className="mt-4 border-t-2 border-line pt-3.5">
+    <div className="mt-4 border-t border-line pt-3.5">
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => setOpen(!open)} className="glass-btn text-xs">
           {open ? "Fuar listesini gizle" : `Çevrimdışı fuar listesi (${items.length} eksik)`}
@@ -29,7 +29,7 @@ export function OfflineFairSync({ items }: { items: FairEntry[] }) {
         {savedAt && <span className="text-xs font-semibold text-muted">Cihaza kaydedildi ({savedAt})</span>}
       </div>
       {open && (
-        <div className="mt-3 max-h-80 overflow-y-auto border-2 border-[var(--mag-border)] bg-bg p-4 text-sm">
+        <div className="mt-3 max-h-80 overflow-y-auto border border-[var(--glass-border)] bg-bg p-4 text-sm">
           <p className="mb-2.5 text-xs font-medium text-muted">
             İnternetin çekmediği kitapçıda veya fuarda fiyat kıyaslamak için bu liste tarayıcında saklanır.
           </p>

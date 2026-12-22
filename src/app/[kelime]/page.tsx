@@ -438,7 +438,7 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
               <table className="w-full min-w-[520px] border-collapse text-sm">
                 <caption className="sr-only">Anime devamı için manga ciltleri</caption>
                 <thead>
-                  <tr className="border-b-2 border-[var(--mag-border)] text-left">
+                  <tr className="border-b border-[var(--glass-border)] text-left">
                     <th scope="col" className="py-2 pr-3">Seri</th>
                     <th scope="col" className="py-2 pr-3">Devam cildi</th>
                     <th scope="col" className="py-2 pr-3">Not</th>
@@ -554,7 +554,7 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
               <table className="w-full min-w-[640px] border-collapse text-sm">
                 <caption className="sr-only">Türkçe manga yayınevleri</caption>
                 <thead>
-                  <tr className="border-b-2 border-[var(--mag-border)] text-left">
+                  <tr className="border-b border-[var(--glass-border)] text-left">
                     <th scope="col" className="py-2 pr-3">Yayınevi</th>
                     <th scope="col" className="py-2 pr-3 text-right">Seri</th>
                     <th scope="col" className="py-2 pr-3 text-right">Cilt</th>
@@ -631,7 +631,7 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
                 <table className="w-full min-w-[560px] border-collapse text-sm">
                   <caption className="sr-only">{name} baskıları</caption>
                   <thead>
-                    <tr className="border-b-2 border-[var(--mag-border)] text-left">
+                    <tr className="border-b border-[var(--glass-border)] text-left">
                       <th scope="col" className="py-2 pr-3">Baskı</th>
                       <th scope="col" className="py-2 pr-3">Yayınevi</th>
                       <th scope="col" className="py-2 pr-3 text-right">Türkçe cilt</th>

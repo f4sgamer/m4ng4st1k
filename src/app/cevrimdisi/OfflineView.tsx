@@ -25,7 +25,7 @@ export function OfflineView() {
         <a href="/" className="glass-btn text-sm">Ana sayfa</a>
       </div>
       {fair && fair.items.length > 0 && (
-        <section className="mt-8 border-t-2 border-line pt-5">
+        <section className="mt-8 border-t border-line pt-5">
           <h2 className="font-display text-xl">Fuar listen ({fair.items.length} eksik cilt)</h2>
           <p className="mt-1 text-xs font-medium text-muted">
             Son kayıt: {new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(fair.savedAt))}

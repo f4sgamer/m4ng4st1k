@@ -65,7 +65,7 @@ export function ShelfCustomizer({
         className="shelf-drawer flex h-full w-full max-w-md flex-col border-l-[3px] border-(--glass-border) bg-(--c-card-solid) text-(--c-text)"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-center justify-between gap-3 border-b-[3px] border-(--glass-border) bg-(--mag-yl-bg) px-5 py-3.5 text-(--mag-yl-ink)">
+        <header className="flex items-center justify-between gap-3 border-b border-(--glass-border) bg-(--mag-yl-bg) px-5 py-3.5 text-(--mag-yl-ink)">
           <div>
             <h2 className="font-display text-xl">Rafını özelleştir</h2>
             <p className="text-xs font-semibold opacity-80">Değişiklikler canlı önizlenir</p>
@@ -195,7 +195,7 @@ export function ShelfCustomizer({
           </section>
         </div>
 
-        <footer className="flex items-center gap-2 border-t-[3px] border-(--glass-border) px-5 py-3.5">
+        <footer className="flex items-center gap-2 border-t border-(--glass-border) px-5 py-3.5">
           {msg && <p className="mr-auto text-xs font-bold text-accent2" role="status">{msg}</p>}
           <button type="button" onClick={onCancel} className="glass-btn ml-auto text-sm">
             Vazgeç

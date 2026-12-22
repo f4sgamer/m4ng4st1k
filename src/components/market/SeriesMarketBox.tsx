@@ -25,7 +25,7 @@ export async function SeriesMarketBox({ series, items, volumeId, volumeName }: {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/ikinci-el/sat?seri=${series.slug}`} className="btn-primary !border-none text-xs">Elinde varsa sat →</Link>
+          <Link href={`/ikinci-el/sat?seri=${series.slug}`} className="btn-primary !border-none text-xs">Elinde varsa sat</Link>
           <Link href={`/ikinci-el/seri/${series.slug}`} className="glass-btn text-xs">Tüm ikinci eller · eksiklerini tamamla</Link>
         </div>
       </div>

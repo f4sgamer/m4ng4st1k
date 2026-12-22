@@ -162,7 +162,7 @@ function PriceLog({ rows, stores }: { rows: ChartRow[]; stores: Store[] }) {
     c.price === null ? <span className="text-muted">Stokta yok</span> : <span className={strong ? "font-extrabold text-ink" : "text-muted"}>{formatPrice(c.price)}</span>;
 
   return (
-    <details className="mt-4 border-t-2 border-line pt-3 text-sm">
+    <details className="mt-4 border-t border-line pt-3 text-sm">
       <summary className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 font-bold text-ink hover:text-accent2">
         Tablo olarak göster
         {log.length > 0 && <span className="text-xs font-semibold text-muted">({log.length} kayıt)</span>}
@@ -182,7 +182,7 @@ function PriceLog({ rows, stores }: { rows: ChartRow[]; stores: Store[] }) {
           {/* Mobil: gün kartları */}
           <ol className="mt-2 grid gap-2 sm:hidden">
             {shown.map((e) => (
-              <li key={e.t} className="border-2 border-line p-3">
+              <li key={e.t} className="border border-line p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-bold text-ink">
                     {day(e.t)}

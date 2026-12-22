@@ -57,7 +57,7 @@ export default async function FeedPage() {
               {feed.map((i, k) => (
                 <li key={`${i.kind}-${i.refId ?? k}-${i.at}`} className="glass-card flex gap-3 p-3">
                   {i.coverUrl ? (
-                    <Link href={href(i)} className="mag-cv w-12 shrink-0 !border-2">
+                    <Link href={href(i)} className="mag-cv w-12 shrink-0">
                       <Cover title={i.seriesTitle} url={i.coverUrl} fillContainer small sizes="48px" />
                     </Link>
                   ) : (
@@ -75,7 +75,7 @@ export default async function FeedPage() {
                     )}
                     <p className="flex flex-wrap gap-3 text-xs text-muted">
                       <span>{timeAgo(i.at)}</span>
-                      <Link href={href(i)} className="font-bold hover:underline">{i.kind === "added" ? "Cilde git" : "Yanıtla / oyla"} →</Link>
+                      <Link href={href(i)} className="font-bold hover:underline">{i.kind === "added" ? "Cilde git" : "Yanıtla / oyla"}</Link>
                     </p>
                   </div>
                 </li>
@@ -103,7 +103,7 @@ export default async function FeedPage() {
               ))}
             </ul>
           )}
-          <Link href="/kitapligim/takip" className="book-a text-xs">Tüm topluluk rafları →</Link>
+          <Link href="/kitapligim/takip" className="book-a text-xs">Tüm topluluk rafları</Link>
         </aside>
       </PageBand>
     </>

@@ -35,10 +35,10 @@ export default async function NotificationsPage() {
         {!list.length ? (
           <p className="mag-panel p-5 text-sm">
             Henüz bildirimin yok. Bir cildi değerlendirdiğinde, başlık açtığında ya da biri rafını takip ettiğinde burada görürsün.{" "}
-            <Link href="/topluluk" className="book-a">Topluluğa göz at →</Link>
+            <Link href="/topluluk" className="book-a">Topluluğa göz at</Link>
           </p>
         ) : (
-          <ul className="divide-y-2 divide-[var(--c-line,#ddd)] border-y-2 border-line">
+          <ul className="divide-y divide-[var(--c-line,#ddd)] border-y border-line">
             {list.map((n) => {
               const inner = (
                 <>

@@ -297,7 +297,7 @@ export function PersonalBookcase({
             />
           )}
           {!isEmpty && (
-            <div className="flex border-2 border-(--glass-border)" role="group" aria-label="Görünüm">
+            <div className="flex border border-(--glass-border)" role="group" aria-label="Görünüm">
               {(["sirt", "kapak"] as const).map((v) => (
                 <button
                   key={v}
@@ -314,7 +314,7 @@ export function PersonalBookcase({
           )}
           {total > 1 && (
             <button type="button" onClick={rollDice} className="glass-btn text-xs" title="Rafından rastgele bir seri seç">
-              🎲 Ne okusam?
+              Ne okusam?
             </button>
           )}
           {editable && (
@@ -323,7 +323,7 @@ export function PersonalBookcase({
                 ＋ Kitap ekle
               </button>
               <button type="button" onClick={() => setCustomizing(true)} className="glass-btn text-xs">
-                🎨 Özelleştir
+                Özelleştir
               </button>
             </>
           )}
@@ -366,7 +366,7 @@ export function PersonalBookcase({
         {pinnedItems.length > 0 && !dq && !only && (
           <section aria-label="Vitrin" className="vitrin">
             <h3 className="shelf-head">
-              <span className="label">★ Vitrin</span>
+              <span className="label">Vitrin</span>
             </h3>
             <ul className="vitrin-row">
               {pinnedItems.map((s, i) => (
@@ -470,7 +470,7 @@ export function PersonalBookcase({
           className="shelf-pop hidden lg:flex"
           style={{ left: pop.x, top: pop.y, transform: `translate(-50%, ${pop.below ? "0" : "-100%"})` }}
         >
-          <div className="mag-cv w-20 shrink-0 self-start !border-2">
+          <div className="mag-cv w-20 shrink-0 self-start">
             <Cover key={pop.s.id} title={pop.s.name} url={pop.s.coverUrl} fillContainer sizes="80px" eager small />
           </div>
           <div className="min-w-0 flex-1">
@@ -489,7 +489,7 @@ export function PersonalBookcase({
               {pop.s.readCount ? `${pop.s.readCount} cilt okundu` : "Henüz okunmadı"}
             </p>
             <p className="mt-1.5 text-xs font-extrabold text-accent2">
-              {readOnly ? "Not defterini incelemek için tıkla →" : "Özel not defterini açmak için tıkla →"}
+              {readOnly ? "Not defterini incelemek için tıkla" : "Özel not defterini açmak için tıkla"}
             </p>
           </div>
         </div>
@@ -498,11 +498,11 @@ export function PersonalBookcase({
       {/* "Ne okusam?" sonucu */}
       {picked && (
         <div className="pick-toast" role="status">
-          <div className="mag-cv w-16 shrink-0 self-start !border-2">
+          <div className="mag-cv w-16 shrink-0 self-start">
             <Cover title={picked.name} url={picked.coverUrl} fillContainer sizes="64px" small eager />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-extrabold tracking-wide text-accent2 uppercase">Zar senin için seçti</p>
+            <p className="text-[11px] font-extrabold text-accent2">Zar senin için seçti</p>
             <p className="truncate font-display text-lg leading-tight">{picked.title}</p>
             <p className="text-xs font-semibold text-muted">
               {picked.readCount >= picked.volumes
@@ -519,7 +519,7 @@ export function PersonalBookcase({
                 Seriye git
               </Link>
               <button type="button" onClick={rollDice} className="glass-btn !min-h-8 text-xs">
-                🎲 Tekrar
+                Tekrar
               </button>
               <button
                 type="button"

@@ -42,7 +42,7 @@ export function AdBanner({
       aria-label={label}
       className={`border-2 border-dashed border-[var(--mag-border)] bg-[var(--c-card)] px-3 py-2.5 text-center ${className}`}
     >
-      <p className="mb-1.5 text-[10px] font-semibold tracking-wider text-muted uppercase">{label}</p>
+      <p className="mb-1.5 text-[10px] font-semibold text-muted">{label}</p>
       <div className="mx-auto min-h-[90px] w-full max-w-[970px] overflow-hidden">
         <ins
           className="adsbygoogle block"

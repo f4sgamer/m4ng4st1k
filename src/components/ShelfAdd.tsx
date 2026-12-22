@@ -58,29 +58,29 @@ export function AddSeriesDialog({ series, onClose }: { series: AddableSeries; on
         role="dialog"
         aria-modal="true"
         aria-label={`${series.title} rafına ekle`}
-        className="shelf-dialog relative w-full max-w-md overflow-visible border-[3px] border-(--glass-border) bg-(--c-card-solid) p-5 text-(--c-text) shadow-[6px_6px_0_var(--mag-border)]"
+        className="shelf-dialog relative w-full max-w-md overflow-visible border border-(--glass-border) bg-(--c-card-solid) p-5 text-(--c-text)"
         onClick={(e) => e.stopPropagation()}
       >
         {done && <Confetti />}
         <div className="flex gap-4">
-          <div className="mag-cv w-24 shrink-0 self-start !border-2">
+          <div className="mag-cv w-24 shrink-0 self-start">
             <Cover title={series.title} url={series.coverUrl} fillContainer sizes="96px" small eager />
           </div>
           <div className="min-w-0">
-            {series.reason && <p className="text-[11px] font-extrabold tracking-wide text-accent2 uppercase">{series.reason}</p>}
+            {series.reason && <p className="text-[11px] font-extrabold text-accent2">{series.reason}</p>}
             <h3 className="font-display text-lg leading-tight">{series.title}</h3>
             <p className="mt-1 text-xs font-semibold text-muted">
               {series.publisher} · {series.volumes} cilt
             </p>
             <Link href={`/seri/${series.slug}`} className="mt-1 inline-block text-xs font-extrabold underline">
-              Seri sayfasına git →
+              Seri sayfasına git
             </Link>
           </div>
         </div>
 
         {done ? (
           <p className="mt-5 text-center font-display text-xl text-accent2" role="status">
-            Rafına eklendi! 🎉
+            Rafına eklendi! 
           </p>
         ) : (
           <>
@@ -169,14 +169,14 @@ export function ShelfQuickAdd({ ownedSlugs, onPick, autoFocus = false }: { owned
         />
       </div>
       {q.trim().length >= 2 && (
-        <ul className="mt-2 divide-y-2 divide-(--c-line) border-2 border-(--glass-border) bg-(--c-card-solid)">
+        <ul className="mt-2 divide-y divide-(--c-line) border border-(--glass-border) bg-(--c-card-solid)">
           {loading && !res.length && <li className="p-3 text-xs font-bold text-muted">Aranıyor…</li>}
           {!loading && !res.length && <li className="p-3 text-xs font-bold text-muted">Seri bulunamadı. Barkod tarayarak da ekleyebilirsin.</li>}
           {res.map((s) => {
             const own = ownedSlugs.has(s.slug);
             return (
               <li key={s.slug} className="flex items-center gap-3 p-2.5">
-                <div className="mag-cv w-10 shrink-0 !border-2">
+                <div className="mag-cv w-10 shrink-0">
                   <Cover title={s.title} url={s.coverUrl} fillContainer sizes="40px" small />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -209,7 +209,7 @@ export function AddableGrid({ items, loggedIn }: { items: AddableSeries[]; logge
       <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         {items.map((s) => (
           <li key={s.slug} className="flex flex-col gap-1.5">
-            <Link href={`/seri/${s.slug}`} className="mag-cv !border-2" prefetch={false}>
+            <Link href={`/seri/${s.slug}`} className="mag-cv" prefetch={false}>
               <Cover title={s.title} url={s.coverUrl} fillContainer sizes="120px" small />
             </Link>
             <p className="line-clamp-2 text-xs font-extrabold">{s.title}</p>

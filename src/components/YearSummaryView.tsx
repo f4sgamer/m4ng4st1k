@@ -40,7 +40,7 @@ export function YearSummaryView({
       )}
 
       <section className="prog-card text-center">
-        <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-70">{s.year} manga yılı</p>
+        <p className="text-[11px] font-extrabold opacity-70">{s.year} manga yılı</p>
         <h2 className="font-display text-4xl leading-tight text-price sm:text-5xl">{persona.title}</h2>
         <p className="mx-auto mt-1 max-w-xl text-sm font-semibold">{persona.line}</p>
         <dl className="mx-auto mt-5 grid max-w-3xl grid-cols-2 gap-3 sm:grid-cols-4">
@@ -66,7 +66,7 @@ export function YearSummaryView({
                 <div key={i} className="flex flex-1 flex-col items-center gap-1">
                   <span className="text-[10px] font-extrabold">{n || ""}</span>
                   <div
-                    className="w-full border-2 border-[var(--mag-border)]"
+                    className="w-full border border-[var(--glass-border)]"
                     style={{ height: `${Math.max(3, (n / max) * 120)}px`, background: i + 1 === s.busiestMonth?.month ? "var(--c-price, #e1002d)" : "var(--mag-ink, #15152b)" }}
                   />
                   <span className="text-[10px] font-bold text-muted">{MONTHS_TR[i].slice(0, 3)}</span>
@@ -83,21 +83,21 @@ export function YearSummaryView({
           <section className="mag-panel space-y-2 p-5 text-sm" aria-labelledby="ozet-gercek">
             <h2 id="ozet-gercek" className="font-display text-lg">Yılın gerçekleri</h2>
             <ul className="space-y-1.5">
-              {s.topPublisher && <li>🏷️ Favori yayınevi: <b>{s.topPublisher.name}</b> ({s.topPublisher.n} cilt)</li>}
-              {s.topGenre && <li>🧭 En çok okunan tür: <b>{s.topGenre.name}</b></li>}
-              <li>📚 {s.publishers} farklı yayınevinden cilt</li>
-              {s.completedSeries.length > 0 && <li>👑 Tamamlanan seri: <b>{s.completedSeries.join(", ")}</b></li>}
+              {s.topPublisher && <li>Favori yayınevi: <b>{s.topPublisher.name}</b> ({s.topPublisher.n} cilt)</li>}
+              {s.topGenre && <li>En çok okunan tür: <b>{s.topGenre.name}</b></li>}
+              <li>{s.publishers} farklı yayınevinden cilt</li>
+              {s.completedSeries.length > 0 && <li>Tamamlanan seri: <b>{s.completedSeries.join(", ")}</b></li>}
               {s.rarest && (
                 <li>
-                  💎 En nadir cildin:{" "}
+                  En nadir cildin:{" "}
                   <Link href={`/manga/${s.rarest.slug}`} className="book-a">{s.rarest.name}</Link>{" "}
                   ({s.rarest.owners <= 1 ? "Mangastik'te yalnızca sende" : `yalnızca ${s.rarest.owners} kişide`})
                 </li>
               )}
-              {s.percentile >= 50 && <li>🔥 Bu yıl Mangastik okurlarının <b>%{s.percentile}</b>&apos;inden fazla cilt ekledi{owner ? "n" : ""}.</li>}
+              {s.percentile >= 50 && <li>Bu yıl Mangastik okurlarının <b>%{s.percentile}</b>&apos;inden fazla cilt ekledi{owner ? "n" : ""}.</li>}
               {(s.reviews > 0 || s.posts > 0) && (
                 <li>
-                  💬 Topluluğa {s.reviews > 0 && <><b>{s.reviews}</b> baskı değerlendirmesi</>}{s.reviews > 0 && s.posts > 0 && " ve "}{s.posts > 0 && <><b>{s.posts}</b> yorum</>} ile katkı
+                  Topluluğa {s.reviews > 0 && <><b>{s.reviews}</b> baskı değerlendirmesi</>}{s.reviews > 0 && s.posts > 0 && " ve "}{s.posts > 0 && <><b>{s.posts}</b> yorum</>} ile katkı
                   {s.helpful > 0 && <> — {s.helpful} kez faydalı bulundu</>}
                 </li>
               )}
@@ -134,16 +134,16 @@ export function YearSummaryView({
       )}
 
       <section className="share-panel text-center">
-        <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-75">Paylaş</p>
+        <p className="text-[11px] font-extrabold opacity-75">Paylaş</p>
         <h2 className="font-display text-2xl leading-tight">{owner ? "Yılını hikâyende paylaş" : `Senin ${s.year} yılın nasıldı?`}</h2>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <a href={storyHref} download={`mangastik-${s.year}.png`} className="btn-primary text-sm">
-            📲 Hikâye görselini indir (1080×1920)
+            Hikâye görselini indir (1080×1920)
           </a>
           {shareUrl && <ShareLinks url={shareUrl} text={`${s.year} manga yılım: ${persona.title} — ${s.added} cilt, ${s.series} seri 📚`} compact />}
           {!owner && (
             <Link href="/kitapligim/ozet" className="glass-btn text-sm">
-              Kendi özetimi gör →
+              Kendi özetimi gör
             </Link>
           )}
         </div>
@@ -159,7 +159,7 @@ export function YearSummaryView({
 
 function Big({ label, value, accent = false }: { label: string; value: number; accent?: boolean }) {
   return (
-    <div className="border-[3px] border-[var(--mag-border)] bg-[var(--mag-wh-bg,#fff)] p-3">
+    <div className="border border-[var(--glass-border)] bg-[var(--mag-wh-bg,#fff)] p-3">
       <dd className={`font-display text-4xl ${accent ? "text-price" : "text-ink"}`}>{value.toLocaleString("tr-TR")}</dd>
       <dt className="text-xs font-bold text-muted">{label}</dt>
     </div>
@@ -170,11 +170,11 @@ function Edge({ label, e }: { label: string; e: { name: string; slug: string; co
   const day = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", timeZone: "Europe/Istanbul" }).format(new Date(e.at));
   return (
     <Link href={`/manga/${e.slug}`} className="glass-card flex items-center gap-3 p-3">
-      <div className="mag-cv w-14 shrink-0 !border-2">
+      <div className="mag-cv w-14 shrink-0">
         <Cover title={e.name} url={e.coverUrl} fillContainer small sizes="56px" />
       </div>
       <div className="min-w-0">
-        <p className="text-[11px] font-extrabold tracking-wide uppercase text-muted">{label}</p>
+        <p className="text-[11px] font-extrabold text-muted">{label}</p>
         <p className="font-display text-base leading-snug">{e.name}</p>
         <p className="text-xs text-muted">{day}</p>
       </div>

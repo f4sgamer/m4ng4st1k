@@ -300,17 +300,21 @@ export function matchCatalogSeries(title: string, summary: string | null, catalo
 
     // Katalog serisi bir alias grubuna aitse grubun tüm İngilizce/Japonca/mangaka anahtarlarını da ekle
     const expanded = new Set(names);
+    // Mangaka adı seriyi gruba sokmaz: "Tatsuki Fujimoto Kısa Hikayeler" bir Chainsaw Man cildi değildir.
+    const author = fold(c.author ?? "");
     for (const grp of ALIAS_GROUPS) {
-      if (grp.some((g) => names.some((n) => n === g || n.startsWith(`${g} `) || g.startsWith(`${n} `)))) {
+      if (grp.some((g) => g !== author && names.some((n) => n === g || n.startsWith(`${g} `) || g.startsWith(`${n} `)))) {
         for (const g of grp) if (g.length >= 4) expanded.add(g);
       }
     }
 
     for (const k of expanded) {
+      // Serinin kendi adı, gruptan gelen karşılıklardan (İngilizce ad, mangaka) önce gelir.
+      const own = names.includes(k) ? 30 : 0;
       if (titleHay.includes(` ${k} `)) {
-        bump(c.id, 100 + k.length);
+        bump(c.id, 100 + own + k.length);
       } else if (fullHay.includes(` ${k} `)) {
-        bump(c.id, 40 + k.length);
+        bump(c.id, 40 + own + k.length);
       }
     }
 
@@ -544,12 +548,11 @@ export async function ingestNews(): Promise<{ added: number; updated: number; ch
     if (topic !== row.topic) {
       await db.update(s.newsItems).set({ topic }).where(eq(s.newsItems.id, row.id));
     }
-    if (row.seriesId === null) {
-      const m = matchCatalogSeries(row.title, row.summary, catalog, 1);
-      if (m[0]) {
-        await db.update(s.newsItems).set({ seriesId: m[0] }).where(eq(s.newsItems.id, row.id));
-        matched++;
-      }
+    // Eşleştirici düzeltildiğinde eskiden yanlış seriye bağlanan haberler de düzelsin.
+    const m = matchCatalogSeries(row.title, row.summary, catalog, 1);
+    if (m[0] && m[0] !== row.seriesId) {
+      await db.update(s.newsItems).set({ seriesId: m[0] }).where(eq(s.newsItems.id, row.id));
+      matched++;
     }
   }
 

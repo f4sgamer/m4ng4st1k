@@ -49,7 +49,7 @@ export default async function GenrePage({ params }: Props) {
       <SeriesCatalog
         shelves={catalogShelves(list)}
         title={`${g.name} mangaları`}
-        intro={`${list.length} Türkçe ${g.name.toLocaleLowerCase("tr")} manga serisi · Her cildin en ucuz fiyatı`}
+        intro={`${list.length} Türkçe ${g.name.toLocaleLowerCase("tr")} manga serisi`}
         crumbs={[
           { label: "Ana sayfa", href: "/" },
           { label: "Manga türleri", href: "/tur" },
@@ -58,15 +58,15 @@ export default async function GenrePage({ params }: Props) {
       >
         <p className="max-w-3xl text-sm leading-relaxed opacity-90">{genreIntro(g.slug, g.name, list.length)}</p>
       </SeriesCatalog>
-      <section className="mag-sec border-t-[3px] border-[var(--mag-border)]" aria-labelledby="diger-turler">
+      <section className="mag-sec border-t border-[var(--glass-border)]" aria-labelledby="diger-turler">
         <div className="mag-in">
           <div className="mag-hd">
             <h2 id="diger-turler">Diğer manga türleri</h2>
             <Link href="/tur">Tüm türler</Link>
           </div>
-          <nav aria-label="Manga türleri" className="flex flex-wrap gap-2">
+          <nav aria-label="Manga türleri" className="flex flex-wrap gap-x-5 gap-y-1.5">
             {genres.filter((x) => x.slug !== g.slug).map((x) => (
-              <Link key={x.slug} href={`/tur/${x.slug}`} className="mag-badge mag-badge-muted hover:underline">
+              <Link key={x.slug} href={`/tur/${x.slug}`} className="text-sm hover:underline">
                 {x.name} ({x.series})
               </Link>
             ))}

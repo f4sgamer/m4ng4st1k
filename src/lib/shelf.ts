@@ -8,7 +8,7 @@ export type ShelfItem = Omit<ShelfSeries, "searchText"> & { name: string; find: 
 export type Shelf = { name: string; id: string; items: ShelfItem[] };
 
 /** Katalog ızgarasının (istemci) ihtiyaç duyduğu alanlar; açıklama/özet gibi büyük alanlar gönderilmez. */
-export type CatalogItem = Pick<ShelfItem, "id" | "slug" | "title" | "name" | "publisher" | "volumes" | "coverUrl" | "minPrice" | "find">;
+export type CatalogItem = Pick<ShelfItem, "id" | "slug" | "title" | "name" | "publisher" | "volumes" | "coverUrl" | "minPrice" | "find" | "genres">;
 export type CatalogShelf = { name: string; id: string; items: CatalogItem[] };
 
 /** Rafları katalog için inceltir: /manga sayfasının HTML/RSC yükü yüzlerce KB küçülür. */
@@ -16,7 +16,7 @@ export function catalogShelves(list: ShelfSeries[]): CatalogShelf[] {
   return buildShelves(list).map((s) => ({
     name: s.name,
     id: s.id,
-    items: s.items.map(({ id, slug, title, name, publisher, volumes, coverUrl, minPrice, find }) => ({ id, slug, title, name, publisher, volumes, coverUrl, minPrice, find })),
+    items: s.items.map(({ id, slug, title, name, publisher, volumes, coverUrl, minPrice, find, genres }) => ({ id, slug, title, name, publisher, volumes, coverUrl, minPrice, find, genres })),
   }));
 }
 

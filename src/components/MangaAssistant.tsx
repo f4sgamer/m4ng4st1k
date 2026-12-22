@@ -27,58 +27,37 @@ type UiMessage =
 
 type MoodCard = {
   title: string;
-  tag: string;
   prompt: string;
-  tone: "pk" | "bu" | "gn" | "yl";
-  iconPath: string;
   scope?: AssistantScope;
   budget?: number | null;
 };
 
 const MOOD_CARDS: MoodCard[] = [
   {
-    title: "Karanlık & Psikolojik",
-    tag: "Seinen / Derin",
+    title: "Karanlık ve psikolojik",
     prompt: "Karanlık atmosferli, psikolojik derinliği güçlü kısa bir seinen öner",
-    tone: "pk",
-    iconPath: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
   },
   {
-    title: "Güncel & Çok Konuşulan",
-    tag: "Yeni Çıkanlar",
+    title: "Yeni ve çok konuşulan",
     prompt: "Son dönemde yeni çıkan ve çok konuşulan güncel aksiyon mangaları hangileri?",
-    tone: "bu",
-    iconPath: "M13 2 3 14h8l-1 8 10-12h-8l1-8z",
   },
   {
-    title: "1.000 TL'ye Tam Set",
-    tag: "Bütçe Dostu TR",
+    title: "1.000 TL'ye tam seri",
     prompt: "1.000 TL bütçeyle Türkiye'de baştan sona tamamlayabileceğim bir seri arıyorum",
-    tone: "gn",
-    iconPath: "M4 6h16v12H4zM4 10h16M8 14h3",
     scope: "tr_stock",
     budget: 1000,
   },
   {
-    title: "Tek Oturuşta Bitir",
-    tag: "1–5 Cilt Kısa",
-    prompt: "1–5 cilt arasında biten, tek oturuşta içine çeken unutulmaz bir hikâye arıyorum",
-    tone: "yl",
-    iconPath: "M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5zM8 7h8M8 11h6",
+    title: "Tek oturuşta bitsin",
+    prompt: "1–5 cilt arasında biten, tek oturuşta içine çeken bir hikâye arıyorum",
   },
   {
-    title: "Sıcak & Kafa Dağıtmalık",
-    tag: "Günlük Yaşam",
-    prompt: "Günlük yaşam ve hafif komedi karışımı, yormayan sıcacık bir manga öner",
-    tone: "yl",
-    iconPath: "M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
+    title: "Kafa dağıtmalık",
+    prompt: "Günlük yaşam ve hafif komedi karışımı, yormayan bir manga öner",
   },
   {
-    title: "Akıl Oyunları & Gizem",
-    tag: "Dedektif / Ters Köşe",
+    title: "Gizem ve akıl oyunları",
     prompt: "Dedektiflik, zekâ oyunları ve ters köşe dolu gizem mangaları öner",
-    tone: "bu",
-    iconPath: "M11 4a7 7 0 1 0 4.9 12l4.4 4.4 1.4-1.4-4.4-4.4A7 7 0 0 0 11 4z",
   },
 ];
 
@@ -163,63 +142,44 @@ function RecommendationCard({
     return (
       <li className="glass-card flex flex-col p-3.5 sm:p-4">
         <div className="flex gap-3">
-          <Link href={`/seri/${rec.slug}`} className="mag-cv w-20 shrink-0 !border-2 sm:w-22">
+          <Link href={`/seri/${rec.slug}`} className="mag-cv w-20 shrink-0 sm:w-22">
             <Cover title={rec.title} url={rec.coverUrl} fillContainer small sizes="88px" />
           </Link>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="mag-badge mag-badge-ok !px-1.5 !py-0.5 !text-[10px]">TR Stokta</span>
-              <span
-                className={`mag-badge !px-1.5 !py-0.5 !text-[10px] ${
-                  rec.completed ? "mag-badge-muted" : "mag-badge-preorder"
-                }`}
-              >
-                {rec.completed ? "Tamamlandı" : "Devam"}
-                {rec.volumes ? ` · ${rec.volumes} cilt` : ""}
-              </span>
-            </div>
             <Link
               href={`/seri/${rec.slug}`}
-              className="mt-1.5 block line-clamp-2 font-display text-base leading-snug hover:underline"
+              className="block line-clamp-2 text-base leading-snug font-extrabold hover:underline"
             >
               {rec.title}
             </Link>
-            {rec.publisher && <p className="mt-0.5 truncate text-xs font-medium text-muted">{rec.publisher}</p>}
+            <p className="mt-0.5 text-[13px] text-muted">
+              {[rec.publisher, rec.volumes ? `${rec.volumes} cilt` : null, rec.completed ? "tamamlandı" : "devam ediyor"].filter(Boolean).join(", ")}
+            </p>
             {rec.totalCost !== null && (
               <p className="mag-price mt-2 text-lg text-price sm:text-xl">{formatPrice(rec.totalCost)}</p>
             )}
             {rec.volumes && rec.volumes > 1 && rec.avgPrice !== null && (
-              <p className="text-[11px] font-medium text-muted">Ort. {formatPrice(rec.avgPrice)} / cilt</p>
+              <p className="text-xs text-muted">Cilt başı {formatPrice(rec.avgPrice)}</p>
             )}
           </div>
         </div>
 
-        <p className="mt-3 border-l-4 border-[var(--mag-cover-bg)] bg-bg px-2.5 py-2 text-xs leading-relaxed text-muted">
-          <b className="font-extrabold text-ink">Neden sana uygun?</b> {rec.reason}
+        <p className="mt-3 text-sm leading-relaxed">
+          {rec.reason}
         </p>
 
-        {(rec.moodTag || rec.genres.length > 0) && (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {rec.moodTag && <span className="mag-badge mag-badge-yl !px-1.5 !py-0.5 !text-[10px]">{rec.moodTag}</span>}
-            {rec.genres.slice(0, 2).map((g) => (
-              <span key={g} className="mag-badge mag-badge-muted !px-1.5 !py-0.5 !text-[10px]">
-                {g}
-              </span>
-            ))}
-          </div>
-        )}
 
         <div className="mt-auto flex flex-col gap-1.5 pt-3.5">
           <Link href={`/seri/${rec.slug}`} className="btn-primary w-full text-xs">
-            Fiyatları ve ciltleri gör →
+            Fiyatları ve ciltleri gör
           </Link>
           <button
             type="button"
             disabled={disabled}
             onClick={() => onAskSimilar(rec.title)}
-            className="glass-btn !min-h-8 w-full justify-center py-1 text-[11px] disabled:opacity-50"
+            className="glass-btn !min-h-8 w-full justify-center py-1 text-xs disabled:opacity-50"
           >
-            Buna benzer daha fazla öner
+            Buna benzer öner
           </button>
         </div>
       </li>
@@ -234,51 +194,34 @@ function RecommendationCard({
   return (
     <li className="glass-card flex flex-col p-3.5 sm:p-4">
       <div className="flex gap-3">
-        <Link href={rec.searchHref} className="mag-cv w-20 shrink-0 !border-2 sm:w-22">
+        <Link href={rec.searchHref} className="mag-cv w-20 shrink-0 sm:w-22">
           <Cover title={rec.title} url={rec.coverUrl} fillContainer sizes="88px" />
         </Link>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1">
-            <span className="mag-badge mag-badge-info !px-1.5 !py-0.5 !text-[10px]">Dünya / Yeni</span>
-            {(subBadge || rec.estimatedInfo) && (
-              <span className="mag-badge mag-badge-muted !px-1.5 !py-0.5 !text-[10px]">
-                {subBadge || rec.estimatedInfo}
-              </span>
-            )}
-          </div>
           <Link
             href={rec.searchHref}
-            className="mt-1.5 block line-clamp-2 font-display text-base leading-snug hover:underline"
+            className="block line-clamp-2 text-base leading-snug font-extrabold hover:underline"
           >
             {rec.title}
           </Link>
-          {rec.altTitle && <p className="mt-0.5 truncate text-xs font-medium text-muted">{rec.altTitle}</p>}
+          {rec.altTitle && <p className="mt-0.5 truncate text-[13px] text-muted">{rec.altTitle}</p>}
+          {(subBadge || rec.estimatedInfo) && <p className="mt-0.5 text-[13px] text-muted">{subBadge || rec.estimatedInfo}</p>}
           {rec.averageScore && (
-            <p className="mt-1.5 text-xs font-extrabold text-ink">AniList Puanı: {rec.averageScore}/100</p>
+            <p className="mt-0.5 text-[13px] text-muted">AniList puanı {rec.averageScore}/100</p>
           )}
-          <p className="mt-1 text-[11px] font-medium text-muted">Türkiye kataloğunda henüz stokta değil</p>
+          <p className="mt-1 text-[13px] font-bold">Türkçesi kataloğumuzda yok</p>
         </div>
       </div>
 
-      <p className="mt-3 border-l-4 border-[var(--mag-bu-ink)] bg-bg px-2.5 py-2 text-xs leading-relaxed text-muted">
-        <b className="font-extrabold text-ink">Neden sana uygun?</b> {rec.reason}
+      <p className="mt-3 text-sm leading-relaxed">
+        {rec.reason}
       </p>
 
-      {(rec.moodTag || rec.genres.length > 0) && (
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {rec.moodTag && <span className="mag-badge mag-badge-yl !px-1.5 !py-0.5 !text-[10px]">{rec.moodTag}</span>}
-          {rec.genres.slice(0, 2).map((g) => (
-            <span key={g} className="mag-badge mag-badge-muted !px-1.5 !py-0.5 !text-[10px]">
-              {g}
-            </span>
-          ))}
-        </div>
-      )}
 
       <div className="mt-auto space-y-1.5 pt-3.5">
         <div className="flex flex-wrap gap-2">
           <Link href={rec.searchHref} className="glass-btn flex-1 justify-center px-3 py-2 text-xs">
-            Mangastik&apos;te ara →
+            Mangastik&apos;te ara
           </Link>
           {rec.anilistUrl && (
             <a
@@ -288,7 +231,7 @@ function RecommendationCard({
               className="glass-btn px-2.5 py-2 text-xs"
               title="AniList sayfasını aç"
             >
-              AniList ↗
+              AniList
             </a>
           )}
         </div>
@@ -296,9 +239,9 @@ function RecommendationCard({
           type="button"
           disabled={disabled}
           onClick={() => onAskSimilar(rec.title)}
-          className="glass-btn !min-h-8 w-full justify-center py-1 text-[11px] disabled:opacity-50"
+          className="glass-btn !min-h-8 w-full justify-center py-1 text-xs disabled:opacity-50"
         >
-          Buna benzer daha fazla öner
+          Buna benzer öner
         </button>
       </div>
     </li>
@@ -480,31 +423,23 @@ export function MangaAssistant({
       }}
       className="mag-panel-hard overflow-hidden"
     >
-      {/* Sarı dergi vurgu şeridi */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] px-4 py-2 text-[var(--mag-yl-ink)]">
-        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide">
-          <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="currentColor" aria-hidden>
-            <path d="M12 2l2.1 6.3L20.5 10l-6.4 1.7L12 18l-2.1-6.3L3.5 10l6.4-1.7z" />
-          </svg>
-          {hasChat ? "Sohbete devam et veya yeni bir tarz sor" : "Ne okumak istiyorsun? Doğal dille yaz"}
-        </span>
-        {libraryCount > 0 && (
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-extrabold text-ink">
-            <input
-              type="checkbox"
-              checked={useLibrary}
-              onChange={(e) => setUseLibrary(e.target.checked)}
-              className="accent-accent2"
-            />
-            Kitaplığıma göre ({libraryCount} seri)
-          </label>
-        )}
-      </div>
-
       <div className="space-y-3 p-3.5 sm:p-4">
-        <label htmlFor="asistan-girdi" className="sr-only">
-          Öneri Asistanına mesajın
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <label htmlFor="asistan-girdi" className="font-bold">
+            {hasChat ? "Başka ne istersin?" : "Ne okumak istiyorsun?"}
+          </label>
+          {libraryCount > 0 && (
+            <label className="inline-flex cursor-pointer items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={useLibrary}
+                onChange={(e) => setUseLibrary(e.target.checked)}
+                className="accent-accent2"
+              />
+              Kitaplığıma göre ({libraryCount} seri)
+            </label>
+          )}
+        </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <textarea
             ref={inputRef}
@@ -534,7 +469,7 @@ export function MangaAssistant({
                 disabled={loading || !input.trim()}
                 className="btn-primary min-h-11 flex-1 px-5 text-sm disabled:opacity-50 sm:flex-none"
               >
-                {loading ? "Düşünüyor…" : "Öneri Al →"}
+                {loading ? "Düşünüyor…" : "Öneri Al"}
               </button>
               {!hasChat && (
                 <button
@@ -548,7 +483,7 @@ export function MangaAssistant({
                 </button>
               )}
             </div>
-            <span className="text-[11px] font-medium text-muted">{input.length}/600 · Enter ile gönder</span>
+            <span className="text-[11px] font-medium text-muted">{input.length}/600</span>
           </div>
         </div>
 
@@ -624,29 +559,13 @@ export function MangaAssistant({
 
           <div className="mt-4 grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="mag-badge mag-badge-preorder">
-                  <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="currentColor" aria-hidden>
-                    <path d="M12 2l2.1 6.3L20.5 10l-6.4 1.7L12 18l-2.1-6.3L3.5 10l6.4-1.7z" />
-                  </svg>
-                  YAPAY ZEKA MANGA REHBERİ
-                </span>
-                <span className="mag-badge border-white/35 bg-white/10 text-white">
-                  {liveSeriesCount}+ Canlı TR Serisi
-                </span>
-                {aiStatus.webSearch && (
-                  <span className="mag-badge border-white/35 bg-white/10 text-white">Canlı Dünya &amp; Web Keşfi</span>
-                )}
-              </div>
-
               <h1 className="mag-page-h1 text-white">
-                Sıradaki favori manganı{" "}
-                <span className="text-[var(--mag-yellow)]">birlikte bulalım!</span>
+                Ne okusam?
               </h1>
 
               <p className="max-w-2xl text-sm leading-relaxed text-white/85 sm:text-[15.5px]">
-                Sevdiğin serileri, ruh halini veya bütçeni anlat; yapay zeka hem en yeni dünya mangalarını hem de
-                Türkiye kitapçılarındaki en ucuz stokları tarayıp sana özel çıkarsın.
+                Sevdiğin serileri, canının ne çektiğini ya da bütçeni yaz. Yapay zeka asistanı {liveSeriesCount} Türkçe
+                seri arasından seçip fiyatıyla önersin.
               </p>
 
               {hasChat && (
@@ -657,18 +576,15 @@ export function MangaAssistant({
                     disabled={loading}
                     className="mag-in1 text-xs disabled:opacity-50"
                   >
-                    ↻ Yeni sohbet başlat
+                    Yeni sohbet başlat
                   </button>
                 </div>
               )}
             </div>
 
-            {/* Sağ: Canlı katalog kapaklarından manga dergi yelpazesi + konuşma balonu */}
+            {/* Sağ: Canlı katalog kapakları */}
             {featuredCovers.length > 0 && (
               <div className="hidden flex-col items-end gap-3 lg:flex" aria-hidden>
-                <div className="mag-ast-bubble max-w-[270px]">
-                  &ldquo;Bana kısa, gerilimli ve TR&apos;de stokta bir seri öner!&rdquo;
-                </div>
                 <div className="flex items-end justify-end pr-2">
                   {featuredCovers.slice(0, 3).map((c, idx) => {
                     const tilt = idx === 0 ? "-rotate-6 translate-y-2" : idx === 1 ? "z-10 -mx-3" : "rotate-6 translate-y-2";
@@ -677,7 +593,7 @@ export function MangaAssistant({
                         key={c.slug}
                         href={`/seri/${c.slug}`}
                         tabIndex={-1}
-                        className={`block w-24 shrink-0 border-[3px] border-white bg-[#15152b] shadow-[4px_4px_0_rgba(0,0,0,0.5)] transition-transform hover:z-20 hover:-translate-y-1.5 ${tilt}`}
+                        className={`block w-24 shrink-0 border-2 border-white bg-[#15152b] ${tilt}`}
                       >
                         <div className="aspect-[2/3] relative overflow-hidden">
                           <Cover title={c.title} url={c.coverUrl} fillContainer small sizes="96px" />
@@ -696,21 +612,20 @@ export function MangaAssistant({
       <PageBand tone="wh" innerClassName="space-y-6">
         {!aiStatus.ready ? (
           <div className="mx-auto max-w-3xl mag-panel-hard space-y-4 p-6 sm:p-8">
-            <span className="mag-badge mag-badge-yl">KURULUM BEKLENİYOR</span>
-            <h2 className="mag-section-h2">Yapay Zeka Öneri Asistanı hazırlanıyor</h2>
+            <h2 className="mag-section-h2">Öneri Asistanı şu an kapalı</h2>
             <p className="text-sm leading-relaxed text-muted">
               {aiStatus.enabled
-                ? "Öneri Asistanı sabit site dosyalarından hazır öneri yapmak yerine gerçek yapay zeka ve canlı veritabanı ile çalışır. Şu an sunucuda aktif bir yapay zeka API anahtarı tanımlanmamış."
-                : "Öneri Asistanı şu an yönetici tarafından geçici olarak kapatılmış."}
+                ? "Asistan henüz bir yapay zeka hizmetine bağlı değil. O zamana kadar serileri tür ve bütçeye göre Keşfet sayfasından süzebilirsin."
+                : "Yönetici tarafından geçici olarak kapatıldı. Serileri tür ve bütçeye göre Keşfet sayfasından süzebilirsin."}
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               {isAdmin && (
                 <Link href="/yonetim/asistan" className="btn-primary text-xs sm:text-sm">
-                  Yönetim Panelinden AI Anahtarını Bağla →
+                  Yönetim panelinden anahtar ekle
                 </Link>
               )}
               <Link href="/kesfet" className="glass-btn px-4 py-2 text-xs sm:text-sm">
-                Canlı kataloğu Keşfet sayfasında incele →
+                Keşfet sayfasına git
               </Link>
             </div>
           </div>
@@ -721,72 +636,35 @@ export function MangaAssistant({
               <>
                 {composerForm}
 
-                {/* Renkli dergi kâğıdı ruh hali kartları */}
-                <section aria-labelledby="ruh-hali-baslik" className="space-y-3">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 id="ruh-hali-baslik" className="mag-section-h2">
-                      Tek tıkla başla: Bugün modun ne?
-                    </h2>
-                    <span className="text-xs font-bold text-muted">Bir karta tıkla, asistan anında önersin</span>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-x-12 gap-y-8 pt-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+                {/* Hazır sorular */}
+                <section aria-labelledby="ruh-hali-baslik">
+                  <h2 id="ruh-hali-baslik" className="mag-section-h2 mb-3">Hazır sorular</h2>
+                  <ul>
                     {MOOD_CARDS.map((card) => (
-                      <button
-                        key={card.title}
-                        type="button"
-                        disabled={loading}
-                        onClick={() =>
-                          void sendMessage(card.prompt, {
-                            ...(card.scope ? { scope: card.scope } : {}),
-                            ...(card.budget !== undefined ? { budget: card.budget } : {}),
-                          })
-                        }
-                        className={`mag-ast-mood mag-ast-mood-${card.tone} group`}
-                      >
-                        <div className="flex w-full items-center justify-between gap-2">
-                          <span className="inline-flex size-8 items-center justify-center border-2 border-current bg-white/70 text-current dark:bg-black/25">
-                            <svg
-                              viewBox="0 0 24 24"
-                              className="size-4"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2.2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              aria-hidden
-                            >
-                              <path d={card.iconPath} />
-                            </svg>
-                          </span>
-                          <span className="border-2 border-current bg-white/60 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide dark:bg-black/25">
-                            {card.tag}
-                          </span>
-                        </div>
-
-                        <div className="space-y-1">
-                          <span className="block font-display text-lg leading-tight">{card.title}</span>
-                          <span className="block text-xs font-semibold leading-snug opacity-85">
-                            &ldquo;{card.prompt}&rdquo;
-                          </span>
-                        </div>
-
-                        <span className="mt-auto pt-1 text-xs font-extrabold underline-offset-2 group-hover:underline">
-                          Tıkla &amp; Sor →
-                        </span>
-                      </button>
+                      <li key={card.title}>
+                        <button
+                          type="button"
+                          disabled={loading}
+                          onClick={() =>
+                            void sendMessage(card.prompt, {
+                              ...(card.scope ? { scope: card.scope } : {}),
+                              ...(card.budget !== undefined ? { budget: card.budget } : {}),
+                            })
+                          }
+                          className="mag-ast-mood"
+                        >
+                          <b className="block text-base font-bold">{card.title}</b>
+                          <span className="block text-sm leading-snug text-muted">{card.prompt}</span>
+                        </button>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </section>
 
                 {/* Sevdiğin seriye benzer bul */}
-                <section aria-labelledby="benzer-bul-baslik" className="mag-panel space-y-3 p-4 sm:p-5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h2 id="benzer-bul-baslik" className="font-display text-lg text-ink sm:text-xl">
-                      Sevdiğin bir seriye benzer manga bul
-                    </h2>
-                    <span className="text-xs font-semibold text-muted">Sevdiğin seriye tıkla</span>
-                  </div>
+                <section aria-labelledby="benzer-bul-baslik" className="space-y-3">
+                  <h2 id="benzer-bul-baslik" className="mag-section-h2">Şuna benzesin</h2>
                   <div className="flex flex-wrap gap-2">
                     {similarList.map((title) => (
                       <button
@@ -800,11 +678,12 @@ export function MangaAssistant({
                         }
                         className="glass-btn !min-h-9 px-3 py-1.5 text-xs disabled:opacity-50"
                       >
-                        {title} benzeri →
+                        {title}
                       </button>
                     ))}
                   </div>
                 </section>
+                </div>
               </>
             ) : (
               /* AKTİF SOHBET AKIŞI */
@@ -813,45 +692,12 @@ export function MangaAssistant({
                   {messages.map((msg) =>
                     msg.role === "user" ? (
                       <div key={msg.id} className="flex justify-end">
-                        <div className="max-w-2xl break-words border-[2.5px] border-[var(--mag-border)] bg-[var(--mag-bot-bg)] px-4 py-3 text-sm font-medium leading-relaxed text-white shadow-[3px_3px_0_var(--mag-border)] sm:text-[15px]">
-                          <span className="mb-1 block text-[10px] font-extrabold uppercase tracking-wider text-[var(--mag-yellow)]">
-                            Sen
-                          </span>
+                        <div className="max-w-2xl break-words bg-[var(--mag-bu-bg)] px-4 py-3 text-[15px] leading-relaxed text-[var(--mag-bu-ink)]">
                           <p className="whitespace-pre-wrap">{msg.content}</p>
                         </div>
                       </div>
                     ) : (
                       <article key={msg.id} className="mag-panel min-w-0 space-y-4 break-words p-4 sm:p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-line pb-2.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex size-7 items-center justify-center border-2 border-[#15152b] bg-[var(--mag-yellow)] text-[#15152b]">
-                              <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden>
-                                <path d="M12 2l2.1 6.3L20.5 10l-6.4 1.7L12 18l-2.1-6.3L3.5 10l6.4-1.7z" />
-                              </svg>
-                            </span>
-                            <span className="mag-badge mag-badge-ink">Mangastik Öneri Asistanı</span>
-                            {msg.meta && (
-                              <span className="text-[11px] font-bold text-muted">{msg.meta.providerLabel} AI</span>
-                            )}
-                          </div>
-                          {msg.meta && (
-                            <div className="flex flex-wrap gap-1.5">
-                              <span className="mag-badge mag-badge-muted !px-1.5 !py-0.5 !text-[10px]">
-                                Canlı TR ({msg.meta.catalogSize} seri)
-                              </span>
-                              {msg.meta.usedLiveAniList && (
-                                <span className="mag-badge mag-badge-info !px-1.5 !py-0.5 !text-[10px]">Canlı AniList</span>
-                              )}
-                              {msg.meta.usedWebSearch && (
-                                <span className="mag-badge mag-badge-ok !px-1.5 !py-0.5 !text-[10px]">Canlı Web</span>
-                              )}
-                              {msg.meta.personalized && (
-                                <span className="mag-badge mag-badge-yl !px-1.5 !py-0.5 !text-[10px]">Kitaplığına göre</span>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
                         {msg.meta?.recognized && msg.meta.recognized.length > 0 && (
                           <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
                             <span className="text-muted">Tanınan manga:</span>
@@ -903,7 +749,7 @@ export function MangaAssistant({
 
                         {msg.followUps.length > 0 && (
                           <div className="border-t border-line pt-3">
-                            <p className="mb-2 text-[11px] font-extrabold uppercase tracking-wide text-muted">
+                            <p className="mb-2 text-[11px] font-extrabold text-muted">
                               Sohbete devam et
                             </p>
                             <div className="flex flex-wrap gap-2">
@@ -915,7 +761,7 @@ export function MangaAssistant({
                                   onClick={() => void sendMessage(q)}
                                   className="glass-btn px-3 py-1.5 text-left text-xs disabled:opacity-50"
                                 >
-                                  {q} →
+                                  {q}
                                 </button>
                               ))}
                             </div>
@@ -929,14 +775,14 @@ export function MangaAssistant({
                     <div className="mag-panel space-y-4 p-4 sm:p-5" role="status">
                       <div className="flex items-center gap-3 text-sm font-extrabold text-ink">
                         <span
-                          className="inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-[var(--mag-border)] border-t-transparent"
+                          className="inline-block size-4 shrink-0 animate-spin rounded-full border border-[var(--glass-border)] border-t-transparent"
                           aria-hidden
                         />
                         <span>{LOADING_STEPS[loadingStep]}</span>
                       </div>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-hidden>
                         {[0, 1, 2].map((i) => (
-                          <div key={i} className="border-2 border-line bg-bg p-3 animate-pulse">
+                          <div key={i} className="border border-line bg-bg p-3 animate-pulse">
                             <div className="flex gap-3">
                               <div className="h-24 w-16 shrink-0 bg-line" />
                               <div className="flex-1 space-y-2 py-1">
@@ -953,11 +799,11 @@ export function MangaAssistant({
                   )}
 
                   {error && (
-                    <div className="mag-panel flex flex-wrap items-center justify-between gap-3 border-l-4 border-l-price p-4 text-sm">
+                    <div className="mag-panel flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
                       <p className="font-bold text-price">{error}</p>
                       {lastPrompt && (
                         <button type="button" onClick={retryLast} className="glass-btn px-3 py-1.5 text-xs">
-                          ↻ Tekrar dene
+                          Tekrar dene
                         </button>
                       )}
                     </div>

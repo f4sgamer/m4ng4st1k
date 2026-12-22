@@ -112,7 +112,7 @@ export function ShelfProgress({
               {level.level}
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-70">Koleksiyoncu seviyesi</p>
+              <p className="text-[11px] font-extrabold opacity-70">Koleksiyoncu seviyesi</p>
               <p className="font-display text-xl leading-tight">{level.title}</p>
             </div>
           </div>
@@ -152,17 +152,17 @@ export function ShelfProgress({
             </text>
           </svg>
           <div className="min-w-0">
-            <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-70">{year} hedefi</p>
+            <p className="text-[11px] font-extrabold opacity-70">{year} hedefi</p>
             {goal ? (
               <>
                 <p className="font-display text-lg leading-tight">
-                  {goalPct >= 1 ? "Hedef tamam! 🎉" : `%${Math.round(goalPct * 100)} tamamlandı`}
+                  {goalPct >= 1 ? "Hedef tamam! " : `%${Math.round(goalPct * 100)} tamamlandı`}
                 </p>
                 <p className="mt-1 text-xs font-semibold">
                   {goalPct >= 1
                     ? "Çıtayı yükseltmeye ne dersin?"
                     : pace && pace.ahead >= 0
-                      ? `Programın ${pace.ahead} cilt önündesin 🚀`
+                      ? `Programın ${pace.ahead} cilt önündesin `
                       : `Programa yetişmek için ${-(pace?.ahead ?? 0)} cilt ekle`}
                 </p>
               </>
@@ -180,7 +180,7 @@ export function ShelfProgress({
         <div className="prog-card">
           {next ? (
             <>
-              <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-70">Sıradaki rozet</p>
+              <p className="text-[11px] font-extrabold opacity-70">Sıradaki rozet</p>
               <div className="mt-1 flex items-center gap-3">
                 <span className="badge-ico badge-locked text-3xl" style={{ "--b": next.tone } as React.CSSProperties} aria-hidden>
                   {next.icon}
@@ -203,7 +203,7 @@ export function ShelfProgress({
               )}
             </>
           ) : (
-            <p className="font-display text-lg">Bütün rozetler senin! 🏆</p>
+            <p className="font-display text-lg">Bütün rozetler senin!</p>
           )}
         </div>
       </div>
@@ -211,7 +211,7 @@ export function ShelfProgress({
       <div className="grid gap-4 lg:grid-cols-[1fr_1.6fr]">
         {/* Raf büyümesi */}
         <div className="prog-card">
-          <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-70">Raf büyümesi · son 12 ay</p>
+          <p className="text-[11px] font-extrabold opacity-70">Raf büyümesi · son 12 ay</p>
           <div className="grow-chart mt-3" role="img" aria-label="Aylara göre rafa eklenen cilt sayısı">
             {insights.monthly.map((m, i) => (
               <div key={m.month} className="grow-col" title={`${MONTHS[Number(m.month.slice(5)) - 1]} ${m.month.slice(0, 4)}: ${m.n} cilt`}>
@@ -234,7 +234,7 @@ export function ShelfProgress({
         {/* Rozetler */}
         <div className="prog-card">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-70">
+            <p className="text-[11px] font-extrabold opacity-70">
               Rozetler · {unlocked.length}/{badges.length}
             </p>
             {shareMsg && <span className="text-xs font-extrabold text-accent2" role="status">{shareMsg}</span>}
@@ -257,7 +257,7 @@ export function ShelfProgress({
                 )}
                 {b.unlocked && (
                   <button type="button" onClick={() => share(b)} className="badge-share" aria-label={`${b.name} rozetini paylaş`}>
-                    Paylaş ↗
+                    Paylaş
                   </button>
                 )}
               </li>
@@ -273,12 +273,12 @@ export function ShelfProgress({
             {fresh[0].icon}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-80">Yeni rozet kazandın!</p>
+            <p className="text-[11px] font-extrabold opacity-80">Yeni rozet kazandın!</p>
             <p className="font-display text-xl leading-tight">{fresh[0].name}</p>
             <p className="text-xs font-semibold opacity-90">{fresh[0].desc}</p>
             <div className="mt-2 flex gap-1.5">
               <button type="button" onClick={() => share(fresh[0])} className="btn-primary !min-h-8 text-xs">
-                Paylaş ↗
+                Paylaş
               </button>
               <button type="button" onClick={() => setFresh((f) => f.slice(1))} className="glass-btn !min-h-8 text-xs">
                 {fresh.length > 1 ? `Sonraki (${fresh.length - 1})` : "Harika!"}

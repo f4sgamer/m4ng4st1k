@@ -33,7 +33,7 @@ export default async function SeriesDiscussionPage({ params }: Props) {
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Topluluk", href: "/topluluk" }, { label: s.title, href: `/seri/${s.slug}` }, { label: "Tartışma" }]}
         title={`${s.title} tartışmaları`}
         subtitle={`${s.publisher} baskısı hakkında konuş: çeviri, baskı kalitesi, yeni ciltler ve hikâye. Spoiler kalkanı, okuduğun cilde göre ilerisini gizler.`}
-        actions={<Link href={`/seri/${s.slug}`} className="glass-btn text-xs">← Seri sayfası</Link>}
+        actions={<Link href={`/seri/${s.slug}`} className="glass-btn text-xs">Seri sayfası</Link>}
       />
       <PageBand tone="wh" innerClassName="grid gap-8 lg:grid-cols-[1fr_22rem]">
         <section aria-labelledby="basliklar" className="space-y-3">

@@ -85,6 +85,15 @@ describe("Manga haber ayrıştırıcı ve seri eşleştirici", () => {
     );
   });
 
+  it("mangaka adı taşıyan başka bir kitabı serinin haberine bağlamaz", () => {
+    const title = "Chainsaw Man 2. Sezon 2027 Yazında Başlayacak";
+    const chainsaw = { id: 2, title: "Chainsaw Man", aliases: [], author: "Tatsuki Fujimoto" };
+    for (const author of ["Tatsuki Fujimoto", null]) {
+      const stories = { id: 1, title: "Tatsuki Fujimoto Kısa Hikayeler Koleksiyonu: 17", aliases: [], author };
+      assert.equal(matchCatalogSeries(title, null, [stories, chainsaw], 1)[0], 2);
+    }
+  });
+
   it("anime fuarı, festival, cosplay ve imza günü haberlerini tanır; oyun ve film festivallerini eler", () => {
     const yes = [
       "COMiKON İstanbul 2019, “İlham Ver” Sloganıyla Dolu Dolu Geliyor",

@@ -12,6 +12,7 @@ import { SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { marketListingsForSeries } from "@/lib/market";
 import { mineFor } from "@/lib/mine";
 import { breadcrumbLd, clip, faqLd, ldJson, pageMeta } from "@/lib/seo";
+import { Cover } from "@/components/Cover";
 import { formatPrice, volumeShort } from "@/lib/text";
 import { ThreadList } from "@/components/community/CommunityBits";
 import { threadsForSeries } from "@/lib/community";
@@ -123,7 +124,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
   const basla = Number(sp.basla);
   const initialFrom = Number.isInteger(basla) && basla > 1 && basla <= 500 ? basla : null;
   const jpLabel = s.jpVolumes
-    ? `Orijinal: ${s.jpVolumes} cilt (${s.jpStatus === "completed" ? "tamamlandı" : s.jpStatus === "hiatus" ? "ara verdi" : "devam ediyor"})`
+    ? `Japonya'da ${s.jpVolumes} cilt, ${s.jpStatus === "completed" ? "tamamlandı" : s.jpStatus === "hiatus" ? "ara verdi" : "devam ediyor"}`
     : null;
 
   const faq = seriesFaq(s, vols);
@@ -179,44 +180,39 @@ export default async function SeriesPage({ params, searchParams }: Props) {
           { label: "Seriler", href: "/manga" },
           { label: s.title },
         ]}
-        eyebrow={
-          <span className={`mag-badge ${s.status === "completed" ? "mag-badge-ok" : "mag-badge-ink"}`}>
-            {s.status === "completed" ? "Türkiye'de Tamamlandı" : "Devam Ediyor"}
-          </span>
-        }
         title={s.title}
         subtitle={
           <>
-            {s.author && `${s.author} · `}
+            {s.author && `${s.author}, `}
             <Link href={`/yayinevi/${s.publisherSlug}`} className="font-extrabold underline decoration-2 underline-offset-3">
               {s.publisher}
             </Link>
-            {" · "}
-            {[`Türkiye: ${vols.length} cilt`, jpLabel].filter(Boolean).join(" · ")}
+.{" "}
+            {vols.length === 1 && s.status === "completed"
+              ? "Tek ciltlik seri."
+              : `Türkçede ${vols.length} cilt, ${s.status === "completed" ? "tamamlandı" : "devam ediyor"}.`}
+            {jpLabel && ` ${jpLabel}.`}
           </>
         }
         actions={
           <Link
             href={`/oneri-asistani?sor=${encodeURIComponent(`${s.title} serisini çok sevdim; ona benzer atmosferde ama farklı 3–4 manga önerir misin?`)}`}
-            className="btn-primary text-xs"
+            className="glass-btn text-sm"
           >
-            <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="currentColor" aria-hidden>
-              <path d="M12 2l2.1 6.3L20.5 10l-6.4 1.7L12 18l-2.1-6.3L3.5 10l6.4-1.7z" />
-            </svg>
-            Benzerlerini AI Asistan&apos;a sor →
+            Benzerini öner
           </Link>
         }
       >
         {s.genreLinks.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {s.genreLinks.map((g) => (
-              <Link key={g.slug} href={`/tur/${g.slug}`} className="mag-badge mag-badge-muted hover:underline">
+              <Link key={g.slug} href={`/tur/${g.slug}`} className="font-bold hover:underline">
                 {g.name}
               </Link>
             ))}
           </div>
         )}
-        {s.description && <p className="max-w-3xl text-sm leading-relaxed opacity-90">{s.description}</p>}
+        {s.description && <p className="max-w-3xl text-[15px] leading-relaxed">{s.description}</p>}
       </PageHero>
 
       <PageBand tone="wh" innerClassName="space-y-6">
@@ -236,7 +232,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
         )}
       </PageBand>
 
-      <section className="mag-sec border-t-[3px] border-[var(--mag-border)]" aria-labelledby="seri-tartisma">
+      <section className="mag-sec border-t border-[var(--glass-border)]" aria-labelledby="seri-tartisma">
         <div className="mag-in space-y-3">
           <div className="mag-hd">
             <h2 id="seri-tartisma">{s.title} tartışmaları</h2>
@@ -247,7 +243,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
             empty={
               <p className="text-sm">
                 {s.title} hakkında henüz konuşulmadı. Çeviri, baskı ya da hikâye hakkında{" "}
-                <Link href={`/seri/${s.slug}/tartisma`} className="book-a">ilk başlığı sen aç →</Link>
+                <Link href={`/seri/${s.slug}/tartisma`} className="book-a">ilk başlığı sen aç</Link>
               </p>
             }
           />
@@ -257,7 +253,7 @@ export default async function SeriesPage({ params, searchParams }: Props) {
       {SHOW_SECONDHAND && <SeriesMarketBox series={{ id: s.id, slug: s.slug, title: s.title }} items={used} />}
 
       {relatedNews.length > 0 && (
-        <section className="mag-sec mag-gn border-t-[3px] border-[var(--mag-border)]" aria-labelledby="seri-haberleri">
+        <section className="mag-sec mag-gn border-t border-[var(--glass-border)]" aria-labelledby="seri-haberleri">
           <div className="mag-in">
             <div className="mag-hd">
               <h2 id="seri-haberleri">{s.title} haberleri</h2>
@@ -283,21 +279,24 @@ export default async function SeriesPage({ params, searchParams }: Props) {
       )}
 
       {related.length > 0 && (
-        <section className="mag-sec border-t-[3px] border-[var(--mag-border)]" aria-labelledby="benzer-seriler">
+        <section className="mag-sec border-t border-[var(--glass-border)]" aria-labelledby="benzer-seriler">
           <div className="mag-in">
             <div className="mag-hd">
-              <h2 id="benzer-seriler">{s.title} sevenlere benzer mangalar</h2>
+              <h2 id="benzer-seriler">{s.title} sevenlere</h2>
               <Link href="/kesfet">Daha fazla öneri</Link>
             </div>
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 lg:grid-cols-8">
               {related.map((r) => (
                 <li key={r.slug}>
-                  <Link href={`/seri/${r.slug}`} prefetch={false} className="glass-card flex h-full flex-col p-3">
-                    <span className="line-clamp-2 text-sm font-extrabold">{r.title}</span>
-                    <span className="mt-1 text-xs text-muted">
-                      {r.publisher} · {r.volumes} cilt
+                  <Link href={`/seri/${r.slug}`} prefetch={false} className="mag-it group h-full">
+                    <span className="mag-cv block">
+                      <Cover title={r.title} url={r.coverUrl} fillContainer small sizes="(max-width: 640px) 46vw, 150px" />
                     </span>
-                    {r.minPrice !== null && <span className="mag-price mt-auto pt-2 text-base text-price">{formatPrice(r.minPrice)}&apos;den</span>}
+                    <span className="mt-2 line-clamp-2 text-sm leading-snug font-bold group-hover:underline">{r.title}</span>
+                    <span className="mag-sm">
+                      {r.publisher}, {r.volumes} cilt
+                    </span>
+                    {r.minPrice !== null && <span className="mag-sm">En ucuz cildi {formatPrice(r.minPrice)}</span>}
                   </Link>
                 </li>
               ))}
@@ -306,15 +305,15 @@ export default async function SeriesPage({ params, searchParams }: Props) {
         </section>
       )}
 
-      <section className="mag-sec border-t-[3px] border-[var(--mag-border)]" aria-labelledby="sss">
+      <section className="mag-sec border-t border-[var(--glass-border)]" aria-labelledby="sss">
         <div className="mag-in max-w-3xl">
           <div className="mag-hd">
             <h2 id="sss">{s.title} hakkında sık sorulanlar</h2>
           </div>
-          <div className="space-y-2">
+          <div>
             {faq.map((item) => (
-              <details key={item.q} className="glass-card p-4" open>
-                <summary className="cursor-pointer text-sm font-extrabold">
+              <details key={item.q} className="border-t border-line py-3.5" open>
+                <summary className="cursor-pointer text-base font-bold">
                   <h3 className="inline">{item.q}</h3>
                 </summary>
                 <p className="mt-2 text-sm leading-relaxed">{item.a}</p>

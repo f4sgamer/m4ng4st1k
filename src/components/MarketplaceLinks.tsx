@@ -49,12 +49,10 @@ export function MarketplaceLinks({
   return (
     <section
       aria-label="Diğer mağazalarda gör"
-      className={`mag-panel ${compact ? "p-4 sm:p-5" : "p-4 sm:p-5"} ${
-        outOfStock ? "border-[var(--mag-cover-bg)]" : ""
-      }`}
+      className={compact ? "" : "border-t border-line pt-5"}
     >
       <div>
-        <h2 className="font-display text-base sm:text-lg">
+        <h2 className="text-base font-extrabold sm:text-lg">
           {outOfStock ? "Diğer mağazalarda stok kontrol et" : "Diğer mağazalarda da gör"}
         </h2>
         <p className="mt-0.5 text-xs text-muted">
@@ -87,19 +85,19 @@ export function MarketplaceLinks({
                   <StoreLogo slug={item.slug} name={item.name} size="md" variant="full" />
                   <span
                     aria-hidden
-                    className={`shrink-0 border-2 px-2.5 py-1 text-[11px] font-extrabold ${
+                    className={`shrink-0 border px-2.5 py-1 text-[11px] font-extrabold ${
                       isAmazon
                         ? "border-[var(--c-drop)] bg-[var(--c-drop)] text-white dark:text-[#0b1f12]"
                         : "border-[var(--mag-border)] bg-bg text-accent2"
                     }`}
                   >
-                    {item.directProduct ? "Ürüne git ↗" : "Gör ↗"}
+                    {item.directProduct ? "Ürüne git" : "Gör"}
                   </span>
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <p className="truncate text-sm font-extrabold text-ink">{item.name}</p>
-                    {isAmazon && <span className="mag-badge mag-badge-ok">★ Avantajlı Fiyat</span>}
+                    {isAmazon && <span className="mag-badge mag-badge-ok">Avantajlı Fiyat</span>}
                   </div>
                   <p className="truncate text-[11px] font-semibold text-muted">
                     {isAmazon ? "Prime ile hızlı teslimat" : item.badge}

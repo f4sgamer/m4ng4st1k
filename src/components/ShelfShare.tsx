@@ -38,7 +38,7 @@ export function ShareLinks({ url, text, compact = false }: { url: string; text: 
   return (
     <div className="flex flex-wrap gap-1.5">
       <button type="button" onClick={copy} className={cls}>
-        {copied ? "✓ Kopyalandı" : "🔗 Bağlantıyı kopyala"}
+        {copied ? "✓ Kopyalandı" : "Bağlantıyı kopyala"}
       </button>
       <a className={`${cls} share-wa`} href={`https://wa.me/?text=${enc(`${text} ${url}`)}`} target="_blank" rel="noopener noreferrer">
         WhatsApp
@@ -51,7 +51,7 @@ export function ShareLinks({ url, text, compact = false }: { url: string; text: 
       </a>
       {native && (
         <button type="button" onClick={() => navigator.share({ text, url }).catch(() => {})} className={cls}>
-          Diğer ↗
+          Diğer
         </button>
       )}
     </div>
@@ -295,22 +295,22 @@ export function ShelfShare({
     <div className="share-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-75">Rafını paylaş</p>
+          <p className="text-[11px] font-extrabold opacity-75">Rafını paylaş</p>
           <h3 className="font-display text-xl leading-tight">
             {isPublic ? "Rafın yayında — herkese göster!" : "Rafın şu an sadece sana açık"}
           </h3>
         </div>
         {isPublic && (
           <div className="flex gap-2 text-xs font-extrabold">
-            <span className="share-stat">👁 {views.toLocaleString("tr-TR")} görüntülenme</span>
-            <span className="share-stat">💌 {followers} takipçi</span>
+            <span className="share-stat">{views.toLocaleString("tr-TR")} görüntülenme</span>
+            <span className="share-stat">{followers} takipçi</span>
           </div>
         )}
       </div>
 
       {isPublic ? (
         <div className="mt-3 space-y-3">
-          <div className="flex items-center gap-2 border-2 border-(--glass-border) bg-(--c-card-solid) px-3 py-2 font-mono text-sm">
+          <div className="flex items-center gap-2 border border-(--glass-border) bg-(--c-card-solid) px-3 py-2 font-mono text-sm">
             <span className="min-w-0 flex-1 truncate">{url}</span>
           </div>
           <ShareLinks url={url} text={text} />
@@ -324,13 +324,13 @@ export function ShelfShare({
           </ul>
           <div className="flex flex-wrap gap-2">
             {!handle && (
-              <label className="flex min-w-0 flex-1 items-center border-2 border-(--glass-border) bg-(--c-card-solid) pl-3 text-sm font-bold sm:max-w-xs">
+              <label className="flex min-w-0 flex-1 items-center border border-(--glass-border) bg-(--c-card-solid) pl-3 text-sm font-bold sm:max-w-xs">
                 <span className="text-muted">/raf/</span>
                 <input name="handle" required pattern="[a-z0-9_\-]{3,24}" maxLength={24} placeholder="kullanici_adin" className="min-w-0 flex-1 bg-transparent px-1 py-2 outline-none" />
               </label>
             )}
             <button type="submit" disabled={pending} className="btn-primary text-sm">
-              {pending ? "Yayınlanıyor…" : "🚀 Rafımı yayınla"}
+              {pending ? "Yayınlanıyor…" : "Rafımı yayınla"}
             </button>
           </div>
           {state.error && <p className="text-sm font-bold text-price">{state.error}</p>}
@@ -341,7 +341,7 @@ export function ShelfShare({
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t-2 border-(--c-line) pt-3">
         <span className="mr-1 text-xs font-extrabold">Raf kartı oluştur:</span>
         <button type="button" onClick={() => setFormat("story")} className="glass-btn !min-h-9 text-xs">
-          📱 Hikâye (9:16)
+          Hikâye (9:16)
         </button>
         <button type="button" onClick={() => setFormat("square")} className="glass-btn !min-h-9 text-xs">
           ⬛ Kare gönderi
@@ -355,7 +355,7 @@ export function ShelfShare({
             role="dialog"
             aria-modal="true"
             aria-label="Raf kartı"
-            className="flex max-h-full w-full max-w-sm flex-col gap-3 border-[3px] border-(--glass-border) bg-(--c-card-solid) p-4 text-(--c-text)"
+            className="flex max-h-full w-full max-w-sm flex-col gap-3 border border-(--glass-border) bg-(--c-card-solid) p-4 text-(--c-text)"
             onClick={(e) => e.stopPropagation()}
           >
             <canvas ref={canvasRef} className="hidden" />

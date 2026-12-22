@@ -141,9 +141,9 @@ export function AiSettingsForm({
 
       {/* Eski model uyarısı */}
       {deprecatedNotice && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] p-3.5 text-ink">
+        <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-3.5 text-ink">
           <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="text-xs font-extrabold uppercase tracking-wide">Eski Model Tespit Edildi</p>
+            <p className="text-xs font-extrabold">Eski Model Tespit Edildi</p>
             <p className="text-xs leading-relaxed sm:text-sm">{deprecatedNotice.reason}</p>
           </div>
           <button
@@ -274,7 +274,7 @@ export function AiSettingsForm({
         </p>
       )}
       {liveModels && liveModels.length > 0 && (
-        <div className="space-y-2.5 border-2 border-[var(--mag-border)] bg-bg p-3.5">
+        <div className="space-y-2.5 border border-[var(--glass-border)] bg-bg p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-extrabold text-ink">
               API Anahtarınla Erişilebilen Canlı {meta.shortLabel} Modelleri ({liveModels.length})
@@ -337,7 +337,7 @@ export function AiSettingsForm({
       )}
 
       {/* Davranış ve Kota */}
-      <div className="grid grid-cols-1 gap-4 border-t-2 border-line pt-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-3">
         <label className="flex cursor-pointer items-start gap-2.5 text-sm font-bold">
           <input
             type="checkbox"

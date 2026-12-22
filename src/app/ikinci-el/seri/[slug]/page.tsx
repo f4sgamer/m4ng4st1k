@@ -81,7 +81,7 @@ export default async function SeriesMarketPage({ params, searchParams }: Props) 
         )}
         {promoted.length > 0 && (
           <section className="space-y-3">
-            <h2 className="font-display text-lg">★ Seri vitrini <span className="text-[11px] font-medium text-muted">Reklam</span></h2>
+            <h2 className="font-display text-lg">Seri vitrini <span className="text-[11px] font-medium text-muted">Reklam</span></h2>
             <MarketGrid items={promoted} />
           </section>
         )}

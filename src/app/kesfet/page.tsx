@@ -27,7 +27,7 @@ export default async function DiscoverPage() {
 
       {/* Ana sayfadaki pembe kâğıt indirim bölümüyle birebir uyumlu şerit */}
       {drops.length > 0 && (
-        <section className="mag-sec mag-pk border-t-[3px] border-[var(--mag-border)]" aria-labelledby="kesfet-indirimler">
+        <section className="mag-sec mag-pk border-t border-[var(--glass-border)]" aria-labelledby="kesfet-indirimler">
           <div className="mag-in">
             <div className="mag-hd">
               <div>

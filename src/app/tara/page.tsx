@@ -32,9 +32,8 @@ export default async function ScanPage({ searchParams }: Props) {
       <PageHero
         tone="bot"
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Barkod (ISBN) Tara" }]}
-        eyebrow={<span className="mag-badge mag-badge-preorder">FUAR &amp; KİTAPÇI ASİSTANI</span>}
         title="Barkod (ISBN) tara"
-        subtitle="Kitapçıda ya da fuarda elindeki manganın arka kapağındaki ISBN barkodunu okut: rafında zaten var mı gör, internetin en ucuz fiyatıyla anında karşılaştır veya tek dokunuşla kitaplığına ekle."
+        subtitle="Kitapçıda ya da fuarda arka kapaktaki barkodu okut. Rafında var mı, internette daha ucuzu var mı, hemen gör."
       />
 
       <PageBand tone="wh">

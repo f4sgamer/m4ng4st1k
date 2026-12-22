@@ -474,9 +474,9 @@ export function PersonalNotebook({
     >
       <div className="flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-[var(--c-card-solid)] text-ink sm:h-auto sm:max-h-[92dvh] sm:border-[3px] sm:border-[var(--mag-border)]">
         {/* Üst Başlık Çubuğu */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b-[2.5px] border-[var(--mag-border)] bg-[var(--mag-yl-bg)] px-3.5 py-3 text-[var(--mag-yl-ink)] sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--glass-border)] bg-[var(--mag-yl-bg)] px-3.5 py-3 text-[var(--mag-yl-ink)] sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="mag-cv w-10 shrink-0 !border-2">
+            <div className="mag-cv w-10 shrink-0">
               <Cover title={book.name} url={book.coverUrl} fillContainer sizes="48px" small />
             </div>
             <div className="min-w-0">
@@ -485,7 +485,7 @@ export function PersonalNotebook({
                 {book.author ? `${book.author} · ` : ""}{book.publisher} · {book.volumes} cilt rafında
                 {" · "}
                 <Link href={`/seri/${book.slug}`} className="font-extrabold underline decoration-2 underline-offset-2" onClick={onClose}>
-                  Seri sayfası ↗
+                  Seri sayfası
                 </Link>
               </p>
             </div>
@@ -493,7 +493,7 @@ export function PersonalNotebook({
 
           <div className="flex flex-wrap items-center gap-2">
             {/* 1-5 Yıldız Puanı */}
-            <div className="flex min-h-10 items-center gap-0.5 border-2 border-[var(--mag-border)] bg-[var(--c-card-solid)] px-2.5 py-1 text-ink" aria-label="Puan">
+            <div className="flex min-h-10 items-center gap-0.5 border border-[var(--glass-border)] bg-[var(--c-card-solid)] px-2.5 py-1 text-ink" aria-label="Puan">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
                   key={star}
@@ -537,7 +537,7 @@ export function PersonalNotebook({
 
         {/* Düzenleme Araç Çubuğu */}
         {!readOnly && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--mag-border)] bg-bg px-3.5 py-2.5 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--glass-border)] bg-bg px-3.5 py-2.5 sm:px-5">
             <div className="relative flex flex-wrap items-center gap-2">
               <button type="button" onClick={addText} className="glass-btn min-h-10 px-3 text-xs">
                 + Yazı
@@ -606,7 +606,7 @@ export function PersonalNotebook({
 
         {/* Seçili Öğe Biçimlendirme Çubuğu */}
         {!readOnly && selected && (
-          <div className="no-scrollbar flex items-center gap-2.5 overflow-x-auto border-b-2 border-[var(--mag-border)] bg-card px-3.5 py-2 text-xs sm:flex-wrap sm:overflow-visible sm:px-5">
+          <div className="no-scrollbar flex items-center gap-2.5 overflow-x-auto border-b border-[var(--glass-border)] bg-card px-3.5 py-2 text-xs sm:flex-wrap sm:overflow-visible sm:px-5">
             {selected.type === "text" && (
               <>
                 <label className="flex shrink-0 items-center gap-1.5">
@@ -767,7 +767,7 @@ export function PersonalNotebook({
         {/* Not Defteri Sayfası (Serbest Tuval) */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {msg && (
-            <p className="mb-3 border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] px-4 py-2 text-center text-xs font-extrabold text-[var(--mag-yl-ink)]">
+            <p className="mb-3 border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] px-4 py-2 text-center text-xs font-extrabold text-[var(--mag-yl-ink)]">
               {msg}
             </p>
           )}
@@ -778,7 +778,7 @@ export function PersonalNotebook({
             onPointerUp={endDrag}
             onPointerCancel={endDrag}
             onClick={() => setSelectedId(null)}
-            className="relative mx-auto min-h-[22rem] w-full max-w-4xl touch-none overflow-hidden border-[3px] border-[var(--mag-border)] sm:aspect-[16/10] sm:min-h-[26rem]"
+            className="relative mx-auto min-h-[22rem] w-full max-w-4xl touch-none overflow-hidden border border-[var(--glass-border)] sm:aspect-[16/10] sm:min-h-[26rem]"
             style={{
               backgroundColor: tone.bg,
               color: tone.fg,
@@ -842,7 +842,7 @@ export function PersonalNotebook({
                           aria-label="360 derece döndür"
                           title="Tut ve 360° çevir"
                           onPointerDown={(e) => startDrag(e, it, "rotate")}
-                          className="flex h-9 w-9 cursor-grab items-center justify-center border-2 border-[var(--mag-border)] bg-[var(--mag-yellow)] text-sm font-extrabold text-[#15152b] active:cursor-grabbing"
+                          className="flex h-9 w-9 cursor-grab items-center justify-center border border-[var(--glass-border)] bg-[var(--mag-yellow)] text-sm font-extrabold text-[#15152b] active:cursor-grabbing"
                         >
                           ↻
                         </button>
@@ -899,7 +899,7 @@ export function PersonalNotebook({
                     ) : (
                       <div
                         onPointerDown={(e) => startDrag(e, it, "move")}
-                        className={`overflow-hidden border-[3px] border-[var(--mag-border)] bg-white ${
+                        className={`overflow-hidden border border-[var(--glass-border)] bg-white ${
                           readOnly ? "" : "cursor-grab active:cursor-grabbing"
                         }`}
                       >
@@ -915,7 +915,7 @@ export function PersonalNotebook({
                         aria-label="Boyutu değiştir"
                         title="Tut ve büyüt / küçült"
                         onPointerDown={(e) => startDrag(e, it, "resize")}
-                        className="absolute -right-4 -bottom-4 flex h-9 w-9 cursor-nwse-resize items-center justify-center border-2 border-[var(--mag-border)] bg-[var(--mag-cover-bg)] text-sm font-extrabold text-white"
+                        className="absolute -right-4 -bottom-4 flex h-9 w-9 cursor-nwse-resize items-center justify-center border border-[var(--glass-border)] bg-[var(--mag-cover-bg)] text-sm font-extrabold text-white"
                       >
                         ⤢
                       </button>

@@ -4,7 +4,7 @@ import { PageBand, PageHero } from "@/components/PageBand";
 export const metadata: Metadata = { title: "Gizlilik ve aydınlatma metni", alternates: { canonical: "/gizlilik" } };
 
 const H = ({ children }: { children: React.ReactNode }) => (
-  <h2 className="mt-8 border-t-2 border-[var(--mag-border)] pt-6 pb-2 font-display text-xl">{children}</h2>
+  <h2 className="mt-8 border-t border-[var(--glass-border)] pt-6 pb-2 font-display text-xl">{children}</h2>
 );
 
 export default function Privacy() {
@@ -13,7 +13,6 @@ export default function Privacy() {
       <PageHero
         tone="bot"
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Gizlilik" }]}
-        eyebrow={<span className="mag-badge mag-badge-preorder">KVKK &amp; ÇEREZLER</span>}
         title="Gizlilik ve aydınlatma metni"
         subtitle="Bu metin, Mangastik'in (mangastik.com) hangi kişisel verileri neden işlediğini şeffafça anlatır."
       />

@@ -10,7 +10,7 @@ type Opts = { yayinevi: Option[]; tur: Option[]; magaza: Option[]; kargo: boolea
 function Group({ title, name, options, selected, open, showStoreLogo }: { title: string; name: string; options: Option[]; selected: string[]; open?: boolean; showStoreLogo?: boolean }) {
   if (!options.length) return null;
   return (
-    <details open={open || selected.length > 0} className="border-b-2 border-[var(--mag-border)] py-3">
+    <details open={open || selected.length > 0} className="border-b border-[var(--glass-border)] py-3">
       <summary className="flex min-h-10 cursor-pointer items-center font-extrabold">{title}</summary>
       <div className="mt-1 space-y-0.5 pr-2 lg:max-h-64 lg:overflow-y-auto">
         {options.map((o) => (
@@ -76,7 +76,7 @@ export function FilterPanel({ f, opts }: { f: Filters; opts: Opts }) {
         {f.q && <input type="hidden" name="q" value={f.q} />}
         {f.sort !== "populer" && <input type="hidden" name="sirala" value={f.sort} />}
 
-        <div className="flex items-center justify-between border-b-2 border-[var(--mag-border)] pb-3">
+        <div className="flex items-center justify-between border-b border-[var(--glass-border)] pb-3">
           <h2 className="font-display text-xl">Filtreler</h2>
           <div className="flex items-center gap-3">
             {n > 0 && <Link href={filterUrl(f, CLEAR)} className="book-a text-xs">Temizle</Link>}
@@ -92,7 +92,7 @@ export function FilterPanel({ f, opts }: { f: Filters; opts: Opts }) {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-2">
-          <fieldset className="border-b-2 border-[var(--mag-border)] pb-3">
+          <fieldset className="border-b border-[var(--glass-border)] pb-3">
             <legend className="sr-only">Hızlı filtreler</legend>
             <Check name="stok" on={f.stok}>Stokta olanlar</Check>
             {(opts.kargo || f.kargo) && <Check name="kargo" on={f.kargo}>Kargo bedava</Check>}
@@ -100,7 +100,7 @@ export function FilterPanel({ f, opts }: { f: Filters; opts: Opts }) {
             <Check name="yenistok" on={f.yenistok}>Stoka geri dönenler</Check>
             <Check name="bitti" on={f.bitti}>Tamamlanmış seri</Check>
           </fieldset>
-          <fieldset className="border-b-2 border-[var(--mag-border)] py-3">
+          <fieldset className="border-b border-[var(--glass-border)] py-3">
             <legend className="float-left mb-2 w-full text-sm font-extrabold">Fiyat aralığı (TL)</legend>
             <div className="clear-both grid grid-cols-2 gap-2">
               <input name="min" inputMode="numeric" defaultValue={f.min ?? ""} placeholder="En az" aria-label="En az fiyat" className="mag-input w-full" />

@@ -222,10 +222,10 @@ export function VolumeDetailView({
           </div>
 
           {volumes.length > 1 && (
-            <div className="border-t-2 border-current/25 pt-3">
+            <div className="border-t border-current/30 pt-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-extrabold tracking-wide uppercase">
+                  <span className="text-sm font-bold">
                     Ciltler ({volumes.length})
                   </span>
                   {pages > 1 && (
@@ -252,8 +252,8 @@ export function VolumeDetailView({
                     </div>
                   )}
                 </div>
-                <Link href={`/seri/${series.slug}`} className="btn-primary text-xs">
-                  Seriyi en ucuza tamamla →
+                <Link href={`/seri/${series.slug}`} className="glass-btn text-xs">
+                  Seriyi en ucuza tamamla
                 </Link>
               </div>
 
@@ -282,16 +282,16 @@ export function VolumeDetailView({
       <PageBand tone="wh" innerClassName="space-y-6">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
           {/* SOL SÜTUN: Kapak + Künye */}
-          <section className="mag-panel p-4 sm:p-5">
+          <section>
             <div className="flex gap-4 lg:flex-col">
-              <div className="mag-cv w-28 shrink-0 sm:w-36 lg:mx-auto lg:w-52">
+              <div className="mag-cv w-28 shrink-0 sm:w-36 lg:w-full lg:max-w-72">
                 <Cover
                   key={cur.v.id}
                   title={cur.v.seriesTitle}
                   number={cur.v.number}
                   url={cur.v.coverUrl}
                   fillContainer
-                  sizes="(max-width: 640px) 112px, (max-width: 1024px) 150px, 210px"
+                  sizes="(max-width: 640px) 112px, (max-width: 1024px) 150px, 288px"
                   priority
                   out={cur.v.price === null}
                   borrowed={cur.v.borrowed}
@@ -310,7 +310,7 @@ export function VolumeDetailView({
                   )}
                 </h1>
 
-                <dl className="mt-3 space-y-1.5 border-t-2 border-[var(--mag-border)] pt-3 text-xs sm:text-sm">
+                <dl className="mt-3 space-y-1.5 border-t border-[var(--glass-border)] pt-3 text-xs sm:text-sm">
                   {series.author && (
                     <div className="flex gap-2">
                       <dt className="w-16 shrink-0 font-bold text-muted">Yazar</dt>
@@ -349,7 +349,7 @@ export function VolumeDetailView({
               </div>
             </div>
 
-            <p className="mt-4 hidden border-t-2 border-line pt-3.5 text-xs leading-relaxed text-muted lg:block">
+            <p className="mt-4 hidden border-t border-line pt-3.5 text-sm leading-relaxed text-muted lg:block">
               {series.summary}
             </p>
 
@@ -359,14 +359,14 @@ export function VolumeDetailView({
               const hasResumeInTr = Boolean(series.animeResumeVolume && series.animeResumeVolume <= maxTrVol);
               if (noAnime) {
                 return (
-                  <div className="mt-4 border-2 border-line bg-bg p-3.5 text-xs leading-relaxed text-muted">
+                  <div className="mt-4 border-t border-line pt-3.5 text-sm leading-relaxed text-muted">
                     <p className="font-extrabold text-ink">Anime uyarlaması</p>
                     <p className="mt-1 whitespace-pre-line">{series.animeNote}</p>
                   </div>
                 );
               }
               return (
-                <div className="mt-4 border-2 border-[var(--mag-yl-ink)] bg-[var(--mag-yl-bg)] p-3.5 text-xs leading-relaxed text-[var(--mag-yl-ink)]">
+                <div className="mt-4 bg-[var(--mag-yl-bg)] p-3.5 text-sm leading-relaxed text-[var(--mag-yl-ink)]">
                   <p className="font-extrabold">Anime sonrası nereden devam etmeli?</p>
                   <p className="mt-1 whitespace-pre-line opacity-95">
                     {series.animeNote || `Anime sonrası ${series.animeResumeVolume}. ciltten devam edebilirsin.`}
@@ -376,7 +376,7 @@ export function VolumeDetailView({
                       href={`/seri/${series.slug}?basla=${series.animeResumeVolume}`}
                       className="mt-2 inline-block font-extrabold underline decoration-2 underline-offset-3"
                     >
-                      {series.animeResumeVolume}. ciltten en ucuza tamamla →
+                      {series.animeResumeVolume}. ciltten en ucuza tamamla
                     </Link>
                   ) : series.animeResumeVolume && maxTrVol > 0 ? (
                     <p className="mt-1.5 font-bold opacity-85">
@@ -393,12 +393,12 @@ export function VolumeDetailView({
             <section className="mag-panel-hard p-4 sm:p-6">
               {/* AMAZON HER ZAMAN EN ÜSTTE — FİYATI NE OLURSA OLSUN AVANTAJLI FİYAT */}
               {(amazonOffer || amazonLink) && (
-                <div className="mb-4 border-2 border-[var(--c-drop)] bg-[var(--best-bg)] p-3.5 sm:p-4">
+                <div className="mb-4 bg-[var(--best-bg)] p-3.5 sm:p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                         <StoreLogo slug="amazon-tr" name="Amazon.com.tr" size="md" variant="full" />
-                        <span className="mag-badge mag-badge-ok">★ Avantajlı Fiyat</span>
+                        <span className="mag-badge mag-badge-ok">Avantajlı Fiyat</span>
                       </div>
 
                       {amazonOffer ? (
@@ -427,7 +427,7 @@ export function VolumeDetailView({
                         rel="sponsored nofollow noopener"
                         className="btn-primary w-full px-6 text-sm sm:w-auto"
                       >
-                        Amazon&apos;da Gör ↗
+                        Amazon&apos;da Gör
                       </a>
                     ) : amazonLink ? (
                       <a
@@ -437,7 +437,7 @@ export function VolumeDetailView({
                         onClick={() => trackDirectClick(amazonLink)}
                         className="btn-primary w-full px-6 text-sm sm:w-auto"
                       >
-                        {amazonLink.directProduct ? "Amazon'da Ürüne Git ↗" : "Amazon'da Gör ↗"}
+                        {amazonLink.directProduct ? "Amazon'da Ürüne Git" : "Amazon'da Gör"}
                       </a>
                     ) : null}
                   </div>
@@ -450,11 +450,11 @@ export function VolumeDetailView({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                         <StoreLogo slug={best.storeSlug} name={best.store} size="sm" />
-                        <span className="text-muted">En ucuz · <b className="text-ink">{best.store}</b></span>
-                        {cur.v.isPreorder && <span className="mag-badge mag-badge-preorder">Ön Sipariş</span>}
+                        <span className="text-muted">En ucuz: <b className="text-ink">{best.store}</b></span>
+                        {cur.v.isPreorder && <span className="mag-badge mag-badge-preorder">Ön sipariş</span>}
                         {cur.v.isNew && <span className="mag-badge mag-badge-new">Yeni</span>}
                         {cur.v.realDropPct >= 5 && (
-                          <span className="mag-badge mag-badge-drop">Gerçek İndirim -%{cur.v.realDropPct}</span>
+                          <span className="mag-badge mag-badge-drop">%{cur.v.realDropPct} düştü</span>
                         )}
                         {cur.v.restocked && <span className="mag-badge mag-badge-info">Stoka geri döndü</span>}
                       </div>
@@ -483,7 +483,7 @@ export function VolumeDetailView({
                       rel="sponsored nofollow noopener"
                       className={`${amazonOffer || amazonLink ? "glass-btn" : "btn-primary"} w-full px-6 text-sm sm:w-auto`}
                     >
-                      Mağazaya git ↗
+                      Mağazaya git
                     </a>
                   </div>
                 )
@@ -500,15 +500,15 @@ export function VolumeDetailView({
                 </div>
               )}
 
-              <div className="mt-4 border-t-2 border-[var(--mag-border)] pt-4">
+              <div className="mt-4 border-t border-[var(--glass-border)] pt-4">
                 <BookActions key={cur.v.id} volumeId={cur.v.id} slug={cur.v.slug} best={best?.price ?? null} api={api} />
               </div>
             </section>
 
             {/* MAĞAZA KARŞILAŞTIRMA LİSTESİ (1. SIRADA HER ZAMAN AMAZON) */}
-            <section className="mag-panel p-4 sm:p-5">
-              <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-[var(--mag-border)] pb-2.5">
-                <h2 className="font-display text-lg sm:text-xl">
+            <section>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="mag-section-h2">
                   Mağaza fiyatları ({inStockCount} stokta)
                 </h2>
                 <p className="text-xs font-medium text-muted" aria-live="polite">
@@ -533,8 +533,8 @@ export function VolumeDetailView({
                         <StoreLogo slug="amazon-tr" name={amazonOffer.store} size="md" variant="full" />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="mag-badge mag-badge-ok">★ Avantajlı Fiyat</span>
-                            {amazonOffer.isPreorder && <span className="mag-badge mag-badge-preorder">Ön Sipariş</span>}
+                            <span className="mag-badge mag-badge-ok">Avantajlı Fiyat</span>
+                            {amazonOffer.isPreorder && <span className="mag-badge mag-badge-preorder">Ön sipariş</span>}
                           </div>
                           <p
                             className={`mt-0.5 text-xs font-semibold ${
@@ -559,9 +559,9 @@ export function VolumeDetailView({
                         </div>
                         <span
                           aria-hidden
-                          className="inline-flex min-h-9 items-center border-2 border-[var(--c-drop)] bg-[var(--c-drop)] px-3 text-xs font-extrabold text-white dark:text-[#0b1f12]"
+                          className="inline-flex min-h-9 items-center bg-[var(--c-drop)] px-3 text-xs font-bold text-white dark:text-[#0b1f12]"
                         >
-                          Git ›
+                          Git
                         </span>
                       </div>
                     </a>
@@ -580,7 +580,7 @@ export function VolumeDetailView({
                         <StoreLogo slug="amazon-tr" name={amazonLink.name} size="md" variant="full" />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="mag-badge mag-badge-ok">★ Avantajlı Fiyat</span>
+                            <span className="mag-badge mag-badge-ok">Avantajlı Fiyat</span>
                           </div>
                           <p className="mt-0.5 text-xs font-semibold text-drop">
                             Prime ile hızlı &amp; ücretsiz teslimat
@@ -596,9 +596,9 @@ export function VolumeDetailView({
                         </div>
                         <span
                           aria-hidden
-                          className="inline-flex min-h-9 items-center border-2 border-[var(--c-drop)] bg-[var(--c-drop)] px-3 text-xs font-extrabold text-white dark:text-[#0b1f12]"
+                          className="inline-flex min-h-9 items-center bg-[var(--c-drop)] px-3 text-xs font-bold text-white dark:text-[#0b1f12]"
                         >
-                          {amazonLink.directProduct ? "Ürüne git ›" : "Git ›"}
+                          {amazonLink.directProduct ? "Ürüne git" : "Git"}
                         </span>
                       </div>
                     </a>
@@ -628,8 +628,8 @@ export function VolumeDetailView({
                               <span className="break-words text-sm font-extrabold text-ink sm:text-[0.95rem]">
                                 {o.store}
                               </span>
-                              {isBest && <span className="mag-badge mag-badge-ok">En Ucuz</span>}
-                              {o.isPreorder && <span className="mag-badge mag-badge-preorder">Ön Sipariş</span>}
+                              {isBest && <span className="mag-badge mag-badge-ok">En ucuz</span>}
+                              {o.isPreorder && <span className="mag-badge mag-badge-preorder">Ön sipariş</span>}
                               {o.sponsored && <span className="mag-badge mag-badge-yl">Sponsorlu</span>}
                             </div>
                             <p
@@ -655,9 +655,9 @@ export function VolumeDetailView({
                           </div>
                           <span
                             aria-hidden
-                            className="inline-flex min-h-9 items-center border-2 border-[var(--mag-border)] bg-bg px-3 text-xs font-extrabold text-ink"
+                            className="inline-flex min-h-9 items-center border border-[var(--glass-border)] bg-bg px-3 text-xs font-extrabold text-ink"
                           >
-                            Git ›
+                            Git
                           </span>
                         </div>
                       </a>
@@ -682,14 +682,14 @@ export function VolumeDetailView({
         </div>
 
         {/* Fiyat Geçmişi Grafiği + Mobil Özet */}
-        <div className="grid gap-5">
-          <section className="mag-panel p-4 sm:p-5">
-            <h2 className="mb-3.5 border-b-2 border-[var(--mag-border)] pb-2.5 font-display text-lg sm:text-xl">
+        <div className="grid gap-6 border-t border-line pt-6">
+          <section>
+            <h2 className="mag-section-h2 mb-3.5">
               Fiyat geçmişi
             </h2>
             <PriceChart key={cur.v.id} points={cur.points} stores={cur.stores} now={cur.now} />
           </section>
-          <p className="mag-panel p-4 text-xs leading-relaxed text-muted lg:hidden">
+          <p className="text-sm leading-relaxed text-muted lg:hidden">
             {series.summary}
           </p>
         </div>

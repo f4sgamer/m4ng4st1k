@@ -60,7 +60,7 @@ export default async function AffiliateAdminPage() {
           bağlantılar otomatik olarak senin gelir ortaklığı kodunla çalışır; kod değişikliği veya yeniden yayınlama gerekmez.
         </p>
 
-        <dl className="mt-5 grid grid-cols-2 gap-4 border-t-2 border-line pt-4 sm:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-4">
           <div>
             <dt className="text-xs font-bold text-muted">Pazaryeri tıklama (7 gün)</dt>
             <dd className="mt-0.5 font-display text-2xl text-ink">{partnerClicks7}</dd>
@@ -184,7 +184,7 @@ export default async function AffiliateAdminPage() {
                 </AdminForm>
 
                 {sampleUrl && (
-                  <div className="mt-3 space-y-1 border-2 border-line bg-bg/50 px-3 py-2 text-xs">
+                  <div className="mt-3 space-y-1 border border-line bg-bg/50 px-3 py-2 text-xs">
                     <div>
                       <span className="font-bold text-muted">Örnek arama linki (“Berserk 1. Cilt”): </span>
                       <a
@@ -256,7 +256,7 @@ export default async function AffiliateAdminPage() {
         </AdminForm>
 
         {amazonLinks.items.length > 0 && (
-          <div className="overflow-x-auto border-t-2 border-line pt-4">
+          <div className="overflow-x-auto border-t border-line pt-4">
             <table className="adm">
               <thead>
                 <tr>
@@ -441,7 +441,7 @@ export default async function AffiliateAdminPage() {
         </AdminForm>
 
         {adsTxtPreview && (
-          <div className="border-2 border-line bg-bg/50 px-3 py-2 text-xs">
+          <div className="border border-line bg-bg/50 px-3 py-2 text-xs">
             <span className="font-bold text-muted">Otomatik </span>
             <a href="/ads.txt" target="_blank" rel="noopener noreferrer" className="font-mono text-accent2 underline">
               /ads.txt

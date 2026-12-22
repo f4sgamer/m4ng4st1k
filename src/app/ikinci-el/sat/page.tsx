@@ -53,7 +53,7 @@ export default async function SellPage({ searchParams }: Props) {
         subtitle="Güvenli kargoda satıcı komisyonu yalnızca %5 (tavan 125 TL), elden teslimde %0. Katalogdan seç, ISBN gir veya kitaplığından tek tıkla aktar."
         actions={
           <Link href="/ikinci-el/komisyonlar" className="glass-btn text-xs">
-            Ücret hesaplayıcı →
+            Ücret hesaplayıcı
           </Link>
         }
       />

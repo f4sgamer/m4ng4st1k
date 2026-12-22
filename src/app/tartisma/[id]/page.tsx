@@ -63,12 +63,12 @@ export default async function ThreadPage({ params }: Props) {
         {/* Konu bilgisi: tür, seri, kaç kişi konuşuyor */}
         <div className="flex flex-wrap items-center gap-2">
           <span className={`talk-chip talk-ava-${kindTone}`}>{THREAD_KIND_LABEL[t.kind] ?? "Tartışma"}</span>
-          <Link href={`/seri/${t.seriesSlug}`} className="talk-chip hover:underline">📚 {t.seriesTitle}</Link>
+          <Link href={`/seri/${t.seriesSlug}`} className="talk-chip hover:underline">{t.seriesTitle}</Link>
           {t.volumeSlug && t.volumeNumber !== null && (
             <Link href={`/manga/${t.volumeSlug}`} className="talk-chip hover:underline">{volumeShort(t.volumeNumber, t.volumeLabel)}</Link>
           )}
-          {t.pinned && <span className="talk-chip">📌 Sabit</span>}
-          {t.locked && <span className="talk-chip">🔒 Kapalı</span>}
+          {t.pinned && <span className="talk-chip">Sabit</span>}
+          {t.locked && <span className="talk-chip">Kapalı</span>}
           {t.hidden && <span className="talk-chip talk-ava-brand">Gizli</span>}
           <span className="ml-auto inline-flex items-center gap-2 text-xs font-bold">
             <span className="flex -space-x-2">
@@ -85,7 +85,7 @@ export default async function ThreadPage({ params }: Props) {
             <div className="talk-meta">
               <UserTag handle={t.handle} shelfPublic={t.shelfPublic} />
               <span className="talk-dim">konuyu açtı · <time dateTime={t.createdAt}>{timeAgo(t.createdAt)}</time></span>
-              {t.spoilerUpTo !== null && <span className="talk-chip !py-0 !text-[10px]">⚠ {spoilerLabel(t.spoilerUpTo)}</span>}
+              {t.spoilerUpTo !== null && <span className="talk-chip !py-0 !text-[10px]">{spoilerLabel(t.spoilerUpTo)}</span>}
             </div>
             <h1 className="font-display text-2xl leading-tight sm:text-3xl">{t.title}</h1>
             {t.body && (
@@ -102,13 +102,13 @@ export default async function ThreadPage({ params }: Props) {
         </article>
 
         {progress > 0 && (
-          <p className="mx-auto w-fit rounded-full border-2 border-[var(--mag-border)] bg-[var(--c-card-solid)] px-3 py-1 text-center text-xs font-semibold">
-            🛡️ {progress}. cilde kadar okudun; daha ilerisini anlatan yorumlar bulanık görünür.
+          <p className="mx-auto w-fit rounded-full border border-[var(--glass-border)] bg-[var(--c-card-solid)] px-3 py-1 text-center text-xs font-semibold">
+            {progress}. cilde kadar okudun; daha ilerisini anlatan yorumlar bulanık görünür.
           </p>
         )}
 
         <section aria-labelledby="yorumlar" className="space-y-5">
-          <h2 id="yorumlar" className="flex items-center gap-3 text-xs font-extrabold tracking-widest uppercase">
+          <h2 id="yorumlar" className="flex items-center gap-3 text-xs font-extrabold">
             <span className="h-[2.5px] flex-1 bg-[var(--mag-border)]" />
             {posts.length ? `${posts.length} cevap` : "Cevaplar"}
             <span className="h-[2.5px] flex-1 bg-[var(--mag-border)]" />
@@ -133,7 +133,7 @@ export default async function ThreadPage({ params }: Props) {
         </section>
 
         {t.locked ? (
-          <p className="talk-bubble text-sm font-semibold">🔒 Bu başlık yorumlara kapatıldı.</p>
+          <p className="talk-bubble text-sm font-semibold">Bu başlık yorumlara kapatıldı.</p>
         ) : problem ? (
           <CannotPost problem={problem} back={`/tartisma/${t.id}`} />
         ) : (
@@ -147,7 +147,7 @@ export default async function ThreadPage({ params }: Props) {
         )}
 
         {isAdmin && (
-          <div className="flex flex-wrap gap-2 border-t-2 border-line pt-4">
+          <div className="flex flex-wrap gap-2 border-t border-line pt-4">
             <span className="text-xs font-extrabold">Yönetici:</span>
             {(["pinned", "locked", "hidden"] as const).map((flag) => (
               <form key={flag} action={threadFlagsAction}>

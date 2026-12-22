@@ -152,25 +152,24 @@ export function SeriesCompleter({
         )}
 
         {/* Toplam Fiyat */}
-        <div className="mt-3.5 border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] p-3.5 text-[var(--mag-yl-ink)]">
+        <div className="mt-3.5 bg-[var(--mag-yl-bg)] p-3.5 text-[var(--mag-yl-ink)]">
           <p className="mag-price text-3xl sm:text-[2.1rem]" aria-live="polite">
             {formatPrice(activePlan.total ?? activePlan.subtotal)}
           </p>
           <p className="mt-1 text-xs font-semibold opacity-90">
             {activePlan.total !== null ? (
               <>
-                Ürünler {formatPrice(activePlan.subtotal)}
                 {activePlan.total === activePlan.subtotal
-                  ? " · Kargo dahil (Ücretsiz)"
-                  : ` · Kargo hariç (+${formatPrice(activePlan.total - activePlan.subtotal)})`}
+                  ? "Kargo ücretsiz"
+                  : `Kargo dahil: ürünler ${formatPrice(activePlan.subtotal)}, kargo ${formatPrice(activePlan.total - activePlan.subtotal)}`}
               </>
             ) : (
-              "Kargo hariç toplam (kargo mağaza sepetinde hesaplanır)"
+              "Kargo hariç. Kargo ücreti mağazanın sepetinde belli olur."
             )}
           </p>
           {shippingSaving > 0 && mode === "optimal" && (
             <p className="mt-1.5 text-xs font-extrabold">
-              ✓ Mağaza birleştirme ile {formatPrice(shippingSaving)} kargo tasarrufu!
+              Daha az mağazadan alarak {formatPrice(shippingSaving)} kargo tasarrufu
             </p>
           )}
         </div>
@@ -206,7 +205,7 @@ export function SeriesCompleter({
                 const pctFree = b.freeThreshold ? Math.min(100, Math.round((b.subtotal / b.freeThreshold) * 100)) : 0;
 
                 return (
-                  <li key={b.storeId} className="border-2 border-[var(--mag-border)] bg-bg p-3">
+                  <li key={b.storeId} className="border-t border-line pt-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <StoreLogo slug={b.storeSlug} name={b.store} size="sm" />
@@ -228,15 +227,15 @@ export function SeriesCompleter({
                     {/* Ücretsiz kargo eşiği ilerleme çubuğu */}
                     {b.freeThreshold !== null && (
                       <div className="mt-2.5">
-                        <div className="h-2.5 w-full overflow-hidden border border-[var(--mag-border)] bg-card">
+                        <div className="h-1.5 w-full overflow-hidden bg-line">
                           <div
-                            className={`h-full transition-all ${remainingFree === 0 ? "bg-[var(--c-drop)]" : "bg-[var(--mag-yellow)]"}`}
+                            className={`h-full transition-all ${remainingFree === 0 ? "bg-[var(--c-drop)]" : "bg-[var(--c-accent2)]"}`}
                             style={{ width: `${pctFree}%` }}
                           />
                         </div>
                         <p className="mt-1 text-[11px] text-muted">
                           {remainingFree === 0 ? (
-                            <span className="font-extrabold text-drop">✓ Ücretsiz kargo limitine ulaştın!</span>
+                            <span className="font-extrabold text-drop">Kargo ücretsiz</span>
                           ) : (
                             <>Ücretsiz kargo için <b>{formatPrice(remainingFree)}</b> kaldı</>
                           )}
@@ -258,7 +257,6 @@ export function SeriesCompleter({
                           >
                             <span>{vol?.name ?? "Cilt"}</span>
                             <span className="mag-price text-xs text-price">{formatPrice(it.price)}</span>
-                            <span aria-hidden>↗</span>
                           </a>
                         );
                       })}
@@ -273,14 +271,14 @@ export function SeriesCompleter({
                       )}
                     </div>
 
-                    <div className="mt-3 flex flex-wrap gap-2 border-t-2 border-line pt-2.5">
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-2.5">
                       <a
                         href={`/git/${sortedItems[0].listingId}`}
                         target="_blank"
                         rel="sponsored nofollow noopener"
                         className="btn-primary flex-1 text-center text-xs"
                       >
-                        {b.store} sayfasına git ↗
+                        {b.store} sayfasına git
                       </a>
                       {sortedItems.length > 1 && (
                         <button
@@ -289,7 +287,7 @@ export function SeriesCompleter({
                           className="glass-btn hidden text-xs md:inline-flex"
                           title="Bu mağazadaki ilk 5 cildi yeni sekmelerde açar"
                         >
-                          {sortedItems.length <= 5 ? `${sortedItems.length} cildi aç ↗` : "İlk 5 cildi aç ↗"}
+                          {sortedItems.length <= 5 ? `${sortedItems.length} cildi aç` : "İlk 5 cildi aç"}
                         </button>
                       )}
                     </div>
@@ -305,7 +303,7 @@ export function SeriesCompleter({
         </div>
 
         {/* Hızlı Seçim Sıfırlama */}
-        <div className="mt-4 flex flex-wrap gap-2 border-t-2 border-line pt-3 text-xs">
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3 text-xs">
           {(fromVol !== null || toVol !== null) && (
             <button type="button" onClick={() => applyRange(null, null)} className="glass-btn min-h-9 px-3 text-xs">
               Tüm ciltleri dahil et
@@ -341,7 +339,7 @@ export function SeriesCompleter({
             );
           }
           return (
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-[2.5px] border-[var(--mag-yl-ink)] bg-[var(--mag-yl-bg)] px-4 py-3.5 text-sm text-[var(--mag-yl-ink)]">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3 bg-[var(--mag-yl-bg)] px-4 py-3.5 text-sm text-[var(--mag-yl-ink)]">
               <div className="min-w-0 flex-1">
                 <p className="font-extrabold">Anime sonrası devam rehberi</p>
                 <p className="mt-1 whitespace-pre-line text-xs leading-relaxed opacity-95 sm:text-sm">
@@ -367,7 +365,7 @@ export function SeriesCompleter({
         })()}
 
         {/* Hızlı Seri Tamamlama Kontrolleri */}
-        <div className="mag-panel mb-5 flex flex-wrap items-center justify-between gap-3 p-3.5 text-xs">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             {mine ? (
               <>
@@ -380,12 +378,12 @@ export function SeriesCompleter({
                   {mine.favorite ? "★ Takip ediliyor" : "+ Seriyi takip et"}
                 </button>
                 <span className="px-1 font-medium text-muted">
-                  <b className="text-ink">{mine.owned.length} / {volumes.length}</b> cilt kitaplığında · hesap eksikleri kapsar
+                  <b className="text-ink">{mine.owned.length} / {volumes.length}</b> cilt kitaplığında, hesap eksikleri kapsar
                 </span>
               </>
             ) : (
               <Link href={`/giris?don=${encodeURIComponent(`/seri/${slug}`)}`} className="glass-btn text-xs">
-                Kitaplığını kaydetmek için giriş yap →
+                Kitaplığını kaydetmek için giriş yap
               </Link>
             )}
           </div>
@@ -432,7 +430,7 @@ export function SeriesCompleter({
         {error && <p role="alert" className="mb-4 text-sm font-bold text-price">{error}</p>}
 
         {/* Cilt Kartları Izgarası */}
-        <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 xl:grid-cols-4">
           {volumes.map((v, i) => {
             const o = activePlan.picks.get(v.id) ?? cheapest.get(v.id);
             const inRange = (fromVol === null || v.number >= fromVol) && (toVol === null || v.number <= toVol);
@@ -443,10 +441,10 @@ export function SeriesCompleter({
             return (
               <li
                 key={v.id}
-                className={`mag-panel flex flex-col p-2.5 transition-opacity ${included ? "" : "opacity-60"}`}
+                className={`flex flex-col transition-opacity ${included ? "" : "opacity-60"}`}
               >
                 <Link href={`/manga/${v.slug}`} prefetch={false} aria-label={v.name} className="mag-cv block">
-                  <Cover title={v.title} number={v.number} url={v.coverUrl} fillContainer eager={i < 8} out={!o} borrowed={v.borrowed} />
+                  <Cover title={v.title} number={v.number} url={v.coverUrl} fillContainer eager={i < 8} out={!o} hideOut borrowed={v.borrowed} />
                 </Link>
                 <div className="flex flex-1 flex-col pt-2.5">
                   <Link href={`/manga/${v.slug}`} prefetch={false} className="text-sm font-extrabold hover:underline">
@@ -472,7 +470,7 @@ export function SeriesCompleter({
                         rel="sponsored nofollow noopener"
                         className="glass-btn w-full justify-center text-xs text-accent2"
                       >
-                        Mağazaya git ↗
+                        Mağazaya git
                       </a>
                     ) : mine ? (
                       <button
@@ -484,7 +482,8 @@ export function SeriesCompleter({
                       </button>
                     ) : null}
 
-                    <button
+                    {/* Giriş yapmamışken düğme yalnızca hesaba katmaya yarar; fiyatı olmayan cilt hesaba giremez. */}
+                    {(mine || o) && <button
                       type="button"
                       onClick={() => toggleVolume(v.id)}
                       className={`glass-btn w-full justify-center text-xs ${
@@ -504,7 +503,7 @@ export function SeriesCompleter({
                         : included
                           ? "✓ Hesapta"
                           : "+ Hesaba kat"}
-                    </button>
+                    </button>}
                   </div>
                 </div>
               </li>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { bestDiscounts } from "@/db/queries";
+import { bestDiscount } from "@/lib/discount";
 import { FaqList, LandingSection, RelatedLandings, VolumeGrid } from "@/components/LandingBits";
 import { PageHero } from "@/components/PageBand";
 import { SITE_URL } from "@/lib/config";
@@ -24,14 +25,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function DiscountMangaPage() {
   const drops = await bestDiscounts(48);
   const ay = monthYearTr();
-  const pct = (v: (typeof drops)[number]) =>
-    Math.max(v.realDropPct ?? 0, v.listPrice && v.price != null && v.listPrice > v.price ? Math.round((1 - v.price / v.listPrice) * 100) : 0);
+  const pct = (v: (typeof drops)[number]) => bestDiscount(v)?.pct ?? 0;
   const top = drops[0];
 
   const faq = [
     {
       q: "Mangastik'teki indirimler gerçek mi?",
-      a: "Evet. Her cildin fiyat geçmişini tutuyoruz; bir cildi yalnızca son 24 saatte ya da son 90 günde gerçekten daha pahalıya satıldıysa veya liste fiyatının altındaysa indirimli sayıyoruz. Önce fiyatı artırıp sonra 'indirim' gösterilen sahte kampanyaları böylece ayıklıyoruz.",
+      a: "Evet. Her cildin mağaza mağaza fiyat geçmişini tutuyoruz; bir cildi yalnızca bugünkü en düşük fiyatı, mağazaların son 90 gündeki kendi fiyatlarının altına indiyse ya da liste fiyatının altındaysa indirimli sayıyoruz. Aynı cildi pahalıya satan tek bir mağaza yüzünden indirim göstermiyoruz.",
     },
     {
       q: "Bugünün en büyük manga indirimi hangisi?",
@@ -87,7 +87,7 @@ export default async function DiscountMangaPage() {
         more={{ href: "/ara?dip=1", label: "Filtreleyerek ara" }}
         tone="mag-pk"
       >
-        {drops.length > 0 ? <VolumeGrid items={drops} /> : <p className="text-sm">Şu an doğrulanmış bir indirim yok; liste her gün güncellenir.</p>}
+        {drops.length > 0 ? <VolumeGrid items={drops} listDiscount /> : <p className="text-sm">Şu an doğrulanmış bir indirim yok; liste her gün güncellenir.</p>}
       </LandingSection>
 
       <FaqList items={faq} />

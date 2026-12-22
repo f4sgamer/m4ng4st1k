@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { VolumeCard } from "@/db/queries";
+import { bestDiscount } from "@/lib/discount";
 import { formatPrice, volumeName } from "@/lib/text";
 import { Cover } from "./Cover";
 import { StoreLogo } from "./StoreLogo";
 
 export function MangaCard({
   v,
-  note,
+  listDiscount,
   eager,
   showShip,
   forceNew,
@@ -14,25 +15,23 @@ export function MangaCard({
 }: {
   v: VolumeCard;
   eager?: boolean;
-  note?: number;
+  /** Liste fiyatına göre indirim de sayılsın (indirim listeleri); aksi halde yalnızca fiyat geçmişi. */
+  listDiscount?: boolean;
   showShip?: boolean;
   forceNew?: boolean;
   large?: boolean;
 }) {
-  const realDrop = Math.max(v.realDropPct ?? 0, note ?? 0);
-  const badge = v.isPreorder
-    ? { text: "Ön Sipariş", cls: "mag-badge-preorder" }
-    : (forceNew || v.isNew)
-      ? { text: "Yeni", cls: "mag-badge-new" }
-      : realDrop >= 5
-        ? { text: `-%${realDrop}`, cls: "mag-badge-drop font-display" }
+  const discount = bestDiscount(v, { list: Boolean(listDiscount) });
+  // Kapakta tek etiket: indirim > ön sipariş > yeni > stoka döndü. Stok durumunu kapak ve fiyat satırı zaten söylüyor.
+  const badge = discount
+    ? { text: `%${discount.pct}`, cls: "mag-badge-drop font-display" }
+    : v.isPreorder
+      ? { text: "Ön sipariş", cls: "mag-badge-preorder" }
+      : forceNew || v.isNew
+        ? { text: "Yeni", cls: "mag-badge-new" }
         : v.restocked
           ? { text: "Stoka döndü", cls: "mag-badge-info" }
-          : v.oop
-            ? { text: "Baskı tükendi", cls: "mag-badge-ink" }
-            : null;
-
-  const secondaryNew = (forceNew || v.isNew) && realDrop >= 5;
+          : null;
 
   return (
     <Link
@@ -48,18 +47,12 @@ export function MangaCard({
           eager={eager}
           fillContainer
           out={v.price === null}
+          hideOut
           borrowed={v.borrowed}
           sizes={large ? "(max-width: 640px) 172px, 240px" : "(max-width: 640px) 46vw, 210px"}
         />
         {badge && (
-          <span className={`mag-badge absolute top-0 right-0 z-10 border-0 ${badge.cls}`}>
-            {badge.text}
-          </span>
-        )}
-        {secondaryNew && (
-          <span className="mag-badge mag-badge-preorder absolute bottom-0 left-0 z-10 border-0 font-display">
-            -%{realDrop}
-          </span>
+          <span className={`mag-badge absolute top-0 right-0 z-10 ${badge.cls}`}>{badge.text}</span>
         )}
       </div>
 
@@ -79,9 +72,7 @@ export function MangaCard({
               <span className={`mag-price ${large ? "text-2xl" : "text-[1.35rem]"}`}>
                 {formatPrice(v.price)}
               </span>
-              {realDrop >= 5 && v.prevPrice && v.prevPrice > v.price && (
-                <s className="mag-sm text-xs">{formatPrice(v.prevPrice)}</s>
-              )}
+              {discount && <s className="mag-sm text-xs">{formatPrice(discount.from)}</s>}
             </div>
             {showShip && v.shipTotal !== null && (
               <span className="mag-sm block text-xs">Kargo dahil {formatPrice(v.shipTotal)}</span>

@@ -83,12 +83,11 @@ export default async function SecondhandMarketPage({ searchParams }: { searchPar
       <PageHero
         tone="yl"
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "İkinci El Pazarı" }]}
-        eyebrow={<span className="mag-badge mag-badge-ink">Yalnızca %5 Satıcı Komisyonu · İadede %100 Güvence İadesi</span>}
         title="İkinci El Manga Pazarı"
-        subtitle="Okuyup bitirdiğin mangaları 30 saniyede sat, eksik ciltlerini sıfırından ucuza tamamla. Kargo kodlu güvenli ödeme, şeffaf ve tavanlı ücretler."
+        subtitle="Okuyup bitirdiğin mangaları sat, eksik ciltlerini sıfırından ucuza tamamla."
         actions={
           <>
-            <Link href="/ikinci-el/sat" className="btn-primary text-xs sm:text-sm">+ 30 Saniyede Manga Sat</Link>
+            <Link href="/ikinci-el/sat" className="btn-primary text-xs sm:text-sm">Manga sat</Link>
             {user && <Link href="/ikinci-el/toplu" className="glass-btn text-xs">Kitaplığından toplu sat</Link>}
             <Link href="/ikinci-el/komisyonlar" className="glass-btn text-xs">Ücretler</Link>
             <Link href="/ikinci-el/panel" className="glass-btn text-xs">Panelim</Link>
@@ -161,7 +160,7 @@ export default async function SecondhandMarketPage({ searchParams }: { searchPar
         {featured.length > 0 && (
           <section aria-labelledby="one-cikanlar" className="space-y-3">
             <h2 id="one-cikanlar" className="flex items-center gap-2 font-display text-lg">
-              ★ Öne Çıkan İlanlar <Link href="/ikinci-el/komisyonlar#one-cikarma" className="text-[11px] font-medium text-muted underline">Reklam · nasıl çıkarım?</Link>
+              Öne çıkan İlanlar <Link href="/ikinci-el/komisyonlar#one-cikarma" className="text-[11px] font-medium text-muted underline">Reklam · nasıl çıkarım?</Link>
             </h2>
             <MarketGrid items={featured} />
           </section>
@@ -189,7 +188,7 @@ export default async function SecondhandMarketPage({ searchParams }: { searchPar
         )}
 
         {(stats.series.length > 0 || stats.cities.length > 0) && (
-          <div className="grid gap-6 border-t-2 border-line pt-6 sm:grid-cols-2">
+          <div className="grid gap-6 border-t border-line pt-6 sm:grid-cols-2">
             {stats.series.length > 0 && (
               <section>
                 <h2 className="font-display text-base">Popüler serilerde ikinci el</h2>

@@ -94,8 +94,8 @@ export default async function NewsDetailPage({ params }: Props) {
         ]}
         eyebrow={
           <>
-            <span className="mag-badge mag-badge-ink">{item.source}</span>
-            <time dateTime={item.publishedAt} className="text-xs font-bold opacity-85">{published}</time>
+            <span className="text-sm font-bold">{item.source}</span>
+            <time dateTime={item.publishedAt} className="text-sm">{published}</time>
           </>
         }
         title={item.title}
@@ -104,7 +104,7 @@ export default async function NewsDetailPage({ params }: Props) {
       <PageBand tone="wh">
         <article className="mx-auto max-w-3xl space-y-6">
           {item.imageUrl && (
-            <div className="aspect-[16/9] w-full overflow-hidden border-[3px] border-[var(--mag-border)] bg-bg">
+            <div className="aspect-[16/9] w-full overflow-hidden border border-[var(--glass-border)] bg-bg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={item.imageUrl}
@@ -116,10 +116,7 @@ export default async function NewsDetailPage({ params }: Props) {
           )}
 
           {item.highlight && (
-            <blockquote className="border-[2.5px] border-[var(--mag-border)] border-l-[6px] border-l-[var(--mag-cover-bg)] bg-[var(--mag-yl-bg)] p-4 text-sm leading-relaxed font-bold text-[var(--mag-yl-ink)] sm:p-5 sm:text-base">
-              <span className="mb-1 block text-[11px] font-extrabold tracking-wide uppercase opacity-80">
-                Öne çıkan detay
-              </span>
+            <blockquote className="bg-[var(--mag-yl-bg)] p-4 text-sm leading-relaxed font-bold text-[var(--mag-yl-ink)] sm:p-5 sm:text-base">
               {item.highlight}
             </blockquote>
           )}
@@ -143,7 +140,7 @@ export default async function NewsDetailPage({ params }: Props) {
                 rel="sponsored nofollow noopener"
                 className="btn-primary w-full text-sm sm:w-auto"
               >
-                Haberin devamını {item.source} üzerinde oku ↗
+                Haberin devamını {item.source} üzerinde oku
               </a>
               <Link href="/haberler" className="glass-btn w-full text-xs sm:w-auto">
                 ‹ Tüm haberler
@@ -157,7 +154,7 @@ export default async function NewsDetailPage({ params }: Props) {
         </article>
       </PageBand>
 
-      <PageBand tone="wh" ariaLabelledBy="haber-yorumlari" className="talk-stage border-t-[3px] border-[var(--mag-border)]">
+      <PageBand tone="wh" ariaLabelledBy="haber-yorumlari" className="talk-stage border-t border-[var(--glass-border)]">
         <section className="mx-auto max-w-3xl space-y-5">
           <h2 id="haber-yorumlari" className="mag-section-h2">Okur yorumları ({comments.length})</h2>
           {comments.length > 0 ? (
@@ -180,12 +177,7 @@ export default async function NewsDetailPage({ params }: Props) {
       {/* Haberle İlgili Mangalar — Sarı Kâğıt Bandı */}
       {related.series.length > 0 && (
         <PageBand tone="yl" ariaLabelledBy="ilgili-mangalar" innerClassName="space-y-6">
-          <div>
-            <p className="text-xs font-extrabold tracking-wide uppercase opacity-80">Haberde geçen mangalar</p>
-            <h2 id="ilgili-mangalar" className="mag-section-h2 mt-1">
-              İlgili seriler ve Türkiye&apos;deki en ucuz fiyatları
-            </h2>
-          </div>
+          <h2 id="ilgili-mangalar" className="mag-section-h2">Haberde geçen mangalar</h2>
 
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {related.series.map((rs) => (
@@ -195,31 +187,28 @@ export default async function NewsDetailPage({ params }: Props) {
                   prefetch={false}
                   className="glass-card group flex items-center gap-3.5 p-3.5"
                 >
-                  <div className="mag-cv w-14 shrink-0 !border-2">
+                  <div className="mag-cv w-14 shrink-0">
                     <Cover title={rs.title} url={rs.coverUrl} fillContainer small sizes="56px" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 font-display text-base leading-snug text-ink group-hover:underline">
+                    <p className="line-clamp-2 text-base leading-snug font-bold text-ink group-hover:underline">
                       {rs.title}
                     </p>
                     <p className="mt-0.5 truncate text-xs font-medium text-muted">
                       {rs.publisher} · {rs.volumes} cilt
                     </p>
                     <p className="mag-price mt-1 text-base text-price">
-                      {rs.minPrice !== null ? `${formatPrice(rs.minPrice)}~` : "Stok takibinde"}
+                      {rs.minPrice !== null ? formatPrice(rs.minPrice) : "Stokta yok"}
                     </p>
                   </div>
-                  <span aria-hidden className="shrink-0 font-extrabold text-accent2">›</span>
                 </Link>
               </li>
             ))}
           </ul>
 
           {related.volumes.length > 0 && (
-            <div className="border-t-2 border-current/25 pt-5">
-              <p className="mb-3.5 text-xs font-extrabold tracking-wide uppercase opacity-85">
-                Hemen karşılaştırabileceğin ilgili ciltler
-              </p>
+            <div className="border-t border-current/25 pt-5">
+              <h3 className="mb-3.5 text-base font-extrabold">Ciltleri</h3>
               <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-6">
                 {related.volumes.map((v) => (
                   <MangaCard key={v.id} v={v} />

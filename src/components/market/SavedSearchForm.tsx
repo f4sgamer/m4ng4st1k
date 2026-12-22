@@ -15,9 +15,9 @@ export function SavedSearchForm({ q = "", seriesId = null, volumeId = null, labe
   const [city, setCity] = useState("");
   const [open, setOpen] = useState(!compact);
   if (!isLoggedIn) {
-    return <Link href={`/giris?don=${encodeURIComponent(back)}`} className="glass-btn text-xs">🔔 {label ?? "Arama alarmı kur"} (giriş yap)</Link>;
+    return <Link href={`/giris?don=${encodeURIComponent(back)}`} className="glass-btn text-xs">{label ?? "Arama alarmı kur"} (giriş yap)</Link>;
   }
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="glass-btn text-xs">🔔 {label ?? "Bu arama için alarm kur"}</button>;
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="glass-btn text-xs">{label ?? "Bu arama için alarm kur"}</button>;
   return (
     <form
       onSubmit={(e) => { e.preventDefault(); run(() => saveSearchAction({ q: query, seriesId, volumeId, maxPriceTl: max ? Number(max) : null, city: city || null }), "Alarm kuruldu! Eşleşen ilan gelince haber vereceğiz."); }}
@@ -32,7 +32,7 @@ export function SavedSearchForm({ q = "", seriesId = null, volumeId = null, labe
         <option value="">Tüm şehirler</option>
         {TURKEY_CITIES.map((c) => <option key={c}>{c}</option>)}
       </select>
-      <button type="submit" disabled={pending} className="btn-primary text-xs">🔔 Alarm kur</button>
+      <button type="submit" disabled={pending} className="btn-primary text-xs">Alarm kur</button>
       <div className="basis-full"><Flash msg={msg} /></div>
     </form>
   );

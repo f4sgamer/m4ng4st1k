@@ -110,7 +110,7 @@ export default async function MangaPricesPage() {
             <table className="w-full min-w-[420px] border-collapse text-sm">
               <caption className="sr-only">Yayınevlerine göre ortalama manga cilt fiyatı</caption>
               <thead>
-                <tr className="border-b-2 border-[var(--mag-border)] text-left">
+                <tr className="border-b border-[var(--glass-border)] text-left">
                   <th scope="col" className="py-2 pr-3">Yayınevi</th>
                   <th scope="col" className="py-2 pr-3 text-right">Seri</th>
                   <th scope="col" className="py-2 pr-3 text-right">Stoktaki cilt</th>

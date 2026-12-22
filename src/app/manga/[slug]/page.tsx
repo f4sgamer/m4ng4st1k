@@ -152,7 +152,7 @@ export default async function VolumePage({ params }: Props) {
 
       {/* Seri ile İlgili Manga Haberleri — Ana sayfa yeşil kâğıt şeridiyle 1:1 uyumlu */}
       {relatedNews.length > 0 && (
-        <section className="mag-sec mag-gn border-t-[3px] border-[var(--mag-border)]" aria-labelledby="cilt-haberleri">
+        <section className="mag-sec mag-gn border-t border-[var(--glass-border)]" aria-labelledby="cilt-haberleri">
           <div className="mag-in">
             <div className="mag-hd">
               <h2 id="cilt-haberleri">{s.title} haberleri</h2>

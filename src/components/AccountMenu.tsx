@@ -90,7 +90,7 @@ export function AccountMenu({ user }: { user: UserBrief | null }) {
           style={shift ? { transform: `translateX(${shift}px)` } : undefined}
           className="mag-panel-hard absolute top-full right-0 z-50 mt-2 w-72 max-w-[calc(100vw-1rem)] overflow-hidden p-2 text-ink"
         >
-          <div className="border-b-2 border-line px-3 py-2.5">
+          <div className="border-b border-line px-3 py-2.5">
             <p className="truncate text-xs font-extrabold text-ink">
               {user.handle ? `@${user.handle}` : "Mangastik Üyesi"}
             </p>
@@ -124,13 +124,13 @@ export function AccountMenu({ user }: { user: UserBrief | null }) {
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2.5 px-3 py-2 text-sm font-bold text-accent2 hover:bg-black/8 dark:hover:bg-white/10"
                 >
-                  Yönetim Paneli →
+                  Yönetim Paneli
                 </Link>
               </li>
             )}
           </ul>
 
-          <div className="border-t-2 border-line pt-1.5">
+          <div className="border-t border-line pt-1.5">
             <form action={logout}>
               <button
                 type="submit"

@@ -89,17 +89,11 @@ export default async function NewsPage({ searchParams }: Props) {
             ? [{ label: "Ana sayfa", href: "/" }, { label: "Manga Haberleri", href: "/haberler" }, { label: "Fuar ve Etkinlik Haberleri" }]
             : [{ label: "Ana sayfa", href: "/" }, { label: "Manga Haberleri" }]
         }
-        eyebrow={
-          <span className="mag-badge mag-badge-ink">
-            <span className="size-2 rounded-full bg-[var(--mag-yellow)]" aria-hidden />
-            Her saat otomatik güncellenir · {totalAll} Türkçe haber
-          </span>
-        }
         title={fairCat ? "Fuar ve Etkinlik Haberleri" : "Türkçe Manga Haberleri"}
         subtitle={
           fairCat
-            ? "Anime ve manga fuarları, Japon kültürü festivalleri, cosplay yarışmaları ve mangaka imza günleriyle ilgili Türkçe haberler saatlik derlenir."
-            : "Yeni baskılar, seri duyuruları ve anime uyarlamaları Türkçe kaynaklardan saatlik derlenir; haberde geçen mangaların en ucuz fiyatları kartın hemen altında yer alır."
+            ? "Anime ve manga fuarları, Japon kültürü festivalleri, cosplay yarışmaları ve mangaka imza günleri."
+            : "Yeni baskılar, seri duyuruları ve anime uyarlamaları. Haberde geçen manga Türkçe satılıyorsa fiyatı da altında."
         }
         actions={
           !fairCat && (
@@ -117,7 +111,7 @@ export default async function NewsPage({ searchParams }: Props) {
             Tüm haberler ({totalAll})
           </Link>
           <Link href={href({ fuar: true })} className={`tab text-xs ${fairCat ? "tab-on" : ""}`}>
-            🎪 Fuar & Etkinlik Haberleri ({fairCount})
+            Fuar ve etkinlik ({fairCount})
           </Link>
         </nav>
         {sources.length > 1 && (
@@ -153,7 +147,7 @@ export default async function NewsPage({ searchParams }: Props) {
             )}
           </div>
         ) : (
-          <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
             {items.map((n) => (
               <li key={n.id} className="min-w-0">
                 <NewsCardItem n={n} />

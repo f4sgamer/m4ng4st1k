@@ -48,7 +48,7 @@ export default async function AdminCommunityPage() {
                   {r.authorHandle && <span className="font-bold">@{r.authorHandle}</span>}
                   {r.href && <Link href={r.href} className="book-a ml-auto">Yerinde gör →</Link>}
                 </div>
-                <p className="max-h-40 overflow-auto border-2 border-line p-2 text-sm whitespace-pre-line">{r.body ?? "(içerik silinmiş)"}</p>
+                <p className="max-h-40 overflow-auto border border-line p-2 text-sm whitespace-pre-line">{r.body ?? "(içerik silinmiş)"}</p>
                 {r.details.length > 0 && <p className="text-xs text-muted">Açıklamalar: {r.details.join(" · ")}</p>}
                 <form action={moderateAction} className="flex flex-wrap gap-2">
                   <input type="hidden" name="kind" value={r.kind} />
@@ -66,7 +66,7 @@ export default async function AdminCommunityPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <section className="space-y-3">
           <h2 className="mag-section-h2">Son başlıklar</h2>
-          <ul className="divide-y-2 divide-[var(--c-line,#ddd)] border-y-2 border-line text-sm">
+          <ul className="divide-y divide-[var(--c-line,#ddd)] border-y border-line text-sm">
             {threads.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-2 py-2">
                 <Link href={`/tartisma/${t.id}`} className="min-w-0 flex-1 truncate font-bold hover:underline">{t.title}</Link>

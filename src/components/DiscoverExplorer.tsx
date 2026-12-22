@@ -95,23 +95,11 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
       <PageHero
         tone="yl"
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Keşfet" }]}
-        eyebrow={
-          <>
-            <span className="mag-badge mag-badge-ink">
-              <span className="size-2 rounded-full bg-[var(--mag-yellow)]" aria-hidden />
-              Canlı katalog · {catalog.length} seri
-            </span>
-            {syncLabel && <span className="text-xs font-bold opacity-80">Son güncelleme: {syncLabel}</span>}
-          </>
-        }
-        title="Keşfet & Bütçene Göre Seri Bul"
-        subtitle="Yeni çıkan mangalar mağazalardan otomatik eklenir; tamamlanmış ve devam eden serileri toplam set bütçene göre filtrele."
+        title="Bütçene göre seri bul"
+        subtitle={`Türkçe serileri takımının toplam fiyatına, durumuna ve türüne göre süz.${syncLabel ? ` Fiyatlar ${syncLabel} itibarıyla.` : ""}`}
         actions={
-          <Link href="/oneri-asistani" className="btn-primary text-xs">
-            <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="currentColor" aria-hidden>
-              <path d="M12 2l2.1 6.3L20.5 10l-6.4 1.7L12 18l-2.1-6.3L3.5 10l6.4-1.7z" />
-            </svg>
-            Kararsız mısın? AI Asistan&apos;a sor →
+          <Link href="/oneri-asistani" className="glass-btn text-sm">
+            Kararsızsan asistana sor
           </Link>
         }
       >
@@ -139,26 +127,8 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
         </div>
 
         {/* 2. Bütçe & Tür Kontrol Paneli */}
-        <div className="mag-panel space-y-3.5 p-3.5 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <span className="text-xs font-extrabold uppercase tracking-wide">Toplam seri fiyat aralığı (TL)</span>
-            <div className="w-full sm:w-auto">
-              <label className="sr-only" htmlFor="kesfet-sirala">Sırala</label>
-              <select
-                id="kesfet-sirala"
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortMode)}
-                className="mag-select w-full cursor-pointer sm:w-auto"
-              >
-                <option value="popular">En popüler</option>
-                <option value="newest">En yeni eklenenler</option>
-                <option value="total_asc">Toplam en ucuz</option>
-                <option value="avg_asc">Cilt başına en ucuz</option>
-                <option value="short">En kısa seri</option>
-                <option value="long">En uzun seri</option>
-              </select>
-            </div>
-          </div>
+        <div className="space-y-3.5 border-t border-current/30 pt-3.5">
+          <p className="text-sm font-bold">Takımın toplam fiyatı</p>
 
           <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center">
             <div className="mag-tabs md:flex-wrap">
@@ -199,7 +169,7 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
           </div>
 
           {/* 3. Tür Filtreleri */}
-          <div className="mag-tabs border-t-2 border-line pt-3">
+          <div className="mag-tabs border-t border-current/30 pt-3">
             {genres.map((g) => (
               <button
                 key={g}
@@ -215,11 +185,27 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
       </PageHero>
 
       <PageBand tone="wh" innerClassName="space-y-6">
-        <p className="text-sm font-medium text-muted">
-          <b className="font-extrabold text-ink">{filtered.length}</b> seri kriterlerine uyuyor
-          {status === "completed" && " · Türkiye'de tamamlanmış seriler ve tek ciltlik tam öyküler"}
-          {status === "ongoing" && " · Türkiye'de yeni ciltleri çıkmaya devam eden seriler"}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm">
+            <b className="font-extrabold">{filtered.length}</b> seri bulundu
+          </p>
+            <div>
+              <label className="sr-only" htmlFor="kesfet-sirala">Sırala</label>
+              <select
+                id="kesfet-sirala"
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortMode)}
+                className="mag-select cursor-pointer"
+              >
+                <option value="popular">En popüler</option>
+                <option value="newest">En yeni eklenenler</option>
+                <option value="total_asc">Toplam en ucuz</option>
+                <option value="avg_asc">Cilt başına en ucuz</option>
+                <option value="short">En kısa seri</option>
+                <option value="long">En uzun seri</option>
+              </select>
+            </div>
+        </div>
 
         {!filtered.length ? (
           <div className="mag-panel p-8 text-center text-sm text-muted">
@@ -239,23 +225,20 @@ export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries
                         small
                         sizes="(max-width: 640px) 46vw, 190px"
                       />
-                      <span
-                        className={`mag-badge absolute top-0 right-0 z-10 border-0 ${
-                          s.completed ? "mag-badge-ok" : "mag-badge-preorder"
-                        }`}
-                      >
-                        {s.completed ? (s.volumes === 1 ? "Tek Cilt" : "Tamamlandı") : "Devam"}
-                      </span>
                     </div>
                     <h3 className="line-clamp-2">{s.title}</h3>
                     <span className="mag-sm truncate">
-                      {s.publisher} · {s.volumes} cilt
+                      {s.publisher}, {s.volumes === 1 ? "tek cilt" : `${s.volumes} cilt`}
                       {s.jpVolumes && !s.completed && s.jpVolumes > s.volumes ? ` (JP ${s.jpVolumes})` : ""}
                     </span>
                     <span className="mag-pr text-[1.28rem]">{formatPrice(s.totalCost)}</span>
-                    {s.volumes > 1 && (
-                      <span className="mag-sm text-xs">Cilt başı {formatPrice(s.avgPrice)}</span>
-                    )}
+                    <span className="mag-sm text-xs">
+                      {s.inStockCount < s.volumes
+                        ? `Stoktaki ${s.inStockCount} cildin toplamı`
+                        : s.volumes > 1
+                          ? `Tüm seri, cilt başı ${formatPrice(s.avgPrice)}`
+                          : s.completed ? "Tek ciltlik seri" : "Seri devam ediyor"}
+                    </span>
                   </Link>
                 </li>
               ))}

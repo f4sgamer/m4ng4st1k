@@ -46,7 +46,7 @@ export default async function AiAssistantAdminPage() {
           </Link>
         </div>
 
-        <dl className="mt-5 grid grid-cols-2 gap-4 border-t-2 border-line pt-4 sm:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-4">
           <div>
             <dt className="text-xs font-bold text-muted">Aktif Sağlayıcı</dt>
             <dd className="mt-0.5 text-sm font-extrabold text-ink">{cfg.providerLabel}</dd>
@@ -105,7 +105,7 @@ export default async function AiAssistantAdminPage() {
           ekleyip servisi yeniden başlatabilirsin. Paneldeki API anahtarı alanı boş bırakıldığında sunucu değişkeni otomatik
           devreye girer:
         </p>
-        <div className="overflow-x-auto border-2 border-line bg-bg p-3 font-mono text-xs leading-relaxed">
+        <div className="overflow-x-auto border border-line bg-bg p-3 font-mono text-xs leading-relaxed">
           {AI_PROVIDER_LIST.filter((p) => p.id !== "custom").map((p) => (
             <div key={p.id}>
               {p.envVar}=... <span className="text-muted"># {p.label} (varsayılan: {p.defaultModel})</span>

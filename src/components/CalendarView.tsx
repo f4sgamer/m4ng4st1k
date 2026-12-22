@@ -359,7 +359,7 @@ export function CalendarView({
                 </div>
 
                 {/* Özet */}
-                <div className="mt-3 flex items-center justify-between gap-2 border-t-2 border-[var(--mag-border)] pt-2.5 text-xs">
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--glass-border)] pt-2.5 text-xs">
                   <span>
                     <b className="text-sm">{isPending ? "…" : filtered.length}</b> cilt
                     {priced.length > 0 && (
@@ -384,7 +384,7 @@ export function CalendarView({
 
               {/* Ay şeridi (masaüstü) */}
               <section className="mag-panel hidden p-3 md:block" aria-label="Aylar">
-                <h2 className="mb-2 text-[11px] font-extrabold tracking-wide uppercase opacity-75">Aylara göre çıkış</h2>
+                <h2 className="mb-2 text-[11px] font-extrabold opacity-75">Aylara göre çıkış</h2>
                 <div className="grid grid-cols-3 gap-1.5">
                   {quickMonths.map((qm) => {
                     const isCur = qm.iso === cur.iso;
@@ -411,7 +411,7 @@ export function CalendarView({
               {/* Yayınevi filtresi (masaüstü) */}
               {publishers.length > 1 && (
                 <section className="mag-panel hidden p-3 md:block" aria-label="Yayınevleri">
-                  <h2 className="mb-2 text-[11px] font-extrabold tracking-wide uppercase opacity-75">Yayınevi</h2>
+                  <h2 className="mb-2 text-[11px] font-extrabold opacity-75">Yayınevi</h2>
                   <div className="flex flex-wrap gap-1.5">
                     {[["Tümü", items.length] as const, ...publishers].map(([name, cnt]) => (
                       <button

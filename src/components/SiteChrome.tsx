@@ -50,16 +50,13 @@ function ChromeInner({
             <nav aria-label="Ana menü" className={isHome ? undefined : "mag-bar-sub-nav"}>
               {NAV_LINKS.map((item) => {
                 const active = !isHome && (pathname === item.href || pathname.startsWith(`${item.href}/`));
-                const isAi = item.href === "/oneri-asistani";
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={isAi ? "mag-nav-ai" : undefined}
                   >
                     {item.label}
-                    {isAi && <span className="mag-nav-ai-tag">AI</span>}
                   </Link>
                 );
               })}
@@ -129,7 +126,7 @@ function ChromeInner({
             <Link href="/gizlilik#sorumluluk-reddi" className="underline underline-offset-4">Sorumluluk reddi</Link>
           </p>
           <div className="mt-6 flex flex-col gap-2.5 border-t border-white/25 pt-5 text-xs text-white/85 sm:flex-row sm:items-center sm:justify-between">
-            <span>© 2026 Mangastik. Tüm hakları saklıdır.</span>
+            <span>© {dateLabel.match(/\d{4}/)?.[0] ?? "2026"} Mangastik</span>
             <InstallAppButton className="w-fit font-semibold underline decoration-white/60 underline-offset-4 hover:text-white hover:decoration-white" />
             <Link
               href="/gizlilik"

@@ -16,13 +16,13 @@ export function MarketCard({ item, headingLevel = "h2" }: { item: MarketListingC
       prefetch={false}
       className={`glass-card group flex h-full flex-col overflow-hidden ${item.highlighted ? "outline-[3px] outline-offset-[-3px] outline-[var(--mag-yellow,#ffd23f)]" : ""}`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden border-b-[2.5px] border-[var(--mag-border)] bg-bg">
+      <div className="relative aspect-[4/3] overflow-hidden border-b border-[var(--glass-border)] bg-bg">
         {photo ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img src={photo} alt={item.title} loading="lazy" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
         ) : (
           <div className="grid h-full w-full place-items-center p-3">
-            <div className="mag-cv w-24 !border-2">
+            <div className="mag-cv w-24">
               <Cover title={item.seriesTitle ?? item.title} url={item.fallbackCover} fillContainer sizes="110px" small />
             </div>
           </div>
@@ -34,7 +34,7 @@ export function MarketCard({ item, headingLevel = "h2" }: { item: MarketListingC
           {item.rare && <span className="mag-badge mag-badge-new border-0">Baskısı tükendi</span>}
           {item.swapOk && <span className="mag-badge mag-badge-info border-0">Takas olur</span>}
         </div>
-        {promoted && <span className="mag-badge mag-badge-yl absolute right-0 bottom-0 border-0">★ Öne Çıkan</span>}
+        {promoted && <span className="mag-badge mag-badge-yl absolute right-0 bottom-0 border-0">Öne çıkan</span>}
       </div>
       <div className="flex flex-1 flex-col p-3.5">
         <H className="line-clamp-2 text-sm leading-snug font-extrabold group-hover:underline">{item.title}</H>

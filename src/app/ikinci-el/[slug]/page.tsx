@@ -120,12 +120,12 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
 
       <PageBand tone="wh">
         {isOwner && sp.yeni === "1" && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-[2.5px] border-[var(--mag-border)] bg-[var(--mag-gn-bg)] p-4 text-[var(--mag-gn-ink)]">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border border-[var(--glass-border)] bg-[var(--mag-gn-bg)] p-4 text-[var(--mag-gn-ink)]">
             <div>
-              <p className="font-display text-lg">İlanın yayında! 🎉</p>
+              <p className="font-display text-lg">İlanın yayında!</p>
               <p className="text-xs font-medium">Daha hızlı satmak ister misin? Öne çıkan ilanlar ortalama çok daha fazla görüntülenir. Ana sayfada yalnızca vitrin ilanları gösterilir.</p>
             </div>
-            <Link href={`/ikinci-el/one-cikar/${item.id}`} className="btn-primary text-xs">★ Öne çıkar</Link>
+            <Link href={`/ikinci-el/one-cikar/${item.id}`} className="btn-primary text-xs">Öne çıkar</Link>
           </div>
         )}
 
@@ -135,7 +135,7 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
               {item.photos.length > 0 ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {item.photos.map((url, i) => (
-                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className={`block overflow-hidden border-[2.5px] border-[var(--mag-border)] bg-bg ${i === 0 && item.photos.length % 2 === 1 ? "sm:col-span-2" : ""}`}>
+                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className={`block overflow-hidden border border-[var(--glass-border)] bg-bg ${i === 0 && item.photos.length % 2 === 1 ? "sm:col-span-2" : ""}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={url} alt={`${item.title} fotoğraf ${i + 1}`} className="max-h-[28rem] w-full object-contain" loading={i ? "lazy" : "eager"} />
                     </a>
@@ -159,24 +159,24 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
               )}
               <div className="text-sm leading-relaxed whitespace-pre-line text-ink">{item.description}</div>
               {item.swapOk && item.swapWants && (
-                <p className="mt-4 border-l-4 border-[var(--mag-border)] bg-bg p-3 text-xs"><b>Takas için aradıkları:</b> {item.swapWants}</p>
+                <p className="mt-4 bg-bg p-3 text-xs"><b>Takas için aradıkları:</b> {item.swapWants}</p>
               )}
 
               {(item.seriesSlug || priceStats) && (
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {item.seriesSlug && item.seriesTitle && (
-                    <div className="border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] p-4 text-xs text-[var(--mag-yl-ink)]">
+                    <div className="border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-4 text-xs text-[var(--mag-yl-ink)]">
                       <p className="font-extrabold">Sıfır fiyatlarla karşılaştır</p>
                       <p className="mt-0.5 opacity-90">
                         {item.retailPrice
                           ? `Mağazalarda en ucuz ${formatPrice(item.retailPrice)}${item.retailStore ? ` (${item.retailStore})` : ""}.`
                           : item.rare ? "Bu cilt şu an hiçbir mağazada stokta değil." : `${item.seriesTitle} serisinin tüm mağaza fiyatlarını gör.`}
                       </p>
-                      <Link href={item.volumeSlug ? `/manga/${item.volumeSlug}` : `/seri/${item.seriesSlug}`} className="book-a mt-2 inline-block font-bold">Sıfır fiyatlara bak →</Link>
+                      <Link href={item.volumeSlug ? `/manga/${item.volumeSlug}` : `/seri/${item.seriesSlug}`} className="book-a mt-2 inline-block font-bold">Sıfır fiyatlara bak</Link>
                     </div>
                   )}
                   {priceStats && priceStats.sold > 0 && (
-                    <div className="border-2 border-[var(--mag-border)] bg-bg p-4 text-xs">
+                    <div className="border border-[var(--glass-border)] bg-bg p-4 text-xs">
                       <p className="font-extrabold">İkinci el piyasası (son 6 ay)</p>
                       <p className="mt-0.5 text-muted">{priceStats.sold} satış · ortalama <b className="text-ink">{formatPrice(priceStats.avg ?? 0)}</b> · {formatPrice(priceStats.min ?? 0)}–{formatPrice(priceStats.max ?? 0)}</p>
                     </div>
@@ -236,7 +236,7 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
             </section>
 
             <section className="mag-panel p-5">
-              <p className="text-xs font-extrabold tracking-wide text-muted uppercase">Satıcı</p>
+              <p className="text-xs font-extrabold text-muted">Satıcı</p>
               <div className="mt-1 flex items-center justify-between gap-2">
                 <Link href={`/ikinci-el/satici/${item.sellerKey}`} className="font-display text-lg hover:underline">
                   {item.sellerName}
@@ -260,9 +260,9 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
                 {!isOwner && <FollowSellerButton sellerId={item.sellerId} following={Boolean(following[0]?.n)} isLoggedIn={Boolean(user)} />}
               </div>
               {reviews.length > 0 && (
-                <ul className="mt-4 space-y-2 border-t-2 border-line pt-3 text-xs">
+                <ul className="mt-4 space-y-2 border-t border-line pt-3 text-xs">
                   {reviews.map((r) => (
-                    <li key={r.id} className="border-2 border-line bg-bg p-2.5">
+                    <li key={r.id} className="border border-line bg-bg p-2.5">
                       <div className="flex justify-between"><span className="font-extrabold">{r.reviewerName}</span><span className="font-bold text-accent2">{"★".repeat(r.rating)}</span></div>
                       {r.comment && <p className="mt-1 text-muted">{r.comment}</p>}
                     </li>
@@ -273,7 +273,7 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
 
             <Link href="/ikinci-el/komisyonlar" className="glass-card block p-4 text-xs">
               <p className="font-extrabold text-ink">Şeffaf ücretler ve alıcı güvencesi</p>
-              <p className="mt-0.5 text-muted">Ücret hesaplayıcısını ve %100 iade güvencesini incele →</p>
+              <p className="mt-0.5 text-muted">Ücret hesaplayıcısını ve %100 iade güvencesini incele</p>
             </Link>
           </div>
         </div>

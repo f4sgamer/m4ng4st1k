@@ -76,7 +76,7 @@ export function HeaderSearch() {
         href: `/seri/${s.slug}`,
         label: s.title,
         sub: `Seri · ${s.publisher} · ${s.volumes} cilt`,
-        price: s.minPrice !== null ? `${formatPrice(s.minPrice)}~` : undefined,
+        price: s.minPrice !== null ? `${formatPrice(s.minPrice)} ve üstü` : undefined,
       })),
       ...data.volumes.map((v) => ({
         key: `v-${v.slug}`,
@@ -154,7 +154,7 @@ export function HeaderSearch() {
           {showList && (
             <ul
               role="listbox"
-              className="mt-2 max-h-80 divide-y divide-line overflow-y-auto border-t-2 border-[var(--mag-border)] pt-1"
+              className="mt-2 max-h-80 divide-y divide-line overflow-y-auto border-t border-[var(--glass-border)] pt-1"
             >
               {rows.map((r, i) => (
                 <li key={r.key} role="option" aria-selected={i === active}>

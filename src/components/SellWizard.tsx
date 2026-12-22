@@ -324,7 +324,7 @@ export function SellWizard({
                       <p className="truncate text-sm font-extrabold">{s.title}</p>
                       <p className="truncate text-xs opacity-80">
                         {s.publisher} · {s.volumeCount} cilt
-                        {s.minRetailPrice ? ` · Sıfırı ${formatPrice(s.minRetailPrice)}~` : ""}
+                        {s.minRetailPrice ? `, sıfırı en az ${formatPrice(s.minRetailPrice)}` : ""}
                       </p>
                     </div>
                   </button>
@@ -394,10 +394,10 @@ export function SellWizard({
           )}
 
           {series && (
-            <div className="mt-5 border-2 border-[var(--mag-border)] bg-bg p-4">
+            <div className="mt-5 border border-[var(--glass-border)] bg-bg p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-extrabold tracking-wide text-accent2 uppercase">Seçili seri</p>
+                  <p className="text-xs font-extrabold text-accent2">Seçili seri</p>
                   <p className="font-display text-lg">{series.title}</p>
                   <p className="text-xs text-muted">{series.author ? `${series.author} · ` : ""}{series.publisher}</p>
                 </div>
@@ -548,7 +548,7 @@ export function SellWizard({
           {photos.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-3">
               {photos.map((url, i) => (
-                <div key={url} className="relative h-32 w-26 overflow-hidden border-2 border-[var(--mag-border)]">
+                <div key={url} className="relative h-32 w-26 overflow-hidden border border-[var(--glass-border)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={url} alt={`Fotoğraf ${i + 1}`} className="h-full w-full object-cover" />
                   <button
@@ -578,7 +578,7 @@ export function SellWizard({
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label>
-              <span className="mb-1 block text-xs font-extrabold uppercase">Satış fiyatın (TL)</span>
+              <span className="mb-1 block text-xs font-extrabold">Satış fiyatın (TL)</span>
               <input
                 type="number"
                 min={20}
@@ -593,7 +593,7 @@ export function SellWizard({
             </label>
 
             {fairGuide && activeRetailPrice && (
-              <div className="border-2 border-[var(--mag-border)] bg-[var(--mag-yl-bg)] p-3 text-xs text-[var(--mag-yl-ink)]">
+              <div className="border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-3 text-xs text-[var(--mag-yl-ink)]">
                 <p>
                   Sıfır en ucuz piyasa:{" "}
                   <b className="mag-price text-sm">{formatPrice(activeRetailPrice * (isSet ? volumeCount : 1))}</b>
@@ -663,7 +663,7 @@ export function SellWizard({
             </div>
           )}
 
-          <div className="mt-3 space-y-2 border-2 border-line bg-bg p-3 text-xs">
+          <div className="mt-3 space-y-2 border border-line bg-bg p-3 text-xs">
             <label className="flex min-h-10 cursor-pointer items-center gap-2 font-bold">
               <input type="checkbox" checked={swapOk} onChange={(e) => setSwapOk(e.target.checked)} className="accent-(--c-accent)" />
               Takasa açığım (alıcılar karşılığında manga + istersen fark teklif edebilir)
@@ -682,7 +682,7 @@ export function SellWizard({
 
           <div className="mt-4 space-y-3">
             <label className="block">
-              <span className="mb-1 block text-xs font-extrabold uppercase">İlan başlığı (otomatik oluşturuldu, düzenleyebilirsin)</span>
+              <span className="mb-1 block text-xs font-extrabold">İlan başlığı (otomatik oluşturuldu, düzenleyebilirsin)</span>
               <input
                 type="text"
                 required
@@ -697,7 +697,7 @@ export function SellWizard({
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-extrabold uppercase">İlan açıklaması</span>
+              <span className="mb-1 block text-xs font-extrabold">İlan açıklaması</span>
               <textarea
                 required
                 rows={5}
@@ -714,13 +714,13 @@ export function SellWizard({
           </div>
 
           {error && (
-            <p className="mt-3 border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] px-4 py-2.5 text-xs font-bold text-[var(--mag-pk-ink)]">
+            <p className="mt-3 bg-[var(--mag-pk-bg)] px-4 py-2.5 text-xs font-bold text-[var(--mag-pk-ink)]">
               {error}
             </p>
           )}
 
           <button type="submit" disabled={submitting} className="btn-primary mt-5 w-full py-3.5 text-sm disabled:opacity-50">
-            {submitting ? "İlan yayınlanıyor…" : "İlanı Yayınla →"}
+            {submitting ? "İlan yayınlanıyor…" : "İlanı Yayınla"}
           </button>
         </section>
       </div>
@@ -728,7 +728,7 @@ export function SellWizard({
       {/* Sağ Sütun: Canlı Satıcı Kazancı & Şeffaf Ücret Özeti */}
       <aside className="mag-panel-hard space-y-4 p-5 lg:sticky lg:top-20 lg:z-10">
         <div>
-          <p className="text-xs font-extrabold tracking-wide text-accent2 uppercase">Tahmini Net Kazancın</p>
+          <p className="text-xs font-extrabold text-accent2">Tahmini Net Kazancın</p>
           <p className="mag-price mt-1 text-3xl text-drop">
             {priceKurus ? formatPrice(fees.sellerNet) : "—"}
           </p>
@@ -740,7 +740,7 @@ export function SellWizard({
         </div>
 
         {priceKurus > 0 && (
-          <dl className="space-y-1.5 border-t-2 border-line pt-3 text-xs">
+          <dl className="space-y-1.5 border-t border-line pt-3 text-xs">
             <div className="flex justify-between">
               <dt className="text-muted">İlan fiyatı</dt>
               <dd className="font-bold">{formatPrice(fees.itemPrice)}</dd>
@@ -761,14 +761,14 @@ export function SellWizard({
                 </div>
               </>
             )}
-            <div className="flex items-baseline justify-between border-t-2 border-[var(--mag-border)] pt-2 font-extrabold">
+            <div className="flex items-baseline justify-between border-t border-[var(--glass-border)] pt-2 font-extrabold">
               <dt>Alıcının toplam ödeyeceği</dt>
               <dd className="mag-price text-base text-price">{formatPrice(fees.buyerTotal)}</dd>
             </div>
           </dl>
         )}
 
-        <div className="space-y-1.5 border-t-2 border-line pt-3 text-xs leading-relaxed text-muted">
+        <div className="space-y-1.5 border-t border-line pt-3 text-xs leading-relaxed text-muted">
           <p>✓ Habersiz statü değişikliği veya sürpriz ek kesinti yok.</p>
           <p>✓ Sabit manga paket kargosu sayesinde şube desi sürprizi yaşanmaz.</p>
           <p>✓ Satıcı hatasında alıcı güvencesi de %100 iade edilir.</p>

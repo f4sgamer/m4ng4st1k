@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   activeSponsored,
   calendarVolumes,
-  labelPct,
   listNews,
   preorderVolumes,
   type VolumeCard,
@@ -19,6 +18,7 @@ import { getAdSettings } from "@/lib/ads";
 import { SHOW_SECONDHAND } from "@/lib/config";
 import { MarketGrid } from "@/components/market/MarketCard";
 import { homeShowcase } from "@/lib/market";
+import { bestDiscount } from "@/lib/discount";
 import { formatPrice, volumeName } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -45,19 +45,6 @@ function bubbleLabel(v: VolumeCard): string {
   return v.number ? `${base} ${v.label ?? v.number}` : base;
 }
 
-/** İndirim kartı alt satırı ("Liste ₺230,00, Kitapyurdu"). */
-function discountSubline(v: VolumeCard): string {
-  const parts: string[] = [];
-  if (v.listPrice && v.price !== null && v.listPrice > v.price) {
-    parts.push(`Liste ${formatPrice(v.listPrice)}`);
-  } else if (v.prevPrice && v.price !== null && v.prevPrice > v.price) {
-    parts.push(`Önceki ${formatPrice(v.prevPrice)}`);
-  }
-  if (v.store) parts.push(v.store);
-  else if (parts.length === 0) parts.push(v.publisher);
-  return parts.join(", ");
-}
-
 export const metadata: Metadata = {
   ...pageMeta({
     title: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri",
@@ -79,8 +66,6 @@ export default async function Home() {
   }).formatToParts(now);
   const year = Number(istParts.find((p) => p.type === "year")?.value ?? now.getFullYear());
   const month = Number(istParts.find((p) => p.type === "month")?.value ?? now.getMonth() + 1);
-  const monthRaw = new Intl.DateTimeFormat("tr-TR", { month: "long", timeZone: "Europe/Istanbul" }).format(now);
-  const monthHeading = `${monthRaw[0].toLocaleUpperCase("tr-TR")}${monthRaw.slice(1)} takvimi`;
 
   const [stats, heroRaw, discounts, fresh, monthCal, preorders, news, catalog, sponsored, ads, showcase] = await Promise.all([
     cachedSiteStats(),
@@ -88,8 +73,8 @@ export default async function Home() {
     cachedBestDiscounts(7),
     cachedNewest(8),
     calendarVolumes(year, month),
-    preorderVolumes(4),
-    listNews({ limit: 4 }),
+    preorderVolumes(12),
+    listNews({ limit: 5 }),
     cachedDiscoverCatalog(),
     activeSponsored("home"),
     getAdSettings(),
@@ -108,22 +93,24 @@ export default async function Home() {
     if (!heroPanels.some((x) => x.id === item.id)) heroPanels.push(item);
   }
 
-  // Aylık takvim listesi: önce ön siparişler ve bu ayın ciltleri (4 kayıt)
+  // Çıkış listesi: önce bugünden sonrası (yakından uzağa), yer kalırsa bu ay çıkanlar (yeniden eskiye).
+  // Tarihi belli olmayan ön siparişler takvime girmez.
+  const coming = [...monthCal, ...preorders]
+    .filter((v) => v.releaseDate !== null && v.releaseDate >= fairToday)
+    .sort((a, b) => a.releaseDate!.localeCompare(b.releaseDate!));
+  const out = monthCal.filter((v) => v.releaseDate !== null && v.releaseDate < fairToday).reverse();
   const calItems: VolumeCard[] = [];
-  for (const item of [...preorders, ...monthCal, ...fresh]) {
-    if (calItems.length >= 4) break;
+  for (const item of [...coming, ...out]) {
+    if (calItems.length >= 6) break;
     if (!calItems.some((x) => x.id === item.id)) calItems.push(item);
   }
 
-  // Başla ve bitir: tamamlanan 5 seri (yetersizse popüler stoktaki serilerle tamamla)
-  const completedPool = catalog.filter((s) => s.completed && s.totalCost > 0);
-  const completedSets = [...completedPool.slice(0, 5)];
-  if (completedSets.length < 5) {
-    for (const s of catalog) {
-      if (completedSets.length >= 5) break;
-      if (s.totalCost > 0 && !completedSets.some((x) => x.id === s.id)) completedSets.push(s);
-    }
-  }
+  // Başla ve bitir: Türkçesi tamamlanmış ve bütün ciltleri şu an stokta olan çok ciltli seriler.
+  // Eksik cildi olan seri burada gösterilmez; toplam fiyat gerçekten serinin tamamıdır.
+  const completedSets = catalog
+    .filter((s) => s.completed && s.volumes > 1 && s.inStockCount === s.volumes && s.totalCost > 0)
+    .slice(0, 5);
+  const [leadNews, ...otherNews] = news.items;
 
   return (
     <>
@@ -169,6 +156,8 @@ export default async function Home() {
                 key={`b-${v.id}`}
                 href={`/manga/${v.slug}`}
                 className={`mag-bl ${BUBBLE_CLASSES[i]}`}
+                tabIndex={-1}
+                aria-hidden
               >
                 <b>{v.price !== null ? formatPrice(v.price) : "Stok yok"}</b>
                 <span>{bubbleLabel(v)}</span>
@@ -183,13 +172,13 @@ export default async function Home() {
         <section className="mag-sec mag-pk" aria-labelledby="indirimler">
           <div className="mag-in">
             <div className="mag-hd">
-              <h2 id="indirimler">Liste fiyatının çok altında</h2>
+              <h2 id="indirimler">Bugün indirimde</h2>
               <Link href="/ara?sirala=indirim">Tüm indirimler</Link>
             </div>
             <div className="mag-drop">
               {discounts.map((v, i) => {
                 const isBig = i === 0;
-                const pct = Math.max(v.realDropPct, labelPct(v));
+                const discount = bestDiscount(v);
                 return (
                   <Link
                     key={v.id}
@@ -207,28 +196,28 @@ export default async function Home() {
                         borrowed={v.borrowed}
                         sizes={isBig ? "(max-width: 640px) 48vw, 460px" : "(max-width: 640px) 48vw, 220px"}
                       />
-                      {pct >= 5 && <span className="mag-tag">%{pct}</span>}
+                      {discount && <span className="mag-tag">%{discount.pct}</span>}
                     </div>
                     <h3>{volumeName(v.seriesTitle, v.number, v.label)}</h3>
                     <span className="mag-pr">{v.price !== null ? formatPrice(v.price) : "Stok yok"}</span>
-                    {v.store ? (
-                      <span className="mag-sm flex flex-col items-start gap-0.5">
-                        {/* Liste/önceki fiyat satırı her kartta yer tutar: yan yana kartların fiyatları aynı hizada kalır */}
-                        {v.listPrice && v.price !== null && v.listPrice > v.price ? (
-                          <span>Liste {formatPrice(v.listPrice)}</span>
-                        ) : v.prevPrice && v.price !== null && v.prevPrice > v.price ? (
-                          <span>Önceki {formatPrice(v.prevPrice)}</span>
-                        ) : (
-                          <span aria-hidden>&nbsp;</span>
-                        )}
-                        <span className="inline-flex max-w-full min-w-0 items-center gap-1">
+                    <span className="mag-sm flex flex-col items-start gap-0.5">
+                      {/* Eski fiyat satırı her kartta yer tutar: yan yana kartların fiyatları aynı hizada kalır */}
+                      {discount ? (
+                        <span>
+                          {discount.kind === "liste" ? "Liste" : "Önceki"} <s>{formatPrice(discount.from)}</s>
+                        </span>
+                      ) : (
+                        <span aria-hidden>&nbsp;</span>
+                      )}
+                      {v.store ? (
+                        <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
                           <StoreLogo slug={v.storeSlug} name={v.store} size="xs" />
                           <span className="truncate">{v.store}</span>
                         </span>
-                      </span>
-                    ) : (
-                      <span className="mag-sm">{discountSubline(v)}</span>
-                    )}
+                      ) : (
+                        <span>{v.publisher}</span>
+                      )}
+                    </span>
                   </Link>
                 );
               })}
@@ -262,7 +251,7 @@ export default async function Home() {
                       />
                     </div>
                     <h3>{volumeName(v.seriesTitle, v.number, v.label)}</h3>
-                    <span className="mag-pr">{v.price !== null ? formatPrice(v.price) : "Yakında"}</span>
+                    <span className="mag-pr">{v.price !== null ? formatPrice(v.price) : v.isPreorder ? "Yakında" : "Stok yok"}</span>
                     <span className="mag-sm">
                       {dayMonth ? (
                         <>
@@ -287,105 +276,117 @@ export default async function Home() {
         </section>
       )}
 
-      {/* BÖLÜM 3 — MAVİ KÂĞIT: Aylık Takvim */}
-      <section className="mag-sec mag-bu" aria-labelledby="takvim">
-        <div className="mag-in">
-          <div className="mag-hd">
-            <h2 id="takvim">{monthHeading}</h2>
-            <Link href="/takvim">Tüm takvim</Link>
-          </div>
-          <ul className="mag-toc mag-toc-grid">
-            {calItems.map((v) => {
-              const dayMonth = shortDayMonth(v.releaseDate);
-              const meta = [v.isPreorder ? "Ön sipariş" : null, dayMonth, v.publisher].filter(Boolean).join(", ");
-              return (
-                <li key={v.id}>
-                  <Link href={`/manga/${v.slug}`} prefetch={false}>
-                    <span className="mag-th">
-                      <Cover
-                        title={v.seriesTitle}
-                        number={v.number}
-                        url={v.coverUrl}
-                        small
-                        compact
-                        fillContainer
-                        objectPosition="50% 25%"
-                        sizes="54px"
-                      />
-                    </span>
-                    <span>
-                      <b>{volumeName(v.seriesTitle, v.number, v.label)}</b>
-                      <span className="mag-sm">{meta}</span>
-                    </span>
-                    <span className="mag-pp">{v.price !== null ? formatPrice(v.price) : "Yakında"}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
+      {/* BÖLÜM 3 — MAVİ KÂĞIT: solda yaklaşan ve yeni çıkan ciltler, sağda fuarlar */}
+      <section className="mag-sec mag-bu">
+        <div className={`mag-in ${calItems.length > 0 && homeFairs.length > 0 ? "mag-two" : ""}`}>
+          {calItems.length > 0 && (
+            <section aria-labelledby="takvim" className="min-w-0">
+              <div className="mag-hd">
+                <h2 id="takvim">Çıkış takvimi</h2>
+                <Link href="/takvim">Tüm takvim</Link>
+              </div>
+              <ul className="mag-toc">
+                {calItems.map((v) => {
+                  const meta = [shortDayMonth(v.releaseDate), v.publisher, v.isPreorder ? "ön sipariş" : null].filter(Boolean).join(", ");
+                  return (
+                    <li key={v.id}>
+                      <Link href={`/manga/${v.slug}`} prefetch={false}>
+                        <span className="mag-th">
+                          <Cover
+                            title={v.seriesTitle}
+                            number={v.number}
+                            url={v.coverUrl}
+                            small
+                            compact
+                            fillContainer
+                            objectPosition="50% 25%"
+                            sizes="54px"
+                          />
+                        </span>
+                        <span>
+                          <b>{volumeName(v.seriesTitle, v.number, v.label)}</b>
+                          <span className="mag-sm">{meta}</span>
+                        </span>
+                        <span className="mag-pp">{v.price !== null ? formatPrice(v.price) : v.isPreorder ? "Yakında" : "Stok yok"}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
-      {/* BÖLÜM 4 — YEŞİL KÂĞIT: Türkçe Manga Haberleri */}
-      <section className="mag-sec mag-gn" aria-labelledby="haberler">
-        <div className="mag-in">
-          <div className="mag-hd">
-            <h2 id="haberler">Manga haberleri</h2>
-            <Link href="/haberler">Tüm haberler</Link>
-          </div>
-          {news.items.length > 0 ? (
-            <ul className="mag-toc mag-toc-grid mag-nw">
-              {news.items.map((n) => (
-                <li key={n.id}>
-                  <Link href={`/haberler/${n.slug}`} prefetch={false}>
-                    <span className="mag-sm">
-                      <b>{shortDayMonth(n.publishedAt) ?? ""}</b>
-                    </span>
-                    <span>
-                      <b>{n.title}</b>
-                      <span className="mag-sm">{n.source}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mag-sm">Güncel Türkçe manga haberleri yakında burada listelenecek.</p>
+          {homeFairs.length > 0 && (
+            <section aria-labelledby="anime-fuarlari" className="min-w-0">
+              <div className="mag-hd">
+                <h2 id="anime-fuarlari">Fuarlar</h2>
+                <Link href="/anime-fuarlari">Tüm fuarlar</Link>
+              </div>
+              <ul className="mag-toc mag-nw">
+                {homeFairs.map((f) => {
+                  const d = shortFairDates(f.startDate!, f.endDate);
+                  const ongoing = fairStatus(f, fairToday) === "ongoing";
+                  const left = ongoing ? 0 : daysUntil(f.startDate!, fairToday);
+                  return (
+                    <li key={f.id}>
+                      <Link href={`/anime-fuarlari?sehir=${encodeURIComponent(f.city)}`} prefetch={false}>
+                        <span className="mag-sm">
+                          <b>{d.days}</b>
+                          {d.months}
+                        </span>
+                        <span className="min-w-0">
+                          <b>{f.name}</b>
+                          <span className="mag-sm block truncate">
+                            {f.city}, {f.venue}
+                          </span>
+                          {(ongoing || left <= 30) && (
+                            <span className="mag-sm block font-bold">{ongoing ? "Şu an açık" : left === 1 ? "Yarın başlıyor" : `${left} gün kaldı`}</span>
+                          )}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           )}
         </div>
       </section>
 
-      {/* BÖLÜM 4b — PEMBE KÂĞIT: Anime ve kitap fuarları takvimi */}
-      {homeFairs.length > 0 && (
-        <section className="mag-sec mag-pk" aria-labelledby="anime-fuarlari">
+      {/* BÖLÜM 4 — YEŞİL KÂĞIT: manşet haber + diğer başlıklar */}
+      {leadNews && (
+        <section className="mag-sec mag-gn" aria-labelledby="haberler">
           <div className="mag-in">
             <div className="mag-hd">
-              <h2 id="anime-fuarlari">Anime fuarları takvimi</h2>
-              <Link href="/anime-fuarlari">Tüm fuarlar</Link>
+              <h2 id="haberler">Manga haberleri</h2>
+              <Link href="/haberler">Tüm haberler</Link>
             </div>
-            <ul className="mag-toc mag-toc-grid mag-nw">
-              {homeFairs.map((f) => {
-                const d = shortFairDates(f.startDate!, f.endDate);
-                const ongoing = fairStatus(f, fairToday) === "ongoing";
-                const left = ongoing ? 0 : daysUntil(f.startDate!, fairToday);
-                return (
-                  <li key={f.id}>
-                    <Link href={`/anime-fuarlari?sehir=${encodeURIComponent(f.city)}`} prefetch={false}>
-                      <span className="mag-sm">
-                        <b>{d.days}</b>
-                        {d.months}
-                      </span>
+            <div className="mag-two">
+              <Link href={`/haberler/${leadNews.slug}`} prefetch={false} className="mag-lead">
+                {leadNews.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={leadNews.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                )}
+                <h3>{leadNews.title}</h3>
+                {leadNews.summary && <p className="line-clamp-3">{leadNews.summary}</p>}
+                <span className="mag-sm">
+                  {[shortDayMonth(leadNews.publishedAt), leadNews.source].filter(Boolean).join(", ")}
+                </span>
+              </Link>
+              <ul className="mag-toc mag-nw">
+                {otherNews.map((n) => (
+                  <li key={n.id}>
+                    <Link href={`/haberler/${n.slug}`} prefetch={false}>
+                      <span className="mag-sm">{shortDayMonth(n.publishedAt) ?? ""}</span>
                       <span>
-                        <b>{f.name}</b>
-                        <span className="mag-sm">
-                          {f.city} · {f.venue} · {ongoing ? "Şu an açık" : left === 1 ? "Yarın başlıyor" : `${left} gün kaldı`}
-                        </span>
+                        <b>{n.title}</b>
+                        <span className="mag-sm">{n.source}</span>
                       </span>
                     </Link>
                   </li>
-                );
-              })}
-            </ul>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
       )}
@@ -414,7 +415,7 @@ export default async function Home() {
                 rel="sponsored nofollow noopener"
                 className="btn-primary text-sm"
               >
-                Mağazaya git →
+                Mağazaya git
               </a>
             </div>
           </div>
@@ -429,12 +430,12 @@ export default async function Home() {
         </div>
       )}
 
-      {/* BÖLÜM 4 — BEYAZ KÂĞIT: Başla ve bitir — tamamlanan seriler */}
+      {/* BÖLÜM 5 — BEYAZ KÂĞIT: Başla ve bitir — tamamlanan seriler */}
       {completedSets.length > 0 && (
         <section className="mag-sec mag-wh" aria-labelledby="tamamlananlar">
           <div className="mag-in">
             <div className="mag-hd">
-              <h2 id="tamamlananlar">Başla ve bitir: tamamlanan seriler</h2>
+              <h2 id="tamamlananlar">Başla ve bitir</h2>
               <Link href="/kesfet">Bütçene göre bul</Link>
             </div>
             <div className="mag-sets">
@@ -477,13 +478,13 @@ export default async function Home() {
         </section>
       )}
 
-      {/* BÖLÜM 5 — LACİVERT ŞERİT: Yapay Zeka Öneri Asistanı çağrısı */}
+      {/* LACİVERT ŞERİT: Öneri Asistanı çağrısı */}
       <section className="mag-bot" aria-label="Öneri Asistanı">
         <div className="mag-in">
-          <h2>Ne okuyacağını seçemedin mi? Yapay zeka asistanına anlat, sana özel bulsun.</h2>
+          <h2>Ne okuyacağını seçemedin mi?</h2>
           <div className="flex flex-wrap gap-3">
             <Link className="mag-go" href="/oneri-asistani">
-              Öneri Asistanı&apos;nı aç
+              Asistana sor
             </Link>
             {SHOW_SECONDHAND && (
               <Link className="mag-in1" href="/ikinci-el">

@@ -53,7 +53,7 @@ export default function CommissionsPage() {
         subtitle="İkinci el manga alım-satımında ne satıcıyı ne alıcıyı yoran, tüm kesintileri önceden kuruşu kuruşuna gösteren adil tarife."
         actions={
           <Link href="/ikinci-el/sat" className="btn-primary text-sm">
-            30 Saniyede İlan Ver →
+            30 Saniyede İlan Ver
           </Link>
         }
       />

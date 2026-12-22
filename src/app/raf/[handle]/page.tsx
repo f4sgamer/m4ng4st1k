@@ -59,11 +59,11 @@ export default async function PublicShelfPage({ params }: Props) {
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: `@${profile.handle}` }]}
         eyebrow={
           <>
-            <span className="mag-badge mag-badge-ink">Herkese açık kişisel kitaplık</span>
+            <span className="mag-badge mag-badge-ink">Kişisel kitaplık</span>
             <span className="mag-badge mag-badge-yl">
               Sv. {level.level} · {level.title}
             </span>
-            {profile.views > 0 && <span className="mag-badge mag-badge-muted">👁 {profile.views.toLocaleString("tr-TR")}</span>}
+            {profile.views > 0 && <span className="mag-badge mag-badge-muted">{profile.views.toLocaleString("tr-TR")} görüntülenme</span>}
           </>
         }
         title={name}
@@ -71,7 +71,7 @@ export default async function PublicShelfPage({ params }: Props) {
           profile.prefs.bio ? (
             <span className="font-serif italic">“{profile.prefs.bio}”</span>
           ) : (
-            <>@{profile.handle} rafındaki serileri gez; kitap sırtlarına tıklayarak özel not defterlerini incele.</>
+            <>@{profile.handle} rafındaki serileri gez; kitap sırtlarına tıklayarak not defterlerini incele.</>
           )
         }
         actions={
@@ -97,7 +97,7 @@ export default async function PublicShelfPage({ params }: Props) {
             </div>
           </dl>
           {unlocked.length > 0 && (
-            <ul className="mt-4 flex flex-wrap gap-1.5 border-t-2 border-line pt-3" aria-label="Kazanılan rozetler">
+            <ul className="mt-4 flex flex-wrap gap-1.5 border-t border-line pt-3" aria-label="Kazanılan rozetler">
               {unlocked.map((b) => (
                 <li key={b.id} title={b.desc} className="inline-flex items-center gap-1 border-2 px-2 py-1 text-[11px] font-extrabold" style={{ borderColor: b.tone }}>
                   <span aria-hidden>{b.icon}</span> {b.name}
@@ -105,7 +105,7 @@ export default async function PublicShelfPage({ params }: Props) {
               ))}
             </ul>
           )}
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t-2 border-line pt-3">
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
             <span className="text-xs font-extrabold">Bu rafı paylaş:</span>
             <ShareLinks url={url} text={`${name}: ${profile.totalOwned} cilt, ${profile.seriesCount} seri 📚`} compact />
           </div>
@@ -117,7 +117,7 @@ export default async function PublicShelfPage({ params }: Props) {
           <section className="space-y-3" aria-labelledby="raf-satista">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="raf-satista" className="mag-section-h2">Rafından satışta ({forSale.total})</h2>
-              <Link href={`/ikinci-el/satici/${profile.handle}`} className="book-a text-xs">Dükkanın tamamı →</Link>
+              <Link href={`/ikinci-el/satici/${profile.handle}`} className="book-a text-xs">Dükkanın tamamı</Link>
             </div>
             <MarketGrid items={forSale.items} headingLevel="h3" />
           </section>
@@ -129,9 +129,9 @@ export default async function PublicShelfPage({ params }: Props) {
                 <span>%{compat.pct}</span>
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-70">Raf uyumunuz</p>
+                <p className="text-[11px] font-extrabold opacity-70">Raf uyumunuz</p>
                 <h2 className="font-display text-xl leading-tight">
-                  {compat.pct >= 60 ? "Ruh ikizi rafı! 💞" : compat.pct >= 30 ? "Zevkleriniz epey benziyor" : compat.common.length ? "Ortak noktalarınız var" : "Birbirinizden keşfedecek çok şey var"}
+                  {compat.pct >= 60 ? "Ruh ikizi rafı! " : compat.pct >= 30 ? "Zevkleriniz epey benziyor" : compat.common.length ? "Ortak noktalarınız var" : "Birbirinizden keşfedecek çok şey var"}
                 </h2>
                 {compat.common.length > 0 ? (
                   <p className="mt-1 text-sm">
@@ -151,7 +151,7 @@ export default async function PublicShelfPage({ params }: Props) {
               </div>
             </div>
             {compat.fromThem.length > 0 && (
-              <div className="mt-5 border-t-2 border-line pt-4">
+              <div className="mt-5 border-t border-line pt-4">
                 <h3 className="mb-3 text-sm font-extrabold">@{profile.handle} rafından sana öneriler</h3>
                 <AddableGrid loggedIn items={compat.fromThem} />
               </div>
@@ -163,14 +163,14 @@ export default async function PublicShelfPage({ params }: Props) {
           rows={profile.shelves}
           initialPrefs={profile.prefs}
           title="Raflardaki seriler"
-          intro="Bir kitabın sırtına tıklayarak not defterini ve puanını incele · 🎲 ile rastgele bir seri keşfet"
+          intro="Bir kitabın sırtına tıklayarak not defterini ve puanını incele · Ne okusam? ile rastgele bir seri keşfet"
           readOnly
           publicHandle={profile.handle}
         />
 
         {!isOwner && (
           <section className="share-panel text-center">
-            <p className="text-[11px] font-extrabold tracking-wide uppercase opacity-75">Senin rafın nerede?</p>
+            <p className="text-[11px] font-extrabold opacity-75">Senin rafın nerede?</p>
             <h2 className="font-display text-2xl leading-tight">Sen de manga kitaplığını kur, @{profile.handle} gibi sergile</h2>
             <p className="mx-auto mt-1 max-w-xl text-sm font-semibold">
               Temalı raflar, vitrin, rozetler, okuma hedefi ve not defteri — hepsi ücretsiz. Rafını paylaş, takipçi kazan, raf uyumunu gör.
@@ -178,12 +178,12 @@ export default async function PublicShelfPage({ params }: Props) {
             <div className="mt-3 flex flex-wrap justify-center gap-2">
               {user ? (
                 <Link href="/kitapligim" className="btn-primary text-sm">
-                  Kitaplığıma git →
+                  Kitaplığıma git
                 </Link>
               ) : (
                 <>
                   <Link href={`/kayit?don=${encodeURIComponent("/kitapligim")}`} className="btn-primary text-sm">
-                    Ücretsiz rafımı oluştur →
+                    Ücretsiz rafımı oluştur
                   </Link>
                   <Link href={`/giris?don=${encodeURIComponent(`/raf/${profile.handle}`)}`} className="glass-btn text-sm">
                     Giriş yap

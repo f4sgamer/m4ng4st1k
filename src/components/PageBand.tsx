@@ -45,7 +45,7 @@ export function PageHero({
                 {c.href ? (
                   <Link href={c.href}>{c.label}</Link>
                 ) : (
-                  <span className="font-extrabold">{c.label}</span>
+                  <span className="font-bold">{c.label}</span>
                 )}
               </span>
             ))}
@@ -57,9 +57,9 @@ export function PageHero({
             <div className="min-w-0 max-w-3xl">
               {eyebrow && <div className="mb-2 flex flex-wrap items-center gap-2">{eyebrow}</div>}
               {title && <h1 className="mag-page-h1">{title}</h1>}
-              {subtitle && <p className="mt-1.5 text-sm leading-relaxed font-medium opacity-90 sm:text-[15px]">{subtitle}</p>}
+              {subtitle && <p className="mt-3 text-[15px] leading-relaxed sm:text-base">{subtitle}</p>}
             </div>
-            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+            {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div>}
           </div>
         )}
 

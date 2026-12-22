@@ -48,7 +48,7 @@ export function QuickVolumeLink({ listingId }: { listingId: number }) {
   }
 
   return (
-    <div className="mt-2 border-2 border-line bg-bg/50 p-3">
+    <div className="mt-2 border border-line bg-bg/50 p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-extrabold text-ink">Katalogdan cilt ara veya /manga/... linki yapıştır</p>
         <button
@@ -84,7 +84,7 @@ export function QuickVolumeLink({ listingId }: { listingId: number }) {
       </form>
 
       {volumes.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border-2 border-line bg-card">
+        <ul className="mt-2 divide-y divide-line border border-line bg-card">
           {volumes.slice(0, 6).map((v) => (
             <li key={v.slug}>
               <button

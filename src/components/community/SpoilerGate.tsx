@@ -10,7 +10,7 @@ export function SpoilerGate({ hidden, label, children }: { hidden: boolean; labe
   if (open) {
     return (
       <div>
-        {label && <span className="mb-1 inline-block border-2 border-current px-1.5 text-[10px] font-extrabold tracking-wide uppercase opacity-70">⚠ {label}</span>}
+        {label && <span className="mb-1 inline-block border-2 border-current px-1.5 text-[10px] font-extrabold opacity-70">{label}</span>}
         {children}
       </div>
     );
@@ -21,7 +21,7 @@ export function SpoilerGate({ hidden, label, children }: { hidden: boolean; labe
         {children}
       </div>
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-center">
-        <span className="bg-[var(--mag-ink,#15152b)] px-2 py-0.5 text-[11px] font-extrabold text-white">⚠ {label ?? "Spoiler"}</span>
+        <span className="bg-[var(--mag-ink,#15152b)] px-2 py-0.5 text-[11px] font-extrabold text-white">{label ?? "Spoiler"}</span>
         <button type="button" onClick={() => setOpen(true)} className="glass-btn text-xs">
           Yine de göster
         </button>

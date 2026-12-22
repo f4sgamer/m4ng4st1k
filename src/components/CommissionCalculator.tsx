@@ -23,7 +23,7 @@ export function CommissionCalculator() {
       <div className="mag-panel-hard p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-extrabold tracking-wide text-accent2 uppercase">Şeffaf Ücret Hesaplayıcı</p>
+            <p className="text-xs font-extrabold text-accent2">Şeffaf Ücret Hesaplayıcı</p>
             <h2 className="mt-1 font-display text-2xl">
               İlan fiyatı: <span className="text-price">{formatPrice(priceTl * 100)}</span>
             </h2>
@@ -62,7 +62,7 @@ export function CommissionCalculator() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t-2 border-line pt-4 text-xs">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-bold text-muted">Teslimat:</span>
             <button
@@ -117,8 +117,8 @@ export function CommissionCalculator() {
 
         {/* Satıcı ve Alıcı Döküm Kartları */}
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="border-2 border-[var(--mag-border)] bg-[var(--mag-gn-bg)] p-4 text-[var(--mag-gn-ink)]">
-            <p className="text-xs font-extrabold uppercase tracking-wide">Satıcı Özeti</p>
+          <div className="border border-[var(--glass-border)] bg-[var(--mag-gn-bg)] p-4 text-[var(--mag-gn-ink)]">
+            <p className="text-xs font-extrabold">Satıcı Özeti</p>
             <p className="mag-price mt-1 text-3xl">{formatPrice(fees.sellerNet)}</p>
             <p className="text-xs font-medium opacity-85">Satış sonunda satıcıya net geçecek tutar</p>
             <dl className="mt-3 space-y-1 border-t-2 border-current/25 pt-2.5 text-xs">
@@ -139,11 +139,11 @@ export function CommissionCalculator() {
             </dl>
           </div>
 
-          <div className="border-2 border-[var(--mag-border)] bg-bg p-4">
-            <p className="text-xs font-extrabold tracking-wide text-accent2 uppercase">Alıcı Özeti</p>
+          <div className="border border-[var(--glass-border)] bg-bg p-4">
+            <p className="text-xs font-extrabold text-accent2">Alıcı Özeti</p>
             <p className="mag-price mt-1 text-3xl text-price">{formatPrice(fees.buyerTotal)}</p>
             <p className="text-xs text-muted">Alıcının ödeme ekranında göreceği toplam tutar</p>
-            <dl className="mt-3 space-y-1 border-t-2 border-line pt-2.5 text-xs">
+            <dl className="mt-3 space-y-1 border-t border-line pt-2.5 text-xs">
               <div className="flex justify-between">
                 <dt className="text-muted">Ürün bedeli</dt>
                 <dd className="font-bold">{formatPrice(fees.itemPrice)}</dd>
@@ -172,7 +172,7 @@ export function CommissionCalculator() {
           {SAMPLE_ROWS.map((tl) => {
             const r = calculateMangastikFees(tl * 100, tl >= 400 ? 4 : 1, "kargo", "alici");
             return (
-              <li key={tl} className="border-2 border-[var(--mag-border)] bg-bg p-3 text-xs">
+              <li key={tl} className="border border-[var(--glass-border)] bg-bg p-3 text-xs">
                 <div className="flex items-baseline justify-between gap-2 border-b border-line pb-2">
                   <span className="mag-price text-lg text-ink">{formatPrice(r.itemPrice)}</span>
                   <span className="mag-badge mag-badge-ok">%100 İade ✓</span>

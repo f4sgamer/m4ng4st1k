@@ -52,7 +52,7 @@ export default async function AdminMarketPage({ searchParams }: { searchParams: 
         </div>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {tiles.map(([k, v, sub]) => (
-            <div key={k} className="border-2 border-line p-3">
+            <div key={k} className="border border-line p-3">
               <dt className="text-xs font-bold text-muted">{k}</dt>
               <dd className="mt-0.5 font-display text-xl text-ink">{v}</dd>
               {sub && <dd className="text-[11px] text-muted">{sub}</dd>}
@@ -100,7 +100,7 @@ export default async function AdminMarketPage({ searchParams }: { searchParams: 
             {o.disputePhotos.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {o.disputePhotos.map((ph) => <a key={ph} href={ph} target="_blank" rel="noreferrer"><img src={ph} alt="Kanıt" className="h-20 w-20 border-2 border-line object-cover" /></a>)}
+                {o.disputePhotos.map((ph) => <a key={ph} href={ph} target="_blank" rel="noreferrer"><img src={ph} alt="Kanıt" className="h-20 w-20 border border-line object-cover" /></a>)}
               </div>
             )}
             <p><b>Satıcı yanıtı:</b> {o.sellerResponse ?? <span className="text-muted">henüz yanıt yok</span>}</p>

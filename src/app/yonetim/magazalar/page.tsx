@@ -82,7 +82,7 @@ export default async function Page() {
           </label>
         </AdminForm>
         {slots.length > 0 ? (
-          <ul className="divide-y-2 divide-line border-t-2 border-line pt-2">
+          <ul className="divide-y divide-line border-t border-line pt-2">
             {slots.map((sp) => (
               <li key={sp.id} className="flex flex-wrap items-center justify-between gap-4 py-3 text-sm">
                 <span><b className="font-extrabold">{sp.store}</b> · <span className="mag-badge mag-badge-yl">{sp.placement}</span> · {sp.starts} – {sp.ends}</span>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { filterOptions, labelPct, listPublishers, listVolumes, PAGE_SIZE } from "@/db/queries";
+import { filterOptions, listPublishers, listVolumes, PAGE_SIZE } from "@/db/queries";
 import { FilterPanel } from "@/components/FilterPanel";
 import { ListSkeleton } from "@/components/ListSkeleton";
 import { MangaCard } from "@/components/MangaCard";
@@ -71,13 +71,13 @@ async function List({ f }: { f: Filters }) {
 
       <PageBand tone="wh">
         {didYouMean && (
-          <p className="mag-panel mb-5 border-l-[6px] border-l-[var(--mag-yellow)] px-4 py-3 text-sm font-medium">
+          <p className="mag-panel mb-5 px-4 py-3 text-sm font-medium">
             Tam eşleşme bulunamadı; benzer seri sonuçları gösteriliyor:{" "}
             <Link href={filterUrl(f, { q: didYouMean })} className="book-a">{didYouMean}</Link>
           </p>
         )}
         {pub && (
-          <p className="mag-panel mb-5 border-l-[6px] border-l-[var(--mag-cover-bg)] px-4 py-3 text-sm font-medium">
+          <p className="mag-panel mb-5 px-4 py-3 text-sm font-medium">
             Yayınevi:{" "}
             <Link href={`/yayinevi/${pub.slug}`} className="book-a">{pub.name}</Link>{" "}
             <span className="text-muted">({pub.series} seri)</span>
@@ -125,7 +125,7 @@ async function List({ f }: { f: Filters }) {
                     key={v.id}
                     v={v}
                     eager={i < 8}
-                    note={f.sort === "indirim" ? labelPct(v) : 0}
+                    listDiscount={f.sort === "indirim"}
                     showShip={f.sort === "kargolu"}
                   />
                 ))}

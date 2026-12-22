@@ -25,6 +25,8 @@ type Props = {
   eager?: boolean;
   small?: boolean;
   out?: boolean;
+  /** Stok durumu kartın yazısında zaten varsa kapak yalnızca soluklaşır, üstüne tekrar yazılmaz. */
+  hideOut?: boolean;
   borrowed?: boolean;
   fillContainer?: boolean;
   objectPosition?: string;
@@ -41,6 +43,7 @@ export function Cover({
   eager,
   small,
   out,
+  hideOut,
   borrowed,
   fillContainer,
   objectPosition,
@@ -66,7 +69,7 @@ export function Cover({
           className={`object-cover ${out ? "cover-off" : ""}`}
         />
         {borrowed && !compact && <span className="cover-num">{number ? `${number}. Cilt` : "Seri kapağı"}</span>}
-        {out && !compact && <span className="cover-out">Stokta yok</span>}
+        {out && !compact && !hideOut && <span className="cover-out">Stokta yok</span>}
       </div>
     );
   }
@@ -74,7 +77,7 @@ export function Cover({
   const back = PALETTE[hash % PALETTE.length];
   return (
     <div aria-hidden className={`${boxCls} cover-fb overflow-hidden`} style={{ background: back }}>
-      {out && !compact && <span className="cover-out">Stokta yok</span>}
+      {out && !compact && !hideOut && <span className="cover-out">Stokta yok</span>}
       {number ? (
         <span
           className="absolute right-[4%] bottom-[-8%] font-display leading-none text-white/22 select-none"
@@ -89,7 +92,7 @@ export function Cover({
       >
         {compact ? title.slice(0, 12) : title}
       </span>
-      {number && !compact && !out ? (
+      {number && !compact && (!out || hideOut) ? (
         <span className="cover-fb-sub absolute bottom-[6%] left-[8%] font-bold text-white" style={{ fontSize: "8.5cqw" }}>
           {number}. Cilt
         </span>

@@ -22,7 +22,6 @@ export default async function MyYearPage({ searchParams }: Props) {
       <PageHero
         tone="pk"
         crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Kitaplığım", href: "/kitapligim" }, { label: `${year} Özeti` }]}
-        eyebrow={<span className="mag-badge mag-badge-ink">Mangastik Yıllık Özet</span>}
         title={`${year} manga yılın`}
         subtitle="Bu yıl rafına eklediğin ciltlerden çıkardığımız özet. Hikâye görselini indirip paylaşabilirsin."
       >

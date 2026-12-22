@@ -38,7 +38,7 @@ export default async function CityMarketPage({ params, searchParams }: Props) {
         </div>
       </PageHero>
       <PageBand tone="wh" innerClassName="space-y-6">
-        {items.length ? <MarketGrid items={items} /> : <p className="text-sm text-muted">{city} için şu an ilan yok. <Link className="book-a" href="/ikinci-el/sat">İlk ilanı sen ver →</Link></p>}
+        {items.length ? <MarketGrid items={items} /> : <p className="text-sm text-muted">{city} için şu an ilan yok. <Link className="book-a" href="/ikinci-el/sat">İlk ilanı sen ver</Link></p>}
         {pages > 1 && (
           <nav className="flex justify-center gap-3 text-xs" aria-label="Sayfalar">
             {page > 1 && <Link className="glass-btn" href={`?sayfa=${page - 1}${delivery ? "&teslimat=elden" : ""}`}>‹ Önceki</Link>}

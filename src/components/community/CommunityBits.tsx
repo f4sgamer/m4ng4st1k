@@ -53,7 +53,7 @@ export function PostItem({
         <div className="talk-meta">
           {mine ? <span className="font-extrabold">Sen</span> : <UserTag handle={p.handle} shelfPublic={p.shelfPublic} />}
           {seriesWide && p.ownedInSeries !== null && p.ownedInSeries > 0 && (
-            <span className="talk-chip !px-1.5 !py-0 !text-[10px]">📚 {p.ownedInSeries} cildi var</span>
+            <span className="talk-chip !px-1.5 !py-0 !text-[10px]">{p.ownedInSeries} cildi var</span>
           )}
           <a href={`#${anchor}`} className="hover:underline">
             <time dateTime={p.createdAt}>{timeAgo(p.createdAt)}</time>
@@ -78,19 +78,19 @@ export function TalkList({ children, compact = false }: { children: React.ReactN
 export function ThreadList({ items, showSeries = false, empty }: { items: ThreadRow[]; showSeries?: boolean; empty?: React.ReactNode }) {
   if (!items.length) return <>{empty ?? null}</>;
   return (
-    <ul className="divide-y-2 divide-[var(--c-line,#ddd)] border-y-2 border-line">
+    <ul className="divide-y divide-[var(--c-line,#ddd)] border-y border-line">
       {items.map((t) => (
         <li key={t.id}>
           <Link href={`/tartisma/${t.id}`} className="flex items-start gap-3 px-1 py-3 hover:bg-black/5 dark:hover:bg-white/5">
             <Avatar handle={t.handle} size="sm" />
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-1.5">
-                {t.pinned && <span className="mag-badge mag-badge-yl !text-[10px]">📌 Sabit</span>}
+                {t.pinned && <span className="mag-badge mag-badge-yl !text-[10px]">Sabit</span>}
                 <span className={`mag-badge !text-[10px] ${t.kind === "release" ? "mag-badge-new" : t.kind === "question" ? "mag-badge-info" : t.kind === "club" ? "mag-badge-drop" : "mag-badge-muted"}`}>
                   {THREAD_KIND_LABEL[t.kind] ?? "Tartışma"}
                 </span>
-                {t.spoilerUpTo !== null && <span className="mag-badge mag-badge-muted !text-[10px]">⚠ {spoilerLabel(t.spoilerUpTo)}</span>}
-                {t.locked && <span className="mag-badge mag-badge-muted !text-[10px]">🔒</span>}
+                {t.spoilerUpTo !== null && <span className="mag-badge mag-badge-muted !text-[10px]">{spoilerLabel(t.spoilerUpTo)}</span>}
+                {t.locked && <span className="mag-badge mag-badge-muted !text-[10px]">Kapalı</span>}
               </span>
               <span className="mt-1 block font-extrabold leading-snug">{t.title}</span>
               <span className="mt-0.5 block text-xs text-muted">
@@ -99,7 +99,7 @@ export function ThreadList({ items, showSeries = false, empty }: { items: Thread
               </span>
             </span>
             <span className="talk-chip mt-0.5 shrink-0" aria-label={`${t.postCount} yorum`}>
-              💬 {t.postCount}
+              {t.postCount} yorum
             </span>
           </Link>
         </li>

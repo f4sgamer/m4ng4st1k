@@ -186,15 +186,18 @@ export type WishlistRow = {
 };
 export const myWishlist = (userId: string) => rows<WishlistRow>(sql`
   SELECT v.id AS "volumeId", v.slug, s.title, v.number, v.label, ${COVER} AS cover, b.price, b.list_price AS "listPrice", b.store,
-         (b.price IS NOT NULL AND hl."allTimeLow" IS NOT NULL AND hl."maxPrice" > b.price AND b.price <= hl."allTimeLow") AS "isAllTimeLow"
+         (b.price IS NOT NULL AND hl."allTimeLow" IS NOT NULL AND hl."refAll" > b.price AND b.price <= hl."allTimeLow") AS "isAllTimeLow"
   FROM wishlist_items w JOIN volumes v ON v.id = w.volume_id JOIN series s ON s.id = v.series_id
   LEFT JOIN LATERAL (
     SELECT l.price, l.list_price, st.name AS store FROM listings l JOIN stores st ON st.id = l.store_id AND st.active
     WHERE l.volume_id = v.id AND l.in_stock AND l.match_status IN ('auto','approved') ORDER BY l.price, l.id LIMIT 1
   ) b ON true
   LEFT JOIN LATERAL (
-    SELECT min(ph.price) FILTER (WHERE ph.in_stock) AS "allTimeLow", max(ph.price) FILTER (WHERE ph.in_stock) AS "maxPrice"
-    FROM listings l JOIN stores st ON st.id = l.store_id AND st.active JOIN price_history ph ON ph.listing_id = l.id WHERE l.volume_id = v.id
+    SELECT min(x.low) AS "allTimeLow", min(x.top) AS "refAll" FROM (
+      SELECT min(ph.price) FILTER (WHERE ph.in_stock) AS low, max(ph.price) FILTER (WHERE ph.in_stock) AS top
+      FROM listings l JOIN stores st ON st.id = l.store_id AND st.active JOIN price_history ph ON ph.listing_id = l.id
+      WHERE l.volume_id = v.id AND l.match_status IN ('auto','approved') GROUP BY l.id
+    ) x
   ) hl ON true
   WHERE w.user_id = ${userId} ORDER BY s.title, v.number`);
 

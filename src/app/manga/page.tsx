@@ -31,23 +31,22 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   }
   return (
     <>
-      <SeriesCatalog shelves={catalogShelves(list)}>
-        {genres.length > 0 && (
-          <nav aria-label="Manga türleri" className="flex flex-wrap gap-1.5">
-            {genres.slice(0, 14).map((g) => (
-              <Link key={g.slug} href={`/tur/${g.slug}`} className="mag-badge mag-badge-muted hover:underline">
-                {g.name}
-              </Link>
-            ))}
-            <Link href="/tur" className="mag-badge mag-badge-ink hover:underline">Tüm türler →</Link>
-          </nav>
-        )}
-      </SeriesCatalog>
-      <section className="mag-sec border-t-[3px] border-[var(--mag-border)]" aria-labelledby="a-z">
+      <SeriesCatalog shelves={catalogShelves(list)} />
+      <section className="mag-sec border-t border-[var(--glass-border)]" aria-labelledby="a-z">
         <div className="mag-in">
           <div className="mag-hd">
             <h2 id="a-z">A–Z Türkçe manga listesi</h2>
           </div>
+          {genres.length > 0 && (
+            <nav aria-label="Manga türleri" className="mb-8 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <Link href="/tur" className="font-bold underline underline-offset-4">Tüm türler</Link>
+              {genres.slice(0, 14).map((g) => (
+                <Link key={g.slug} href={`/tur/${g.slug}`} className="hover:underline">
+                  {g.name}
+                </Link>
+              ))}
+            </nav>
+          )}
           <div className="columns-2 gap-6 text-sm sm:columns-3 lg:columns-4">
             {[...byLetter.entries()].map(([letter, items]) => (
               <div key={letter} className="mb-4 break-inside-avoid">

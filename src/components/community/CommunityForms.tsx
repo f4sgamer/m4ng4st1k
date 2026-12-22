@@ -10,9 +10,9 @@ import { AXES, LIMITS, REPORT_REASONS, REVIEW_PROMPTS, type Ratings } from "@/li
 
 const Msg = ({ s }: { s: ActionState }) =>
   s.error ? (
-    <p role="alert" className="border-l-4 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] px-3 py-2 text-sm font-bold text-[var(--mag-pk-ink)]">{s.error}</p>
+    <p role="alert" className="bg-[var(--mag-pk-bg)] px-3 py-2 text-sm font-bold text-[var(--mag-pk-ink)]">{s.error}</p>
   ) : s.ok ? (
-    <p role="status" className="border-l-4 border-[var(--c-drop)] bg-[var(--mag-gn-bg)] px-3 py-2 text-sm font-bold text-[var(--mag-gn-ink)]">{s.ok}</p>
+    <p role="status" className="bg-[var(--mag-gn-bg)] px-3 py-2 text-sm font-bold text-[var(--mag-gn-ink)]">{s.ok}</p>
   ) : null;
 
 /** Yazamayan kullanıcıya nedenini ve çözümünü gösteren kutu. */
@@ -25,9 +25,9 @@ export function CannotPost({ problem, back }: { problem: string; back: string })
       {login ? (
         <Link href={`/giris?don=${encodeURIComponent(back)}`} className="btn-primary text-xs">Giriş yap</Link>
       ) : handle ? (
-        <Link href="/hesap" className="btn-primary text-xs">Kullanıcı adı seç →</Link>
+        <Link href="/hesap" className="btn-primary text-xs">Kullanıcı adı seç</Link>
       ) : (
-        <Link href="/hesap" className="glass-btn text-xs">Profil Ayarları →</Link>
+        <Link href="/hesap" className="glass-btn text-xs">Profil Ayarları</Link>
       )}
     </div>
   );
@@ -159,7 +159,7 @@ export function HelpfulButton({ reviewId, count, voted, disabled, loggedIn }: { 
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   if (!loggedIn || disabled) {
-    return <span className="text-xs font-bold text-muted">👍 {s.count} kişi faydalı buldu</span>;
+    return <span className="text-xs font-bold text-muted">{s.count} kişi faydalı buldu</span>;
   }
   return (
     <span className="inline-flex items-center gap-2">
@@ -174,7 +174,7 @@ export function HelpfulButton({ reviewId, count, voted, disabled, loggedIn }: { 
         })}
         className={`glass-btn text-xs ${s.voted ? "glass-btn-active" : ""}`}
       >
-        👍 Faydalı ({s.count})
+        Faydalı ({s.count})
       </button>
       {err && <span className="text-xs text-muted">{err}</span>}
     </span>
@@ -219,7 +219,7 @@ export function ReportButton({ kind, targetId, loggedIn }: { kind: "review" | "p
 function SpoilerSelect({ maxVolume, small = false }: { maxVolume: number | null; small?: boolean }) {
   return (
     <label className="flex items-center gap-2 text-xs font-bold">
-      {small ? "⚠ Spoiler" : "Spoiler:"}
+      {small ? "Spoiler" : "Spoiler:"}
       <select name="spoiler" className={small ? "rounded-full border-2 border-current/40 bg-transparent px-2 py-1 text-xs font-bold" : "mag-select text-xs"} defaultValue="">
         <option value="">Yok</option>
         <option value="genel">Var (herkese gizle)</option>
@@ -284,7 +284,7 @@ export function CommentForm({
         <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-current/25 pt-2">
           <SpoilerSelect maxVolume={target === "news" ? null : maxVolume} small />
           <button type="submit" disabled={pending} className="talk-send">
-            {pending ? "Gönderiliyor…" : <>Gönder <span aria-hidden>➤</span></>}
+            {pending ? "Gönderiliyor…" : "Gönder"}
           </button>
         </div>
         <Msg s={state} />
@@ -342,7 +342,7 @@ export function ClubForm() {
       <textarea name="body" rows={3} placeholder="Açıklama (boş bırakılırsa otomatik)" className="mag-input w-full" />
       <button type="submit" disabled={pending} className="btn-primary text-xs">Başlat</button>
       <Msg s={state} />
-      {state.href && <Link href={state.href} className="book-a text-xs">Başlığa git →</Link>}
+      {state.href && <Link href={state.href} className="book-a text-xs">Başlığa git</Link>}
     </form>
   );
 }

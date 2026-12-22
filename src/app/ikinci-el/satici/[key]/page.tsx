@@ -55,7 +55,7 @@ export default async function SellerShopPage({ params, searchParams }: Props) {
         crumbs={[{ label: "İkinci El Pazarı", href: "/ikinci-el" }, { label: p.name }]}
         eyebrow={
           <span className="flex flex-wrap gap-1">
-            {p.isPro && <span className="mag-badge mag-badge-ink">PRO DÜKKAN</span>}
+            {p.isPro && <span className="mag-badge mag-badge-ink">Pro dükkan</span>}
             {p.badges.map((b) => <span key={b} className="mag-badge mag-badge-ok">{b}</span>)}
           </span>
         }
