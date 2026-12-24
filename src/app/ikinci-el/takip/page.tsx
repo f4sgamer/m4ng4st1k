@@ -52,7 +52,7 @@ export default async function FollowPage() {
               {favs.map((f) => (
                 <li key={f.id}>
                   <Link href={`/ikinci-el/${f.slug}`} className={`mag-panel flex gap-3 p-3 hover:bg-bg ${f.status !== "active" ? "opacity-60" : ""}`}>
-                    <div className="size-16 shrink-0 overflow-hidden border border-line bg-bg">
+                    <div className="size-16 shrink-0 overflow-hidden rounded-xl border border-line bg-bg">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       {f.photo && <img src={f.photo} alt="" className="h-full w-full object-cover" />}
                     </div>

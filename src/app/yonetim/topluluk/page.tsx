@@ -48,7 +48,7 @@ export default async function AdminCommunityPage() {
                   {r.authorHandle && <span className="font-bold">@{r.authorHandle}</span>}
                   {r.href && <Link href={r.href} className="book-a ml-auto">Yerinde gör →</Link>}
                 </div>
-                <p className="max-h-40 overflow-auto border border-line p-2 text-sm whitespace-pre-line">{r.body ?? "(içerik silinmiş)"}</p>
+                <p className="max-h-40 overflow-auto rounded-2xl border border-line p-2 text-sm whitespace-pre-line">{r.body ?? "(içerik silinmiş)"}</p>
                 {r.details.length > 0 && <p className="text-xs text-muted">Açıklamalar: {r.details.join(" · ")}</p>}
                 <form action={moderateAction} className="flex flex-wrap gap-2">
                   <input type="hidden" name="kind" value={r.kind} />

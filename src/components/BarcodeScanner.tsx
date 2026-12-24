@@ -702,7 +702,7 @@ export function BarcodeScanner({
           </p>
         )}
         {camOn && diag && (
-          <pre className="mt-2 max-w-md overflow-x-auto border border-[var(--glass-border)] p-2 text-[11px] leading-snug whitespace-pre-wrap">{diag}</pre>
+          <pre className="mt-2 max-w-md overflow-x-auto rounded-2xl border border-[var(--glass-border)] p-2 text-[11px] leading-snug whitespace-pre-wrap">{diag}</pre>
         )}
 
         <form onSubmit={(e) => { e.preventDefault(); unlockAudio(); void lookup(code); }} className="mag-sf mt-4 max-w-lg">
@@ -755,7 +755,7 @@ export function BarcodeScanner({
         )}
 
         {error && (
-          <p role="alert" className="bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
+          <p role="alert" className="rounded-xl bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
             {error}
           </p>
         )}
@@ -786,12 +786,12 @@ export function BarcodeScanner({
             className={`mag-panel-hard p-5 transition-shadow ${scanFlash ? "ring-4 ring-[var(--mag-yellow)]" : ""}`}
           >
             {result.offlineAt && (
-              <p className="mb-4 border border-[var(--glass-border)] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-bold text-[#15152b]">
+              <p className="mb-4 rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-bold text-[#15152b]">
                 İnternet yok: fiyatlar cihazındaki listeden ({fmtPackDate(result.offlineAt)} itibarıyla). Bağlantı gelince güncel fiyatlar gösterilir.
               </p>
             )}
             {result.status?.owned && (
-              <p className="mb-4 border-2 border-[#15152b] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-extrabold text-[#15152b]">
+              <p className="mb-4 rounded-xl border-2 border-[#15152b] bg-[var(--mag-yellow)] px-3.5 py-2.5 text-sm font-extrabold text-[#15152b]">
                 BU CİLT RAFINDA ZATEN VAR! Çift almanı engelledik.
               </p>
             )}

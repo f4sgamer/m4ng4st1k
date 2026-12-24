@@ -88,7 +88,7 @@ export default async function PublicShelfPage({ params }: Props) {
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
             <Stat label="Cilt" value={<CountUp value={profile.totalOwned} />} />
             <Stat label="Seri" value={<CountUp value={profile.seriesCount} />} />
-            <Stat label="Tam seri ♛" value={<CountUp value={insights.completeSeries} />} />
+            <Stat label="Tam seri" value={<CountUp value={insights.completeSeries} />} />
             <Stat label="Okunan" value={<CountUp value={profile.totalRead} />} />
             <div>
               <dt className="text-xs font-bold text-muted">Tahmini raf değeri</dt>
@@ -99,7 +99,7 @@ export default async function PublicShelfPage({ params }: Props) {
           {unlocked.length > 0 && (
             <ul className="mt-4 flex flex-wrap gap-1.5 border-t border-line pt-3" aria-label="Kazanılan rozetler">
               {unlocked.map((b) => (
-                <li key={b.id} title={b.desc} className="inline-flex items-center gap-1 border-2 px-2 py-1 text-[11px] font-extrabold" style={{ borderColor: b.tone }}>
+                <li key={b.id} title={b.desc} className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-extrabold" style={{ borderColor: b.tone }}>
                   <span aria-hidden>{b.icon}</span> {b.name}
                 </li>
               ))}
@@ -131,7 +131,7 @@ export default async function PublicShelfPage({ params }: Props) {
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-extrabold opacity-70">Raf uyumunuz</p>
                 <h2 className="font-display text-xl leading-tight">
-                  {compat.pct >= 60 ? "Ruh ikizi rafı! " : compat.pct >= 30 ? "Zevkleriniz epey benziyor" : compat.common.length ? "Ortak noktalarınız var" : "Birbirinizden keşfedecek çok şey var"}
+                  {compat.pct >= 60 ? "Ruh ikizi raflar" : compat.pct >= 30 ? "Zevkleriniz epey benziyor" : compat.common.length ? "Ortak noktalarınız var" : "Birbirinizden keşfedecek çok şey var"}
                 </h2>
                 {compat.common.length > 0 ? (
                   <p className="mt-1 text-sm">

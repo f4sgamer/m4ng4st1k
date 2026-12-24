@@ -105,7 +105,7 @@ export function AiSettingsForm({
             return (
               <label
                 key={p.id}
-                className={`flex cursor-pointer flex-col gap-1 border-2 p-3 transition-colors ${
+                className={`flex cursor-pointer flex-col gap-1 rounded-xl border-2 p-3 transition-colors ${
                   active
                     ? "border-[var(--mag-border)] bg-[var(--mag-yl-bg)] text-ink"
                     : "border-line bg-bg hover:border-[var(--mag-border)]"
@@ -141,7 +141,7 @@ export function AiSettingsForm({
 
       {/* Eski model uyarısı */}
       {deprecatedNotice && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-3.5 text-ink">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-3.5 text-ink">
           <div className="min-w-0 flex-1 space-y-0.5">
             <p className="text-xs font-extrabold">Eski Model Tespit Edildi</p>
             <p className="text-xs leading-relaxed sm:text-sm">{deprecatedNotice.reason}</p>
@@ -246,7 +246,7 @@ export function AiSettingsForm({
                   key={opt.id}
                   type="button"
                   onClick={() => setModel(opt.id)}
-                  className={`flex cursor-pointer flex-col items-start gap-1 border-2 p-2.5 text-left transition-colors ${
+                  className={`flex cursor-pointer flex-col items-start gap-1 rounded-xl border-2 p-2.5 text-left transition-colors ${
                     selected
                       ? "border-[var(--mag-border)] bg-[var(--mag-yl-bg)] text-ink"
                       : "border-line bg-bg hover:border-[var(--mag-border)]"
@@ -269,12 +269,12 @@ export function AiSettingsForm({
 
       {/* Canlı API Model Listesi */}
       {liveError && (
-        <p role="status" className="border-2 border-price bg-bg p-3 text-xs font-bold text-price">
+        <p role="status" className="rounded-xl border-2 border-price bg-bg p-3 text-xs font-bold text-price">
           {liveError}
         </p>
       )}
       {liveModels && liveModels.length > 0 && (
-        <div className="space-y-2.5 border border-[var(--glass-border)] bg-bg p-3.5">
+        <div className="space-y-2.5 rounded-2xl border border-[var(--glass-border)] bg-bg p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-extrabold text-ink">
               API Anahtarınla Erişilebilen Canlı {meta.shortLabel} Modelleri ({liveModels.length})
@@ -295,7 +295,7 @@ export function AiSettingsForm({
                   key={m.id}
                   type="button"
                   onClick={() => setModel(m.id)}
-                  className={`flex cursor-pointer flex-col items-start gap-0.5 border px-2.5 py-2 text-left transition-colors ${
+                  className={`flex cursor-pointer flex-col items-start gap-0.5 rounded-xl border px-2.5 py-2 text-left transition-colors ${
                     selected
                       ? "border-[var(--mag-border)] bg-[var(--mag-yellow)] text-[#15152b]"
                       : "border-line bg-card hover:border-[var(--mag-border)]"

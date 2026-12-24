@@ -27,7 +27,7 @@ export const SHELF_SORTS = {
 } as const;
 export type ShelfSort = keyof typeof SHELF_SORTS;
 
-export const SHELF_VIEWS = { sirt: "Yan sırtlar", kapak: "Kapaklar önde" } as const;
+export const SHELF_VIEWS = { sirt: "Yan sırtlar", kapak: "Kapaklar önde", liste: "Liste" } as const;
 export type ShelfView = keyof typeof SHELF_VIEWS;
 
 export type ShelfPrefs = {

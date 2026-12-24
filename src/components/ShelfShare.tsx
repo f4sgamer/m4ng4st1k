@@ -297,7 +297,7 @@ export function ShelfShare({
         <div className="min-w-0">
           <p className="text-[11px] font-extrabold opacity-75">Rafını paylaş</p>
           <h3 className="font-display text-xl leading-tight">
-            {isPublic ? "Rafın yayında — herkese göster!" : "Rafın şu an sadece sana açık"}
+            {isPublic ? "Rafın yayında" : "Rafın şu an sadece sana açık"}
           </h3>
         </div>
         {isPublic && (
@@ -310,7 +310,7 @@ export function ShelfShare({
 
       {isPublic ? (
         <div className="mt-3 space-y-3">
-          <div className="flex items-center gap-2 border border-(--glass-border) bg-(--c-card-solid) px-3 py-2 font-mono text-sm">
+          <div className="flex items-center gap-2 rounded-2xl border border-(--glass-border) bg-(--c-card-solid) px-3 py-2 font-mono text-sm">
             <span className="min-w-0 flex-1 truncate">{url}</span>
           </div>
           <ShareLinks url={url} text={text} />
@@ -318,13 +318,13 @@ export function ShelfShare({
       ) : (
         <form action={action} className="mt-3 space-y-2.5">
           <ul className="grid gap-1 text-xs font-semibold sm:grid-cols-3">
-            <li>✓ Arkadaşların rafını gezsin, notlarını okusun</li>
-            <li>✓ Takipçi kazan, "Vitrin Sahibi" rozetini al</li>
-            <li>✓ Raf uyumu: kimin zevki seninkine benziyor?</li>
+            <li>Arkadaşların rafını gezsin, notlarını okusun</li>
+            <li>Takipçi kazan, "Vitrin Sahibi" rozetini al</li>
+            <li>Raf uyumu: kimin zevki seninkine benziyor?</li>
           </ul>
           <div className="flex flex-wrap gap-2">
             {!handle && (
-              <label className="flex min-w-0 flex-1 items-center border border-(--glass-border) bg-(--c-card-solid) pl-3 text-sm font-bold sm:max-w-xs">
+              <label className="flex min-w-0 flex-1 items-center rounded-2xl border border-(--glass-border) bg-(--c-card-solid) pl-3 text-sm font-bold sm:max-w-xs">
                 <span className="text-muted">/raf/</span>
                 <input name="handle" required pattern="[a-z0-9_\-]{3,24}" maxLength={24} placeholder="kullanici_adin" className="min-w-0 flex-1 bg-transparent px-1 py-2 outline-none" />
               </label>
@@ -338,13 +338,13 @@ export function ShelfShare({
         </form>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t-2 border-(--c-line) pt-3">
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-(--c-line) pt-3">
         <span className="mr-1 text-xs font-extrabold">Raf kartı oluştur:</span>
         <button type="button" onClick={() => setFormat("story")} className="glass-btn !min-h-9 text-xs">
           Hikâye (9:16)
         </button>
         <button type="button" onClick={() => setFormat("square")} className="glass-btn !min-h-9 text-xs">
-          ⬛ Kare gönderi
+          Kare gönderi
         </button>
         <span className="text-[11px] text-muted">Instagram, WhatsApp durumu ve X için hazır görsel</span>
       </div>
@@ -355,7 +355,7 @@ export function ShelfShare({
             role="dialog"
             aria-modal="true"
             aria-label="Raf kartı"
-            className="flex max-h-full w-full max-w-sm flex-col gap-3 border border-(--glass-border) bg-(--c-card-solid) p-4 text-(--c-text)"
+            className="flex max-h-full w-full max-w-sm flex-col gap-3 rounded-2xl border border-(--glass-border) bg-(--c-card-solid) p-4 text-(--c-text)"
             onClick={(e) => e.stopPropagation()}
           >
             <canvas ref={canvasRef} className="hidden" />

@@ -152,7 +152,7 @@ export function SeriesCompleter({
         )}
 
         {/* Toplam Fiyat */}
-        <div className="mt-3.5 bg-[var(--mag-yl-bg)] p-3.5 text-[var(--mag-yl-ink)]">
+        <div className="mt-3.5 rounded-xl bg-[var(--mag-yl-bg)] p-3.5 text-[var(--mag-yl-ink)]">
           <p className="mag-price text-3xl sm:text-[2.1rem]" aria-live="polite">
             {formatPrice(activePlan.total ?? activePlan.subtotal)}
           </p>
@@ -339,7 +339,7 @@ export function SeriesCompleter({
             );
           }
           return (
-            <div className="mb-4 flex flex-wrap items-start justify-between gap-3 bg-[var(--mag-yl-bg)] px-4 py-3.5 text-sm text-[var(--mag-yl-ink)]">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-xl bg-[var(--mag-yl-bg)] px-4 py-3.5 text-sm text-[var(--mag-yl-ink)]">
               <div className="min-w-0 flex-1">
                 <p className="font-extrabold">Anime sonrası devam rehberi</p>
                 <p className="mt-1 whitespace-pre-line text-xs leading-relaxed opacity-95 sm:text-sm">

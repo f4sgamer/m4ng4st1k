@@ -81,17 +81,17 @@ export default async function Page({
 
         {/* 3 Net Sayaç */}
         <dl className="mt-5 grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3">
-          <div className="border border-line bg-bg/50 p-3.5">
+          <div className="rounded-2xl border border-line bg-bg/50 p-3.5">
             <dt className="text-xs font-bold text-muted">Bekleyen Ürün</dt>
             <dd className="mt-0.5 font-display text-2xl text-ink">{stats.pendingTotal}</dd>
             <p className="mt-0.5 text-[11px] text-muted">Otomasyon sırasındaki veya onay bekleyenler</p>
           </div>
-          <div className="border border-line bg-bg/50 p-3.5">
+          <div className="rounded-2xl border border-line bg-bg/50 p-3.5">
             <dt className="text-xs font-bold text-muted">AI Eşleştirdi (30 gün)</dt>
             <dd className="mt-0.5 font-display text-2xl text-drop">{stats.matched30}</dd>
             <p className="mt-0.5 text-[11px] text-muted">Mevcut cilt sayfalarına bağlananlar</p>
           </div>
-          <div className="border border-line bg-bg/50 p-3.5">
+          <div className="rounded-2xl border border-line bg-bg/50 p-3.5">
             <dt className="text-xs font-bold text-muted">AI Yeni Sayfa Açtı (30 gün)</dt>
             <dd className="mt-0.5 font-display text-2xl text-accent2">{stats.createdPages30}</dd>
             <p className="mt-0.5 text-[11px] text-muted">
@@ -126,7 +126,7 @@ export default async function Page({
           </AdminForm>
 
           {/* İsteğe Bağlı Gelişmiş LLM Ayarları (Varsayılan Kapalı — Kalabalık Yapmaz) */}
-          <details className="mt-4 border border-line bg-bg/40 p-3.5">
+          <details className="mt-4 rounded-2xl border border-line bg-bg/40 p-3.5">
             <summary className="cursor-pointer text-xs font-extrabold text-ink">
               ⚙️ Gelişmiş: Harici Yapay Zeka Anahtarı (İsteğe Bağlı — Gemini / OpenAI){" "}
               {maskedKey || active.fromEnv ? (
@@ -297,7 +297,7 @@ export default async function Page({
 
                     {/* Sistem Önerisi (Varsa tek net kutu) */}
                     {best && (
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-3 text-[var(--mag-yl-ink)]">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-3 text-[var(--mag-yl-ink)]">
                         <div className="min-w-0 text-sm">
                           <span className="text-xs font-extrabold opacity-80">Önerilen Cilt</span>
                           <p className="mt-0.5 font-extrabold">

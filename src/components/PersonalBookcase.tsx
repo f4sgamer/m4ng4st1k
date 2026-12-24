@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { ShelfSuggestion } from "@/db/queries";
-import { buildPersonalShelves, spineSize, spineStyle, type PersonalShelfItem, type PersonalShelfRow } from "@/lib/shelf";
-import { DEFAULT_SHELF_PREFS, SHELF_THEMES, type ShelfPrefs } from "@/lib/shelf-prefs";
+import { SHELF_STATUS, buildPersonalShelves, hasStatus, spineSize, spineStyle, type PersonalShelfItem, type PersonalShelfRow, type ShelfStatus } from "@/lib/shelf";
+import { DEFAULT_SHELF_PREFS, MAX_PINNED, SHELF_GROUPS, SHELF_SORTS, SHELF_VIEWS, type ShelfPrefs, type ShelfView } from "@/lib/shelf-prefs";
 import { fold } from "@/lib/text";
 import { Cover } from "./Cover";
 import { PersonalNotebook, type NotebookBook } from "./PersonalNotebook";
@@ -12,20 +12,29 @@ import { AddSeriesDialog, ShelfQuickAdd, type AddableSeries } from "./ShelfAdd";
 import { ShelfAmbient, ShelfDecor, decorSlots } from "./ShelfArt";
 import { ShelfCustomizer } from "./ShelfCustomizer";
 import { SHELF_ADD_EVENT } from "./ShelfProgress";
+import { SeriesSheet } from "./library/SeriesSheet";
 
 type Pop = { s: PersonalShelfItem; x: number; y: number; below: boolean };
+const VIEW_ICONS: Record<ShelfView, string> = {
+  sirt: "M5 4h3.5v16H5zM10.5 7H14v13h-3.5zM16 5l3.2-.6L21 19.4l-3.2.6z",
+  kapak: "M4 4h7v16H4zM13 4h7v16h-7z",
+  liste: "M4 6h3M4 12h3M4 18h3M10 6h10M10 12h10M10 18h10",
+};
+const VIEW_SHORT: Record<ShelfView, string> = { sirt: "Sırt", kapak: "Kapak", liste: "Liste" };
+
 type NoteMeta = Record<number, { hasNote: boolean; rating: number | null }>;
 
 /**
  * Kullanıcının özel kitaplığı (/kitapligim ve herkese açık /raf/[handle]).
  * Temalı ahşap raflar, yan sırt ya da kapak görünümü, vitrin, biblolar, ortam animasyonu,
  * "Ne okusam?" zar atma, rafa hızlı ekleme ve öneri boşlukları içerir.
- * Bir kitaba tıklandığında o serinin özel not defteri (PersonalNotebook) açılır.
+ * Raf sahibi bir kitaba dokununca ciltlerini yönettiği panel (SeriesSheet) açılır;
+ * herkese açık rafta gezen kişi ise serinin not defterini görür.
  */
 export function PersonalBookcase({
   rows,
   initialPrefs = DEFAULT_SHELF_PREFS,
-  title = "Özel Kitaplığım",
+  title = "Rafım",
   intro,
   readOnly = false,
   editable = false,
@@ -50,6 +59,8 @@ export function PersonalBookcase({
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [only, setOnly] = useState<string | null>(null);
+  const [status, setStatus] = useState<ShelfStatus | null>(null);
+  const [sheet, setSheet] = useState<PersonalShelfItem | null>(null);
   const [pop, setPop] = useState<Pop | null>(null);
   const [activeBook, setActiveBook] = useState<NotebookBook | null>(null);
   const [noteState, setNoteState] = useState<NoteMeta>({});
@@ -60,6 +71,7 @@ export function PersonalBookcase({
   const [quickOpen, setQuickOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const rollTimer = useRef<ReturnType<typeof setInterval>>(undefined);
+  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const dq = useDeferredValue(q);
 
   useEffect(() => () => clearInterval(rollTimer.current), []);
@@ -70,7 +82,8 @@ export function PersonalBookcase({
     if (!editable) return;
     const open = () => {
       setQuickOpen(true);
-      rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      // Kitaplık bölümü gizliyse önce görünür olmasını bekle.
+      requestAnimationFrame(() => requestAnimationFrame(() => rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })));
     };
     addEventListener(SHELF_ADD_EVENT, open);
     return () => removeEventListener(SHELF_ADD_EVENT, open);
@@ -88,9 +101,14 @@ export function PersonalBookcase({
   const view = useMemo(() => {
     const words = fold(dq).split(" ").filter(Boolean);
     return shelves
-      .map((s) => ({ ...s, items: words.length ? s.items.filter((i) => words.every((w) => i.find.includes(w))) : s.items }))
+      .map((s) => ({ ...s, items: s.items.filter((i) => (!status || hasStatus(i, status)) && words.every((w) => i.find.includes(w))) }))
       .filter((s) => s.items.length && (!only || s.id === only));
-  }, [shelves, dq, only]);
+  }, [shelves, dq, only, status]);
+  const statuses = useMemo(
+    () => (Object.keys(SHELF_STATUS) as ShelfStatus[]).map((id) => ({ id, n: allItems.filter((i) => hasStatus(i, id)).length })).filter((x) => x.n > 0 || x.id === status),
+    [allItems, status],
+  );
+  const filtered = Boolean(dq || only || status);
 
   const itemMap = useMemo(() => new Map(allItems.map((i) => [i.id, i] as const)), [allItems]);
 
@@ -122,7 +140,6 @@ export function PersonalBookcase({
     setPop(null);
     setPicked(null);
     setPulling(s.id);
-    // Kitap raftan çekilir gibi öne çıkar, sonra defter açılır.
     setTimeout(() => {
       setPulling(null);
       setActiveBook({
@@ -135,7 +152,7 @@ export function PersonalBookcase({
         volumes: s.volumes,
         coverUrl: s.coverUrl,
       });
-    }, 240);
+    }, 160);
   }, []);
 
   const handleSaved = useCallback((seriesId: number, hasNote: boolean, rating: number | null) => {
@@ -160,7 +177,7 @@ export function PersonalBookcase({
     let n = reduce ? 0 : 12;
     const land = () => {
       setRolling(final.id);
-      document.querySelector(`[data-id="${final.id}"]`)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      document.querySelector(`.shelf-sec [data-id="${final.id}"], [data-line="${final.id}"]`)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
       setTimeout(() => setPicked(final), reduce ? 0 : 450);
     };
     if (!n) return land();
@@ -173,26 +190,55 @@ export function PersonalBookcase({
     }, 95);
   };
 
-  const savePrefs = async () => {
-    setSaving(true);
+  const postPrefs = async (p: ShelfPrefs): Promise<ShelfPrefs | null> => {
     setSaveMsg(null);
     const r = await fetch("/api/ben/raf", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(prefs),
+      body: JSON.stringify(p),
     }).catch(() => null);
+    const j = (await r?.json().catch(() => null)) as { error?: string; prefs?: ShelfPrefs } | null;
+    if (r?.ok && j?.prefs) return j.prefs;
+    setSaveMsg(j?.error ?? "Tercihin kaydedilemedi. Bağlantını kontrol et.");
+    return null;
+  };
+
+  /** Araç çubuğundaki görünüm / sıralama / vitrin değişiklikleri: raf sahibinde kendiliğinden kaydedilir. */
+  const quick = (patch: Partial<ShelfPrefs>) => {
+    const next = { ...prefs, ...patch };
+    setPrefs(next);
+    if ("group" in patch) setOnly(null);
+    if (!editable) return;
+    setSaved(next);
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => void postPrefs(next), 700);
+  };
+
+  const savePrefs = async () => {
+    clearTimeout(saveTimer.current);
+    setSaving(true);
+    const ok = await postPrefs(prefs);
     setSaving(false);
-    if (!r?.ok) {
-      const j = (await r?.json().catch(() => null)) as { error?: string } | null;
-      setSaveMsg(j?.error ?? "Kaydedilemedi.");
-      return;
-    }
-    const j = (await r.json()) as { prefs: ShelfPrefs };
-    setPrefs(j.prefs);
-    setSaved(j.prefs);
+    if (!ok) return;
+    setPrefs(ok);
+    setSaved(ok);
     setCustomizing(false);
     router.refresh();
   };
+
+  /** Kitap raftan çekilir gibi öne çıkar, sonra panel (sahip) ya da not defteri (ziyaretçi) açılır. */
+  const openBook = (s: PersonalShelfItem) => {
+    if (!editable) return openNotebook(s);
+    clearTimeout(timer.current);
+    setPop(null);
+    setPicked(null);
+    setPulling(s.id);
+    setTimeout(() => {
+      setPulling(null);
+      setSheet(s);
+    }, 160);
+  };
+  const action = editable ? "Ciltlerini aç" : "Not defterini aç";
 
   const cancelCustomize = useCallback(() => {
     setPrefs(saved);
@@ -201,6 +247,8 @@ export function PersonalBookcase({
   }, [saved]);
 
   let idx = 0;
+  // Rafın çoğu yeniyse etiket bir şey anlatmaz; yalnızca az sayıda yeni seri varken gösterilir.
+  const markNew = allItems.filter((i) => i.fresh).length <= Math.max(3, total / 4);
   // Sahip rafında başlık/tanıtım değişikliği canlı önizlenir; herkese açık sayfada bunlar zaten üst bantta.
   const shownTitle = editable ? prefs.title || title : title;
   const shownBio = editable ? prefs.bio : "";
@@ -215,7 +263,6 @@ export function PersonalBookcase({
       "spine",
       `spine-${st.kind}`,
       s.complete && "spine-complete",
-      s.fresh && "spine-fresh",
       rolling === s.id && "spine-roll",
       pulling === s.id && "spine-pulling",
     ]
@@ -223,13 +270,13 @@ export function PersonalBookcase({
       .join(" ");
     return (
       <li key={s.id} className="relative">
-        {s.fresh && <span className="spine-new">YENİ</span>}
+        {markNew && s.fresh && <span className="spine-new" style={{ "--h": `${h / 16}rem` } as React.CSSProperties}>YENİ</span>}
         <button
           type="button"
           data-id={s.id}
-          onClick={() => openNotebook(s)}
+          onClick={() => openBook(s)}
           className={cls}
-          aria-label={`${s.title}, ${s.volumes} cilt${s.complete ? ", tam seri" : ""}. Özel not defterini aç`}
+          aria-label={`${s.title}, ${s.volumes} cilt${s.complete ? ", tam seri" : ""}. ${action}`}
           style={
             {
               width: `${w / 16}rem`,
@@ -241,7 +288,6 @@ export function PersonalBookcase({
             } as React.CSSProperties
           }
         >
-          {s.complete && <span className="spine-crown" aria-hidden>♛</span>}
           {prefs.pinned.includes(s.id) && <span className="spine-ribbon" aria-hidden />}
           {m.hasNote && <span className="spine-dot" title="Kişisel not var" />}
           <span className="spine-title">{s.name}</span>
@@ -257,19 +303,45 @@ export function PersonalBookcase({
     const m = metaOf(s);
     return (
       <li key={s.id} className="relative">
-        {s.fresh && <span className="spine-new">YENİ</span>}
+        {markNew && s.fresh && <span className="spine-new spine-new-face">YENİ</span>}
         <button
           type="button"
           data-id={s.id}
-          onClick={() => openNotebook(s)}
+          onClick={() => openBook(s)}
           className={`face ${rolling === s.id ? "spine-roll" : ""} ${pulling === s.id ? "spine-pulling" : ""} ${s.complete ? "face-complete" : ""}`}
           style={{ "--i": Math.min(i, 48) } as React.CSSProperties}
-          aria-label={`${s.title}, ${s.volumes} cilt. Özel not defterini aç`}
+          aria-label={`${s.title}, ${s.volumes} cilt. ${action}`}
         >
           <Cover title={s.name} url={s.coverUrl} fillContainer sizes="112px" small />
           <span className="face-n">{s.volumes}</span>
-          {s.complete && <span className="face-crown" aria-hidden>♛</span>}
+          {s.readCount > 0 && <span className="face-read" style={{ width: "100%", transform: `scaleX(${s.readCount / Math.max(1, s.volumes)})` }} aria-hidden />}
           {m.hasNote && <span className="spine-dot" title="Kişisel not var" />}
+        </button>
+      </li>
+    );
+  };
+
+  const line = (s: PersonalShelfItem) => {
+    const m = metaOf(s);
+    return (
+      <li key={s.id}>
+        <button
+          type="button"
+          onClick={() => openBook(s)}
+          className={`shelf-line ${rolling === s.id ? "spine-roll" : ""}`}
+          data-line={s.id}
+          aria-label={`${s.title}, ${s.volumes} cilt, ${s.readCount} okundu. ${action}`}
+        >
+          <span className="shelf-line-cv"><Cover title={s.name} url={s.coverUrl} fillContainer sizes="46px" small compact /></span>
+          <span className="min-w-0 flex-1">
+            <b className="block truncate text-[15px]">{s.title}</b>
+            <span className="block truncate text-xs text-muted">{[s.author, s.publisher].filter(Boolean).join(" · ")}</span>
+            <span className="read-bar mt-1.5 block"><i style={{ transform: `scaleX(${s.readCount / Math.max(1, s.volumes)})` }} /></span>
+          </span>
+          <span className="shrink-0 text-right">
+            <b className="block font-display text-base font-normal">{s.volumes}<span className="text-xs text-muted"> / {Math.max(s.volumes, s.totalVolumes)}</span></b>
+            <span className="block text-[11px] font-bold text-muted">{m.rating ? `${m.rating} / 5 puan` : s.readCount ? `${s.readCount} okundu` : "Başlanmadı"}</span>
+          </span>
         </button>
       </li>
     );
@@ -283,47 +355,21 @@ export function PersonalBookcase({
         <div className="min-w-0">
           <h2 className="mag-section-h2">{shownTitle}</h2>
           {shownBio && <p className="mt-1 max-w-2xl font-serif text-[15px] italic">“{shownBio}”</p>}
-          <p className="mt-1 text-sm text-muted">{intro ?? `${total} seri · Bir kitabın sırtına tıklayarak özel not defterini açabilirsin`}</p>
+          {(intro || total > 0) && <p className="mt-1 text-sm text-muted">{intro ?? `${total} seri, ${allItems.reduce((n, i) => n + i.volumes, 0)} cilt`}</p>}
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          {!isEmpty && (
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              aria-label="Kitaplıkta ara"
-              placeholder="Kitaplıkta ara…"
-              className="mag-input min-w-0 flex-1 sm:w-52 sm:flex-none"
-            />
-          )}
-          {!isEmpty && (
-            <div className="flex border border-(--glass-border)" role="group" aria-label="Görünüm">
-              {(["sirt", "kapak"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={prefs.view === v}
-                  onClick={() => setPrefs((p) => ({ ...p, view: v }))}
-                  className={`px-3 py-2 text-xs font-extrabold ${prefs.view === v ? "bg-(--c-accent) text-(--c-on-accent)" : ""}`}
-                  title={v === "sirt" ? "Yan sırtlar" : "Kapaklar önde"}
-                >
-                  {v === "sirt" ? "▥ Sırt" : "▣ Kapak"}
-                </button>
-              ))}
-            </div>
-          )}
+        <div className="flex flex-wrap items-center gap-2">
           {total > 1 && (
-            <button type="button" onClick={rollDice} className="glass-btn text-xs" title="Rafından rastgele bir seri seç">
+            <button type="button" onClick={rollDice} className="glass-btn text-sm" title="Rafından rastgele bir seri seç">
               Ne okusam?
             </button>
           )}
           {editable && (
             <>
-              <button type="button" onClick={() => setQuickOpen((o) => !o)} aria-expanded={quickOpen} className="btn-primary text-xs">
-                ＋ Kitap ekle
-              </button>
-              <button type="button" onClick={() => setCustomizing(true)} className="glass-btn text-xs">
+              <button type="button" onClick={() => setCustomizing(true)} className="glass-btn text-sm">
                 Özelleştir
+              </button>
+              <button type="button" onClick={() => setQuickOpen((o) => !o)} aria-expanded={quickOpen} className="btn-primary text-sm">
+                Kitap ekle
               </button>
             </>
           )}
@@ -339,18 +385,53 @@ export function PersonalBookcase({
         </div>
       )}
 
-      {shelves.length > 1 && (
-        <nav aria-label="Raflarım" className="mag-tabs mb-5 md:flex-wrap">
-          {[{ id: "", name: "Hepsi", n: total }, ...shelves.map((s) => ({ id: s.id, name: s.name, n: s.items.length }))].map((s) => {
-            const on = (only ?? "") === s.id;
-            return (
-              <button key={s.id} type="button" aria-pressed={on} onClick={() => setOnly(s.id || null)} className={`tab text-xs sm:text-sm ${on ? "tab-on" : ""}`}>
-                {s.name}
-                <span className="ml-1.5 text-[10px] opacity-70">{s.n}</span>
+      {!isEmpty && (
+        <div className="mb-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label="Kitaplıkta ara"
+              placeholder="Seri, yazar ya da yayınevi ara"
+              className="mag-input min-w-0 flex-[1_1_14rem]"
+            />
+            <div className="seg w-full sm:w-auto" role="group" aria-label="Görünüm">
+              {(Object.keys(SHELF_VIEWS) as ShelfView[]).map((v) => (
+                <button key={v} type="button" aria-pressed={prefs.view === v} onClick={() => quick({ view: v })} title={SHELF_VIEWS[v]}>
+                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d={VIEW_ICONS[v]} />
+                  </svg>
+                  {VIEW_SHORT[v]}
+                </button>
+              ))}
+            </div>
+            <select value={prefs.sort} onChange={(e) => quick({ sort: e.target.value as ShelfPrefs["sort"] })} aria-label="Sırala" className="mag-select min-w-0 flex-1 sm:flex-none">
+              {Object.entries(SHELF_SORTS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+            <select value={prefs.group} onChange={(e) => quick({ group: e.target.value as ShelfPrefs["group"] })} aria-label="Raflara ayır" className="mag-select min-w-0 flex-1 sm:flex-none">
+              {Object.entries(SHELF_GROUPS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </div>
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Süz">
+            <button type="button" aria-pressed={!status && !only} onClick={() => (setStatus(null), setOnly(null))} className="lib-chip">
+              Hepsi <small>{total}</small>
+            </button>
+            {statuses.map((x) => (
+              <button key={x.id} type="button" aria-pressed={status === x.id} onClick={() => setStatus(status === x.id ? null : x.id)} className="lib-chip">
+                {SHELF_STATUS[x.id]} <small>{x.n}</small>
               </button>
-            );
-          })}
-        </nav>
+            ))}
+            {shelves.length > 1 && <span className="my-2 w-px shrink-0 bg-(--c-line)" aria-hidden />}
+            {shelves.length > 1 &&
+              shelves.map((s) => (
+                <button key={s.id} type="button" aria-pressed={only === s.id} onClick={() => setOnly(only === s.id ? null : s.id)} className="lib-chip">
+                  {s.name} <small>{s.items.length}</small>
+                </button>
+              ))}
+          </div>
+          {saveMsg && !customizing && <p role="alert" className="text-sm font-bold text-price">{saveMsg}</p>}
+        </div>
       )}
 
       <div
@@ -363,7 +444,7 @@ export function PersonalBookcase({
       >
         {prefs.ambient && <ShelfAmbient theme={prefs.theme} />}
 
-        {pinnedItems.length > 0 && !dq && !only && (
+        {pinnedItems.length > 0 && !filtered && (
           <section aria-label="Vitrin" className="vitrin">
             <h3 className="shelf-head">
               <span className="label">Vitrin</span>
@@ -371,7 +452,7 @@ export function PersonalBookcase({
             <ul className="vitrin-row">
               {pinnedItems.map((s, i) => (
                 <li key={s.id} style={{ "--i": i } as React.CSSProperties}>
-                  <button type="button" data-id={s.id} onClick={() => openNotebook(s)} className="vitrin-book" aria-label={`${s.title}, vitrin. Not defterini aç`}>
+                  <button type="button" data-id={s.id} onClick={() => openBook(s)} className="vitrin-book" aria-label={`${s.title}, vitrin. ${action}`}>
                     <Cover title={s.name} url={s.coverUrl} fillContainer sizes="140px" small eager={i < 3} />
                   </button>
                   <span className="vitrin-plate">{s.name}</span>
@@ -399,23 +480,28 @@ export function PersonalBookcase({
             </div>
           </div>
         ) : !view.length ? (
-          <div className="shelf-empty text-sm">Aramana uyan seri rafta bulunamadı.</div>
+          <div className="px-5 py-12 text-center text-sm text-(--shelf-ink)">
+            <p className="font-bold">Bu seçime uyan seri rafında yok.</p>
+            <button type="button" onClick={() => (setQ(""), setOnly(null), setStatus(null))} className="glass-btn mt-3 text-xs">Süzgeçleri temizle</button>
+          </div>
         ) : (
-          view.map((shelf) => {
+          <div className={`shelf-bays ${prefs.view === "liste" ? "shelf-bays-list" : ""}`}>
+          {view.map((shelf) => {
             const decor = prefs.decor && prefs.view === "sirt" ? decorSlots(shelf.id, shelf.items.length) : new Map();
+            const need = Math.max(17, 2.5 + (prefs.view === "kapak" ? shelf.items.length * 7.3 : shelf.items.reduce((n, x) => n + spineSize(x).w / 16 + 0.3, 0) + decor.size * 2.9));
             const done = shelf.items.filter((x) => x.complete).length;
             return (
-              <section key={shelf.id} aria-labelledby={`praf-${shelf.id}`} className="shelf-sec">
+              <section key={shelf.id} aria-labelledby={`praf-${shelf.id}`} className="shelf-sec" style={{ "--need": `${need}rem` } as React.CSSProperties}>
                 <h3 id={`praf-${shelf.id}`} className="shelf-head">
                   <span className="label">{shelf.name}</span>
                   <span className="shelf-count">
                     {shelf.items.length} seri · {shelf.items.reduce((n, x) => n + x.volumes, 0)} cilt
-                    {done > 0 && ` · ${done} tam ♛`}
+                    {done > 0 && ` · ${done} tam seri`}
                   </span>
                 </h3>
-                <ul className={prefs.view === "kapak" ? "shelf-rows shelf-faces" : "shelf-rows"}>
+                <ul className={prefs.view === "liste" ? "shelf-list" : prefs.view === "kapak" ? "shelf-rows shelf-faces" : "shelf-rows"}>
                   {shelf.items.flatMap((s, i) => {
-                    const node = prefs.view === "kapak" ? faceCover(s) : spine(s);
+                    const node = prefs.view === "liste" ? line(s) : prefs.view === "kapak" ? faceCover(s) : spine(s);
                     const d = decor.get(i);
                     return d
                       ? [
@@ -429,14 +515,15 @@ export function PersonalBookcase({
                 </ul>
               </section>
             );
-          })
+          })}
+          </div>
         )}
 
-        {editable && suggestions.length > 0 && !dq && !only && (
+        {editable && suggestions.length > 0 && !filtered && (
           <section aria-labelledby="praf-oneri" className="shelf-sec shelf-ghosts">
             <h3 id="praf-oneri" className="shelf-head">
-              <span className="label">＋ Rafında yer var</span>
-              <span className="shelf-count">Zevkine göre önerilen boşluklar — tıkla, rafına ekle</span>
+              <span className="label">Rafında yer var</span>
+              <span className="shelf-count">Zevkine göre öneriler</span>
             </h3>
             <ul className="shelf-rows">
               {suggestions.map((s) => {
@@ -479,7 +566,7 @@ export function PersonalBookcase({
             <p className="pop-line">
               {pop.s.volumes}
               {pop.s.totalVolumes > pop.s.volumes ? ` / ${pop.s.totalVolumes}` : ""} cilt rafında
-              {pop.s.complete ? " · Tam seri ♛" : ""}
+              {pop.s.complete ? " · Tam seri" : ""}
               {metaOf(pop.s).rating ? ` · ★ ${metaOf(pop.s).rating}/5` : ""}
             </p>
             <div className="pop-bar" aria-hidden>
@@ -489,7 +576,7 @@ export function PersonalBookcase({
               {pop.s.readCount ? `${pop.s.readCount} cilt okundu` : "Henüz okunmadı"}
             </p>
             <p className="mt-1.5 text-xs font-extrabold text-accent2">
-              {readOnly ? "Not defterini incelemek için tıkla" : "Özel not defterini açmak için tıkla"}
+              {editable ? "Ciltlerini görmek için tıkla" : "Not defterini incelemek için tıkla"}
             </p>
           </div>
         </div>
@@ -502,23 +589,23 @@ export function PersonalBookcase({
             <Cover title={picked.name} url={picked.coverUrl} fillContainer sizes="64px" small eager />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-extrabold text-accent2">Zar senin için seçti</p>
+            <p className="text-[11px] font-extrabold text-accent2">Rafından seçildi</p>
             <p className="truncate font-display text-lg leading-tight">{picked.title}</p>
             <p className="text-xs font-semibold text-muted">
               {picked.readCount >= picked.volumes
-                ? "Hepsini okudun — yeniden okumanın tam zamanı!"
+                ? "Hepsini okudun. Yeniden okumaya ne dersin?"
                 : picked.readCount
                   ? `${picked.readCount}/${picked.volumes} okundu · ${picked.readCount + 1}. ciltten devam et`
                   : "Henüz başlamadın · 1. ciltten başla"}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => openNotebook(picked)} className="btn-primary !min-h-8 text-xs">
-                Not defterini aç
+              <button type="button" onClick={() => openBook(picked)} className="btn-primary !min-h-9 text-xs">
+                {action}
               </button>
-              <Link href={`/seri/${picked.slug}`} className="glass-btn !min-h-8 text-xs">
+              <Link href={`/seri/${picked.slug}`} className="glass-btn !min-h-9 text-xs">
                 Seriye git
               </Link>
-              <button type="button" onClick={rollDice} className="glass-btn !min-h-8 text-xs">
+              <button type="button" onClick={rollDice} className="glass-btn !min-h-9 text-xs">
                 Tekrar
               </button>
               <button
@@ -527,10 +614,9 @@ export function PersonalBookcase({
                   setPicked(null);
                   setRolling(null);
                 }}
-                className="glass-btn !min-h-8 text-xs"
-                aria-label="Kapat"
+                className="glass-btn !min-h-9 text-xs"
               >
-                ✕
+                Kapat
               </button>
             </div>
           </div>
@@ -551,6 +637,23 @@ export function PersonalBookcase({
 
       {adding && <AddSeriesDialog series={adding} onClose={() => setAdding(null)} />}
 
+      {sheet && (
+        <SeriesSheet
+          item={itemMap.get(sheet.id) ?? sheet}
+          rating={metaOf(sheet).rating}
+          pinned={prefs.pinned.includes(sheet.id)}
+          canPin={prefs.pinned.length < MAX_PINNED}
+          onPin={() => quick({ pinned: prefs.pinned.includes(sheet.id) ? prefs.pinned.filter((x) => x !== sheet.id) : [...prefs.pinned, sheet.id] })}
+          onRated={(n) => handleSaved(sheet.id, metaOf(sheet).hasNote, n)}
+          onNotebook={() => openNotebook(sheet)}
+          onClose={(changed) => {
+            setSheet(null);
+            setRolling(null);
+            if (changed) router.refresh();
+          }}
+        />
+      )}
+
       {activeBook && (
         <PersonalNotebook
           book={activeBook}
@@ -563,6 +666,3 @@ export function PersonalBookcase({
     </div>
   );
 }
-
-/** Tema adı (paylaşım kartı ve başlık rozetleri için). */
-export const themeLabel = (p: ShelfPrefs) => SHELF_THEMES[p.theme].label;

@@ -54,7 +54,7 @@ export default async function Page() {
           <section className="mag-panel p-5 sm:p-6">
             <h2 className="font-display text-xl">Paylaşılabilir raf &amp; bildirimler</h2>
             {user.handle && user.shelfPublic && (
-              <p className="mt-2 border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] px-3.5 py-2 text-sm text-[var(--mag-yl-ink)]">
+              <p className="mt-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] px-3.5 py-2 text-sm text-[var(--mag-yl-ink)]">
                 Herkese açık rafın:{" "}
                 <Link href={`/raf/${user.handle}`} className="font-extrabold underline decoration-2 underline-offset-3">
                   /raf/{user.handle}

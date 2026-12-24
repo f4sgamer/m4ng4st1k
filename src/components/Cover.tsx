@@ -88,9 +88,9 @@ export function Cover({
       ) : null}
       <span
         className="cover-fb-title absolute inset-x-[8%] top-[8%] font-display leading-[1.08] text-white"
-        style={{ fontSize: compact ? "20cqw" : "12.5cqw" }}
+        style={{ fontSize: compact ? "14.5cqw" : "12.5cqw" }}
       >
-        {compact ? title.slice(0, 12) : title}
+        {compact ? title.slice(0, 24) : title}
       </span>
       {number && !compact && (!out || hideOut) ? (
         <span className="cover-fb-sub absolute bottom-[6%] left-[8%] font-bold text-white" style={{ fontSize: "8.5cqw" }}>

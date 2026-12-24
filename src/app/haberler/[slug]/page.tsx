@@ -104,7 +104,7 @@ export default async function NewsDetailPage({ params }: Props) {
       <PageBand tone="wh">
         <article className="mx-auto max-w-3xl space-y-6">
           {item.imageUrl && (
-            <div className="aspect-[16/9] w-full overflow-hidden border border-[var(--glass-border)] bg-bg">
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-2xl border border-[var(--glass-border)] bg-bg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={item.imageUrl}
@@ -116,7 +116,7 @@ export default async function NewsDetailPage({ params }: Props) {
           )}
 
           {item.highlight && (
-            <blockquote className="bg-[var(--mag-yl-bg)] p-4 text-sm leading-relaxed font-bold text-[var(--mag-yl-ink)] sm:p-5 sm:text-base">
+            <blockquote className="rounded-xl bg-[var(--mag-yl-bg)] p-4 text-sm leading-relaxed font-bold text-[var(--mag-yl-ink)] sm:p-5 sm:text-base">
               {item.highlight}
             </blockquote>
           )}

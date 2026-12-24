@@ -48,7 +48,7 @@ export function QuickVolumeLink({ listingId }: { listingId: number }) {
   }
 
   return (
-    <div className="mt-2 border border-line bg-bg/50 p-3">
+    <div className="mt-2 rounded-2xl border border-line bg-bg/50 p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-extrabold text-ink">Katalogdan cilt ara veya /manga/... linki yapıştır</p>
         <button
@@ -84,7 +84,7 @@ export function QuickVolumeLink({ listingId }: { listingId: number }) {
       </form>
 
       {volumes.length > 0 && (
-        <ul className="mt-2 divide-y divide-line border border-line bg-card">
+        <ul className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card">
           {volumes.slice(0, 6).map((v) => (
             <li key={v.slug}>
               <button
@@ -93,7 +93,7 @@ export function QuickVolumeLink({ listingId }: { listingId: number }) {
                   setSelectedSlug(v.slug);
                   setVolumes([]);
                 }}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs font-bold hover:bg-[var(--mag-yl-bg)] hover:text-[var(--mag-yl-ink)]"
+                className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-xs font-bold hover:rounded-xl bg-[var(--mag-yl-bg)] hover:text-[var(--mag-yl-ink)]"
               >
                 <span className="truncate">{volumeName(v.title, v.number, v.label)}</span>
                 <span className="shrink-0 font-mono text-[11px] opacity-70">{v.slug}</span>

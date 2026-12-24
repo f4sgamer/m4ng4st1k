@@ -10,9 +10,9 @@ import { AXES, LIMITS, REPORT_REASONS, REVIEW_PROMPTS, type Ratings } from "@/li
 
 const Msg = ({ s }: { s: ActionState }) =>
   s.error ? (
-    <p role="alert" className="bg-[var(--mag-pk-bg)] px-3 py-2 text-sm font-bold text-[var(--mag-pk-ink)]">{s.error}</p>
+    <p role="alert" className="rounded-xl bg-[var(--mag-pk-bg)] px-3 py-2 text-sm font-bold text-[var(--mag-pk-ink)]">{s.error}</p>
   ) : s.ok ? (
-    <p role="status" className="bg-[var(--mag-gn-bg)] px-3 py-2 text-sm font-bold text-[var(--mag-gn-ink)]">{s.ok}</p>
+    <p role="status" className="rounded-xl bg-[var(--mag-gn-bg)] px-3 py-2 text-sm font-bold text-[var(--mag-gn-ink)]">{s.ok}</p>
   ) : null;
 
 /** Yazamayan kullanıcıya nedenini ve çözümünü gösteren kutu. */
@@ -220,7 +220,7 @@ function SpoilerSelect({ maxVolume, small = false }: { maxVolume: number | null;
   return (
     <label className="flex items-center gap-2 text-xs font-bold">
       {small ? "Spoiler" : "Spoiler:"}
-      <select name="spoiler" className={small ? "rounded-full border-2 border-current/40 bg-transparent px-2 py-1 text-xs font-bold" : "mag-select text-xs"} defaultValue="">
+      <select name="spoiler" className={small ? "rounded-xl border-2 border-current/40 bg-transparent px-2 py-1 text-xs font-bold" : "mag-select text-xs"} defaultValue="">
         <option value="">Yok</option>
         <option value="genel">Var (herkese gizle)</option>
         {maxVolume !== null && maxVolume > 0 &&

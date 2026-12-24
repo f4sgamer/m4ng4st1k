@@ -10,7 +10,7 @@ export function SpoilerGate({ hidden, label, children }: { hidden: boolean; labe
   if (open) {
     return (
       <div>
-        {label && <span className="mb-1 inline-block border-2 border-current px-1.5 text-[10px] font-extrabold opacity-70">{label}</span>}
+        {label && <span className="mb-1 inline-block rounded-md border border-current px-1.5 text-[10px] font-extrabold opacity-70">{label}</span>}
         {children}
       </div>
     );

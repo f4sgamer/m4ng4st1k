@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, Dela_Gothic_One, JetBrains_Mono, M_PLUS_1p, Newsreader } from "next/font/google";
+import { Suspense } from "react";
 import { MobileBar } from "@/components/MobileBar";
+import { Motion } from "@/components/Motion";
 import { PwaRegister } from "@/components/PwaSupport";
 import { SiteChrome } from "@/components/SiteChrome";
 import { VisitTracker } from "@/components/VisitTracker";
@@ -68,10 +70,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e1002d" },
-    { media: "(prefers-color-scheme: dark)", color: "#a80022" },
-  ],
+  themeColor: "#f7f7fa",
 };
 
 function formatTodayTr(date: Date): string {
@@ -138,7 +137,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("tema")==="dark"){document.documentElement.dataset.theme="dark";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#a80022");}}catch(e){}`,
+            __html: `try{if(localStorage.getItem("tema")==="dark"){document.documentElement.dataset.theme="dark";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0c0c17");}}catch(e){}`,
           }}
         />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd).replace(/</g, "\\u003c") }} />
@@ -153,6 +152,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
         </SiteChrome>
         <MobileBar user={userBrief} showSecondhand={SHOW_SECONDHAND} />
+        <Suspense fallback={null}>
+          <Motion />
+        </Suspense>
         <VisitTracker />
         <PwaRegister sessionKey={user ? String(user.id) : null} />
       </body>

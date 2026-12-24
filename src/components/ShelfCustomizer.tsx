@@ -62,7 +62,7 @@ export function ShelfCustomizer({
         role="dialog"
         aria-modal="true"
         aria-label="Rafını özelleştir"
-        className="shelf-drawer flex h-full w-full max-w-md flex-col border-l-[3px] border-(--glass-border) bg-(--c-card-solid) text-(--c-text)"
+        className="shelf-drawer flex h-full w-full max-w-md flex-col overflow-hidden bg-(--c-card-solid) text-(--c-text) sm:my-3 sm:mr-3 sm:h-auto sm:rounded-[30px]"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between gap-3 border-b border-(--glass-border) bg-(--mag-yl-bg) px-5 py-3.5 text-(--mag-yl-ink)">
@@ -70,8 +70,8 @@ export function ShelfCustomizer({
             <h2 className="font-display text-xl">Rafını özelleştir</h2>
             <p className="text-xs font-semibold opacity-80">Değişiklikler canlı önizlenir</p>
           </div>
-          <button type="button" onClick={onCancel} className="glass-btn !min-h-9 text-xs" aria-label="Kapat">
-            ✕
+          <button type="button" onClick={onCancel} className="glass-btn text-xs">
+            Kapat
           </button>
         </header>
 
@@ -183,7 +183,7 @@ export function ShelfCustomizer({
                 const full = !on && prefs.pinned.length >= MAX_PINNED;
                 return (
                   <li key={i.id}>
-                    <label className={`flex cursor-pointer items-center gap-2.5 border-2 px-2.5 py-1.5 text-sm font-bold ${on ? "border-(--c-accent2) bg-(--mag-yl-bg) text-(--mag-yl-ink)" : "border-(--c-line)"} ${full ? "opacity-45" : ""}`}>
+                    <label className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 py-1.5 text-sm font-bold ${on ? "border-(--c-accent2) bg-(--mag-yl-bg) text-(--mag-yl-ink)" : "border-(--c-line)"} ${full ? "opacity-45" : ""}`}>
                       <input type="checkbox" checked={on} disabled={full} onChange={() => togglePin(i.id)} className="size-4 accent-(--c-accent)" />
                       <span className="min-w-0 flex-1 truncate">{i.title}</span>
                       <span className="text-[11px] text-muted">{i.volumes} cilt</span>

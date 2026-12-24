@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { SearchSuggestion } from "@/db/queries";
 import { Cover } from "./Cover";
+import { SHELF_ADDED_EVENT } from "./Motion";
 import { Confetti } from "./ShelfArt";
 
 export type AddableSeries = { slug: string; title: string; publisher: string; volumes: number; coverUrl: string | null; reason?: string };
@@ -47,6 +48,7 @@ export function AddSeriesDialog({ series, onClose }: { series: AddableSeries; on
       return;
     }
     setDone(true);
+    dispatchEvent(new Event(SHELF_ADDED_EVENT));
     router.refresh();
     setTimeout(onClose, 1500);
   };
@@ -58,7 +60,7 @@ export function AddSeriesDialog({ series, onClose }: { series: AddableSeries; on
         role="dialog"
         aria-modal="true"
         aria-label={`${series.title} rafına ekle`}
-        className="shelf-dialog relative w-full max-w-md overflow-visible border border-(--glass-border) bg-(--c-card-solid) p-5 text-(--c-text)"
+        className="shelf-dialog relative w-full max-w-md overflow-visible rounded-2xl border border-(--glass-border) bg-(--c-card-solid) p-5 text-(--c-text)"
         onClick={(e) => e.stopPropagation()}
       >
         {done && <Confetti />}
@@ -169,7 +171,7 @@ export function ShelfQuickAdd({ ownedSlugs, onPick, autoFocus = false }: { owned
         />
       </div>
       {q.trim().length >= 2 && (
-        <ul className="mt-2 divide-y divide-(--c-line) border border-(--glass-border) bg-(--c-card-solid)">
+        <ul className="mt-2 divide-y divide-(--c-line) overflow-hidden rounded-2xl border border-(--glass-border) bg-(--c-card-solid)">
           {loading && !res.length && <li className="p-3 text-xs font-bold text-muted">Aranıyor…</li>}
           {!loading && !res.length && <li className="p-3 text-xs font-bold text-muted">Seri bulunamadı. Barkod tarayarak da ekleyebilirsin.</li>}
           {res.map((s) => {

@@ -137,5 +137,25 @@ export function buildPersonalShelves(list: PersonalShelfRow[], opts: ArrangeOpts
   return entries.map(([name, its]) => ({ name, id: fold(name).replace(/ /g, "-"), items: its.sort(sort) }));
 }
 
+/** Kitaplıktaki okuma/tamamlanma süzgeçleri. */
+export const SHELF_STATUS = {
+  okunuyor: "Okunuyor",
+  baslanmadi: "Başlanmadı",
+  bitti: "Bitti",
+  eksik: "Eksiği var",
+  tam: "Tam seri",
+} as const;
+export type ShelfStatus = keyof typeof SHELF_STATUS;
+
+export function hasStatus(i: Pick<PersonalShelfItem, "readCount" | "volumes" | "complete">, s: ShelfStatus): boolean {
+  switch (s) {
+    case "okunuyor": return i.readCount > 0 && i.readCount < i.volumes;
+    case "baslanmadi": return i.readCount === 0;
+    case "bitti": return i.volumes > 0 && i.readCount >= i.volumes;
+    case "eksik": return !i.complete;
+    case "tam": return i.complete;
+  }
+}
+
 /** İlk çizim için tahmin; tarayıcı gerçek genişliğe göre düzeltir. */
 export const isPhone = (h: Headers) => /Mobi|Android|iPhone/i.test(h.get("user-agent") ?? "");

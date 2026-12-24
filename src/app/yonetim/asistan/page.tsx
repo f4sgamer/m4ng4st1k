@@ -105,7 +105,7 @@ export default async function AiAssistantAdminPage() {
           ekleyip servisi yeniden başlatabilirsin. Paneldeki API anahtarı alanı boş bırakıldığında sunucu değişkeni otomatik
           devreye girer:
         </p>
-        <div className="overflow-x-auto border border-line bg-bg p-3 font-mono text-xs leading-relaxed">
+        <div className="overflow-x-auto rounded-2xl border border-line bg-bg p-3 font-mono text-xs leading-relaxed">
           {AI_PROVIDER_LIST.filter((p) => p.id !== "custom").map((p) => (
             <div key={p.id}>
               {p.envVar}=... <span className="text-muted"># {p.label} (varsayılan: {p.defaultModel})</span>

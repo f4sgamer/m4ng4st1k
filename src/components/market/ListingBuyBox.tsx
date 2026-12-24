@@ -51,7 +51,7 @@ export function ListingBuyBox(props: {
 
   if (props.status !== "active") {
     return (
-      <div className="border border-[var(--glass-border)] bg-bg p-4 text-sm font-bold text-muted">
+      <div className="rounded-2xl border border-[var(--glass-border)] bg-bg p-4 text-sm font-bold text-muted">
         {props.status === "sold" ? "Bu ilan satıldı." : props.status === "expired" ? "Bu ilanın yayın süresi doldu." : "Bu ilan şu anda başka bir alıcı için rezerve."}
         <Link href="/ikinci-el/takip" className="book-a mt-2 block text-xs">Benzerleri gelince haber almak için arama alarmı kur</Link>
       </div>
@@ -59,7 +59,7 @@ export function ListingBuyBox(props: {
   }
   if (props.isOwner) {
     return (
-      <div className="space-y-3 border border-[var(--glass-border)] bg-bg p-4 text-sm">
+      <div className="space-y-3 rounded-2xl border border-[var(--glass-border)] bg-bg p-4 text-sm">
         <p className="text-muted">Bu senin ilanın.</p>
         <div className="flex flex-wrap gap-2">
           <Link href={`/ikinci-el/one-cikar/${props.listingId}`} className="btn-primary text-xs">Öne çıkar</Link>
@@ -80,7 +80,7 @@ export function ListingBuyBox(props: {
   }
   if (props.onVacation) {
     return (
-      <div className="space-y-2 border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-4 text-sm text-[var(--mag-yl-ink)]">
+      <div className="space-y-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-4 text-sm text-[var(--mag-yl-ink)]">
         <p className="font-extrabold">Satıcı şu an tatilde</p>
         {props.vacationNote && <p className="text-xs">{props.vacationNote}</p>}
         <p className="text-xs">Döndüğünde sipariş ve teklif alabilecek. İlanı favoriye ekleyerek haberdar olabilirsin.</p>
@@ -110,7 +110,7 @@ export function ListingBuyBox(props: {
   return (
     <div className="space-y-4">
       {props.acceptedOffer && (
-        <div className="bg-[var(--mag-gn-bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--mag-gn-ink)]">
+        <div className="rounded-xl bg-[var(--mag-gn-bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--mag-gn-ink)]">
           Sana özel kabul edilmiş fiyat: <b>{formatPrice(props.acceptedOffer.offerPrice)}</b> (liste {formatPrice(props.price)})
           {props.acceptedOffer.expiresAt && <> · {new Date(props.acceptedOffer.expiresAt).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })} tarihine kadar</>}
         </div>
@@ -123,7 +123,7 @@ export function ListingBuyBox(props: {
         </div>
       )}
 
-      <dl className="space-y-1.5 border border-[var(--glass-border)] bg-bg p-3.5 text-xs">
+      <dl className="space-y-1.5 rounded-2xl border border-[var(--glass-border)] bg-bg p-3.5 text-xs">
         <div className="flex justify-between"><dt className="text-muted">Ürün bedeli{chosen.length ? ` (${1 + chosen.length} ilan)` : ""}</dt><dd className="font-bold">{formatPrice(itemsTotal)}</dd></div>
         {bundleDiscount > 0 && <div className="flex justify-between text-drop"><dt>Paket indirimi (%{props.bundle.pct})</dt><dd className="font-bold">-{formatPrice(bundleDiscount)}</dd></div>}
         <div className="flex justify-between">
@@ -160,7 +160,7 @@ export function ListingBuyBox(props: {
       <Flash msg={msg} />
 
       {mode === "buy" && (
-        <form onSubmit={placeOrder} className="space-y-3 border border-[var(--glass-border)] bg-bg p-4">
+        <form onSubmit={placeOrder} className="space-y-3 rounded-2xl border border-[var(--glass-border)] bg-bg p-4">
           <p className="text-xs font-extrabold text-ink">
             {method === "elden" ? "Elden teslim rezervasyonu: komisyon ve kargo 0 TL" : "Mangastik Güvenceli Sipariş: satıcı hatasında güvence ücreti de %100 iade"}
           </p>
@@ -209,7 +209,7 @@ export function ListingBuyBox(props: {
       )}
 
       {mode === "offer" && (
-        <form onSubmit={sendOffer} className="space-y-3 border border-[var(--glass-border)] bg-bg p-4">
+        <form onSubmit={sendOffer} className="space-y-3 rounded-2xl border border-[var(--glass-border)] bg-bg p-4">
           <p className="text-xs font-extrabold text-ink">Fiyat teklifi (satıcı karşı teklif verebilir)</p>
           <div className="flex flex-wrap gap-1.5">
             {[0.9, 0.85, 0.8].map((r) => {
@@ -226,7 +226,7 @@ export function ListingBuyBox(props: {
       )}
 
       {mode === "swap" && (
-        <form onSubmit={sendSwap} className="space-y-3 border border-[var(--glass-border)] bg-bg p-4">
+        <form onSubmit={sendSwap} className="space-y-3 rounded-2xl border border-[var(--glass-border)] bg-bg p-4">
           <p className="text-xs font-extrabold text-ink">Takas teklifi</p>
           {props.swapWants && <p className="text-xs text-muted">Satıcının aradıkları: <b>{props.swapWants}</b></p>}
           {props.mySwapListings.length > 0 && (

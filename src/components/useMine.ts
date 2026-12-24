@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useState } from "react";
 import type { AlertSpec, Mine, MineOp } from "@/lib/mine";
+import { SHELF_ADDED_EVENT } from "./Motion";
 
 async function post(op: MineOp): Promise<string | null> {
   try {
@@ -18,6 +19,7 @@ export function useMine(initial: Mine | null) {
     setMine((m) => m && change(m));
     const e = await post(op);
     if (e) { setError(e); setMine((m) => m && undo(m)); }
+    else if (op.op === "own" && op.on) dispatchEvent(new Event(SHELF_ADDED_EVENT));
     return e === null;
   }, []);
   const owned = (id: number, on: boolean) => (m: Mine): Mine => ({

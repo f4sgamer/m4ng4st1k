@@ -65,32 +65,11 @@ export function ShelfProgress({
   const badges = badgeStates(insights);
   const next = nextBadge(badges);
   const unlocked = badges.filter((b) => b.unlocked);
-  const [fresh, setFresh] = useState<BadgeState[]>([]);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const year = new Date().getFullYear();
   const pace = goal ? goalPace(goal, insights.addedThisYear) : null;
   const maxMonth = Math.max(1, ...insights.monthly.map((m) => m.n));
-
-  // Daha önce görülmemiş rozetler kutlanır (tarayıcıda hatırlanır).
-  useEffect(() => {
-    const key = "mangastik-rozetler";
-    const seen = new Set<string>(JSON.parse(localStorage.getItem(key) ?? "null") ?? []);
-    const first = !localStorage.getItem(key);
-    const ids = unlocked.map((b) => b.id);
-    localStorage.setItem(key, JSON.stringify(ids));
-    if (first) return; // İlk ziyarette eski rozetleri "yeni" diye patlatma.
-    const nw = unlocked.filter((b) => !seen.has(b.id));
-    if (nw.length) setFresh(nw);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unlocked.map((b) => b.id).join()]);
-
-  // Kutlama kartı kendiliğinden sıradakine geçer, ekranda takılı kalmaz.
-  useEffect(() => {
-    if (!fresh.length) return;
-    const t = setTimeout(() => setFresh((f) => f.slice(1)), 9000);
-    return () => clearTimeout(t);
-  }, [fresh]);
 
   const share = async (b: BadgeState) => {
     const r = await shareText(`Mangastik kitaplığımda "${b.name}" rozetini kazandım ${b.icon} ${b.desc}.`, shareUrl);
@@ -169,7 +148,7 @@ export function ShelfProgress({
             ) : (
               <>
                 <p className="font-display text-lg leading-tight">Bu yıl {insights.addedThisYear} cilt</p>
-                <p className="mt-1 text-xs font-semibold">Bir hedef koy, ilerlemeni halkada izle. (Özelleştir → Hedef)</p>
+                <p className="mt-1 text-xs font-semibold">Rafım bölümündeki Özelleştir’den bir hedef koy, ilerlemeni burada izle.</p>
               </>
             )}
             <p className="mt-1 text-[11px] opacity-70">Bu ay: {insights.addedThisMonth} cilt</p>
@@ -198,7 +177,7 @@ export function ShelfProgress({
               </p>
               {canAdd && (
                 <button type="button" onClick={() => dispatchEvent(new Event(SHELF_ADD_EVENT))} className="btn-primary mt-2 !min-h-8 text-xs">
-                  ＋ Rafına kitap ekle
+                  Rafına kitap ekle
                 </button>
               )}
             </>
@@ -265,28 +244,64 @@ export function ShelfProgress({
           </ul>
         </div>
       </div>
+    </div>
+  );
+}
 
-      {fresh.length > 0 && (
-        <div className="badge-toast" role="status">
-          <Confetti pieces={32} />
-          <span className="badge-ico text-4xl" style={{ "--b": fresh[0].tone } as React.CSSProperties} aria-hidden>
-            {fresh[0].icon}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-extrabold opacity-80">Yeni rozet kazandın!</p>
-            <p className="font-display text-xl leading-tight">{fresh[0].name}</p>
-            <p className="text-xs font-semibold opacity-90">{fresh[0].desc}</p>
-            <div className="mt-2 flex gap-1.5">
-              <button type="button" onClick={() => share(fresh[0])} className="btn-primary !min-h-8 text-xs">
-                Paylaş
-              </button>
-              <button type="button" onClick={() => setFresh((f) => f.slice(1))} className="glass-btn !min-h-8 text-xs">
-                {fresh.length > 1 ? `Sonraki (${fresh.length - 1})` : "Harika!"}
-              </button>
-            </div>
-          </div>
+/**
+ * Yeni açılan rozeti konfetiyle kutlar. Kitaplıkta hangi bölüm açık olursa olsun görünsün diye
+ * ilerleme kartlarından ayrı, sayfanın kökünde durur.
+ */
+export function BadgeCelebration({ insights, shareUrl }: { insights: ShelfInsights; shareUrl: string }) {
+  const unlocked = badgeStates(insights).filter((b) => b.unlocked);
+  const [fresh, setFresh] = useState<BadgeState[]>([]);
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
+
+  // Daha önce görülmemiş rozetler kutlanır (tarayıcıda hatırlanır).
+  useEffect(() => {
+    const key = "mangastik-rozetler";
+    const seen = new Set<string>(JSON.parse(localStorage.getItem(key) ?? "null") ?? []);
+    const first = !localStorage.getItem(key);
+    const ids = unlocked.map((b) => b.id);
+    localStorage.setItem(key, JSON.stringify(ids));
+    if (first) return; // İlk ziyarette eski rozetleri "yeni" diye patlatma.
+    const nw = unlocked.filter((b) => !seen.has(b.id));
+    if (nw.length) setFresh(nw);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unlocked.map((b) => b.id).join()]);
+
+  // Kutlama kartı kendiliğinden kapanır.
+  useEffect(() => {
+    if (!fresh.length) return;
+    const t = setTimeout(() => setFresh([]), 9000);
+    return () => clearTimeout(t);
+  }, [fresh]);
+
+  const share = async (b: BadgeState) => {
+    const r = await shareText(`Mangastik kitaplığımda "${b.name}" rozetini kazandım ${b.icon} ${b.desc}.`, shareUrl);
+    setShareMsg(r === "copied" ? "Bağlantı kopyalandı!" : r === "shared" ? "Paylaşıldı!" : null);
+    setTimeout(() => setShareMsg(null), 2200);
+  };
+
+  if (!fresh.length) return null;
+  // Toplu eklemede art arda kart çıkmasın: birden çok rozet tek kartta kutlanır.
+  const many = fresh.length > 1;
+  return (
+    <div className="badge-toast" role="status">
+      <Confetti pieces={24} />
+      <span className="badge-ico text-4xl" aria-hidden>{fresh[0].icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-lg leading-tight">{many ? `${fresh.length} yeni rozet kazandın` : `${fresh[0].name} rozetini kazandın`}</p>
+        <p className="mt-0.5 text-xs font-semibold opacity-80">
+          {many ? fresh.slice(0, 3).map((b) => b.name).join(", ") + (fresh.length > 3 ? ` ve ${fresh.length - 3} rozet daha` : "") : fresh[0].desc}
+        </p>
+        <div className="mt-2.5 flex gap-1.5">
+          {!many && (
+            <button type="button" onClick={() => share(fresh[0])} className="glass-btn !min-h-9 text-xs">{shareMsg ?? "Paylaş"}</button>
+          )}
+          <button type="button" onClick={() => setFresh([])} className="glass-btn !min-h-9 text-xs">Kapat</button>
         </div>
-      )}
+      </div>
     </div>
   );
 }

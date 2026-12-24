@@ -71,7 +71,7 @@ export function AlertList({ list }: { list: AlertRow[] }) {
   return (
     <div className="space-y-8">
       {error && (
-        <p role="alert" className="bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
+        <p role="alert" className="rounded-xl bg-[var(--mag-pk-bg)] px-4 py-3 text-sm font-bold text-[var(--mag-pk-ink)]">
           {error}
         </p>
       )}

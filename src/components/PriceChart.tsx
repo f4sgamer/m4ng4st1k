@@ -175,14 +175,14 @@ function PriceLog({ rows, stores }: { rows: ChartRow[]; stores: Store[] }) {
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
             <span>Grafikte seçili mağazalar · en yeni değişiklik üstte</span>
             <span className="inline-flex items-center gap-1">
-              <span aria-hidden className="inline-block size-3 border border-line bg-[color-mix(in_srgb,var(--tag)_45%,transparent)]" /> Günün en ucuzu
+              <span aria-hidden className="inline-block size-3 rounded-sm border border-line bg-[color-mix(in_srgb,var(--tag)_45%,transparent)]" /> Günün en ucuzu
             </span>
           </p>
 
           {/* Mobil: gün kartları */}
           <ol className="mt-2 grid gap-2 sm:hidden">
             {shown.map((e) => (
-              <li key={e.t} className="border border-line p-3">
+              <li key={e.t} className="rounded-2xl border border-line p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-bold text-ink">
                     {day(e.t)}

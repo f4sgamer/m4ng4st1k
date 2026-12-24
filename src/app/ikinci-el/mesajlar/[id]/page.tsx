@@ -36,9 +36,9 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
           {t.messages.map((m) => (
             <li key={m.id} className={m.system ? "text-center" : m.mine ? "flex justify-end" : "flex justify-start"}>
               {m.system ? (
-                <p className="inline-block border border-line bg-[var(--mag-yl-bg)] px-3 py-2 text-xs text-[var(--mag-yl-ink)]">{m.body}</p>
+                <p className="inline-block rounded-2xl border border-line bg-[var(--mag-yl-bg)] px-3 py-2 text-xs text-[var(--mag-yl-ink)]">{m.body}</p>
               ) : (
-                <div className={`max-w-[80%] border-2 px-3 py-2 text-sm whitespace-pre-line ${m.mine ? "border-[var(--mag-border)] bg-[var(--mag-gn-bg)]" : "border-line bg-bg"}`}>
+                <div className={`max-w-[80%] rounded-xl border-2 px-3 py-2 text-sm whitespace-pre-line ${m.mine ? "border-[var(--mag-border)] bg-[var(--mag-gn-bg)]" : "border-line bg-bg"}`}>
                   {m.body}
                   <span className="mt-1 block text-right text-[10px] text-muted">
                     {new Date(m.createdAt).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}{m.masked ? " · bilgi gizlendi" : ""}

@@ -472,7 +472,7 @@ export function PersonalNotebook({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-[var(--c-card-solid)] text-ink sm:h-auto sm:max-h-[92dvh] sm:border-[3px] sm:border-[var(--mag-border)]">
+      <div className="flex h-[100dvh] w-full max-w-5xl flex-col overflow-hidden bg-[var(--c-card-solid)] text-ink sm:h-auto sm:max-h-[92dvh] sm:rounded-[30px]">
         {/* Üst Başlık Çubuğu */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[var(--glass-border)] bg-[var(--mag-yl-bg)] px-3.5 py-3 text-[var(--mag-yl-ink)] sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
@@ -767,7 +767,7 @@ export function PersonalNotebook({
         {/* Not Defteri Sayfası (Serbest Tuval) */}
         <div className="flex-1 overflow-y-auto p-3 sm:p-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {msg && (
-            <p className="mb-3 border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] px-4 py-2 text-center text-xs font-extrabold text-[var(--mag-yl-ink)]">
+            <p className="mb-3 border border-[var(--glass-border)] rounded-xl bg-[var(--mag-yl-bg)] px-4 py-2 text-center text-xs font-extrabold text-[var(--mag-yl-ink)]">
               {msg}
             </p>
           )}

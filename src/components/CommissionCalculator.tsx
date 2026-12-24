@@ -117,7 +117,7 @@ export function CommissionCalculator() {
 
         {/* Satıcı ve Alıcı Döküm Kartları */}
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="border border-[var(--glass-border)] bg-[var(--mag-gn-bg)] p-4 text-[var(--mag-gn-ink)]">
+          <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-gn-bg)] p-4 text-[var(--mag-gn-ink)]">
             <p className="text-xs font-extrabold">Satıcı Özeti</p>
             <p className="mag-price mt-1 text-3xl">{formatPrice(fees.sellerNet)}</p>
             <p className="text-xs font-medium opacity-85">Satış sonunda satıcıya net geçecek tutar</p>
@@ -139,7 +139,7 @@ export function CommissionCalculator() {
             </dl>
           </div>
 
-          <div className="border border-[var(--glass-border)] bg-bg p-4">
+          <div className="rounded-2xl border border-[var(--glass-border)] bg-bg p-4">
             <p className="text-xs font-extrabold text-accent2">Alıcı Özeti</p>
             <p className="mag-price mt-1 text-3xl text-price">{formatPrice(fees.buyerTotal)}</p>
             <p className="text-xs text-muted">Alıcının ödeme ekranında göreceği toplam tutar</p>
@@ -172,7 +172,7 @@ export function CommissionCalculator() {
           {SAMPLE_ROWS.map((tl) => {
             const r = calculateMangastikFees(tl * 100, tl >= 400 ? 4 : 1, "kargo", "alici");
             return (
-              <li key={tl} className="border border-[var(--glass-border)] bg-bg p-3 text-xs">
+              <li key={tl} className="rounded-2xl border border-[var(--glass-border)] bg-bg p-3 text-xs">
                 <div className="flex items-baseline justify-between gap-2 border-b border-line pb-2">
                   <span className="mag-price text-lg text-ink">{formatPrice(r.itemPrice)}</span>
                   <span className="mag-badge mag-badge-ok">%100 İade ✓</span>

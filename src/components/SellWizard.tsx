@@ -314,7 +314,7 @@ export function SellWizard({
                     key={s.id}
                     type="button"
                     onClick={() => selectSeries(s)}
-                    className={`flex min-h-14 cursor-pointer items-center gap-3 border-2 p-3 text-left transition-colors ${
+                    className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 p-3 text-left transition-colors ${
                       series?.id === s.id
                         ? "border-[var(--c-accent)] bg-[var(--mag-yl-bg)] text-[var(--mag-yl-ink)]"
                         : "border-[var(--mag-border)] bg-bg hover:bg-[var(--mag-yl-bg)]"
@@ -379,7 +379,7 @@ export function SellWizard({
                         { isSet: isMulti, spec, count: nums.length || 1 },
                       )
                     }
-                    className={`min-h-14 cursor-pointer border-2 p-3 text-left transition-colors ${
+                    className={`min-h-14 cursor-pointer rounded-xl border-2 p-3 text-left transition-colors ${
                       series?.id === p.seriesId
                         ? "border-[var(--c-accent)] bg-[var(--mag-yl-bg)] text-[var(--mag-yl-ink)]"
                         : "border-[var(--mag-border)] bg-bg hover:bg-[var(--mag-yl-bg)]"
@@ -394,7 +394,7 @@ export function SellWizard({
           )}
 
           {series && (
-            <div className="mt-5 border border-[var(--glass-border)] bg-bg p-4">
+            <div className="mt-5 rounded-2xl border border-[var(--glass-border)] bg-bg p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-extrabold text-accent2">Seçili seri</p>
@@ -490,7 +490,7 @@ export function SellWizard({
                 key={k}
                 type="button"
                 onClick={() => setCondition(k)}
-                className={`cursor-pointer border-2 p-3.5 text-left transition-colors ${
+                className={`cursor-pointer rounded-xl border-2 p-3.5 text-left transition-colors ${
                   condition === k
                     ? "border-[var(--c-accent)] bg-[var(--mag-yl-bg)] text-[var(--mag-yl-ink)]"
                     : "border-[var(--mag-border)] bg-bg hover:bg-[var(--mag-yl-bg)]"
@@ -548,7 +548,7 @@ export function SellWizard({
           {photos.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-3">
               {photos.map((url, i) => (
-                <div key={url} className="relative h-32 w-26 overflow-hidden border border-[var(--glass-border)]">
+                <div key={url} className="relative h-32 w-26 overflow-hidden rounded-2xl border border-[var(--glass-border)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={url} alt={`Fotoğraf ${i + 1}`} className="h-full w-full object-cover" />
                   <button
@@ -593,7 +593,7 @@ export function SellWizard({
             </label>
 
             {fairGuide && activeRetailPrice && (
-              <div className="border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-3 text-xs text-[var(--mag-yl-ink)]">
+              <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-3 text-xs text-[var(--mag-yl-ink)]">
                 <p>
                   Sıfır en ucuz piyasa:{" "}
                   <b className="mag-price text-sm">{formatPrice(activeRetailPrice * (isSet ? volumeCount : 1))}</b>
@@ -663,7 +663,7 @@ export function SellWizard({
             </div>
           )}
 
-          <div className="mt-3 space-y-2 border border-line bg-bg p-3 text-xs">
+          <div className="mt-3 space-y-2 rounded-2xl border border-line bg-bg p-3 text-xs">
             <label className="flex min-h-10 cursor-pointer items-center gap-2 font-bold">
               <input type="checkbox" checked={swapOk} onChange={(e) => setSwapOk(e.target.checked)} className="accent-(--c-accent)" />
               Takasa açığım (alıcılar karşılığında manga + istersen fark teklif edebilir)
@@ -714,7 +714,7 @@ export function SellWizard({
           </div>
 
           {error && (
-            <p className="mt-3 bg-[var(--mag-pk-bg)] px-4 py-2.5 text-xs font-bold text-[var(--mag-pk-ink)]">
+            <p className="mt-3 rounded-xl bg-[var(--mag-pk-bg)] px-4 py-2.5 text-xs font-bold text-[var(--mag-pk-ink)]">
               {error}
             </p>
           )}

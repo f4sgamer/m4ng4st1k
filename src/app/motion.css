@@ -1,0 +1,183 @@
+/* ===================================================================
+   Hareket dili. Kurallar:
+   - Yalnızca transform / translate / opacity canlandırılır; düzen ve boya tetiklenmez.
+   - Fareye özel efektler (hover) dokunmatikte hiç yüklenmez.
+   - Kaydırma animasyonları tarayıcının kendi zaman çizelgesiyle çalışır; desteklemeyen tarayıcıda içerik düz görünür.
+   - Sürekli dönen animasyon yoktur (seçilen raf temasının ortam efekti hariç).
+   =================================================================== */
+@layer components {
+  /* ---------- Düğmeler: eğik panel silmesi + basınca yaylanma ---------- */
+  .btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .talk-send, .alarm-ok {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: transform .32s var(--spring), color .2s ease, border-color .2s ease, background-color .2s ease;
+  }
+  .btn-primary { --wipe: var(--btn-primary-hover-bg); --wipe-ink: var(--btn-primary-hover-fg); }
+  .glass-btn { --wipe: var(--gbtn-hover-bg); --wipe-ink: var(--gbtn-hover-fg); }
+  .glass-btn.glass-btn-active { --wipe: var(--gbtn-active-hover-bg); --wipe-ink: var(--gbtn-active-hover-fg); }
+  .glass-btn.glass-btn-danger { --wipe: var(--gbtn-danger-hover-bg); --wipe-ink: var(--gbtn-danger-hover-fg); }
+  .mag-in1 { --wipe: var(--brand); --wipe-ink: #fff; }
+  .mag-go { --wipe: #fff; --wipe-ink: #15152b; }
+  .mag-sf button, .alarm-ok { --wipe: var(--mag-cover-bg); --wipe-ink: #fff; }
+  .mag-cov .mag-sf button { --wipe: var(--mag-yellow); --wipe-ink: #15152b; }
+  .share-btn { --wipe: #15152b; --wipe-ink: #fff; }
+  .talk-send { --wipe: var(--c-accent); --wipe-ink: var(--c-on-accent); }
+
+  :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .talk-send, .alarm-ok, .tab, .chip, .mag-ico, .mag-theme-btn, .vol:not(:disabled), .lib-chip):active:not(:disabled) {
+    transform: scale(.94);
+    transition-duration: .08s;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .talk-send, .alarm-ok)::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -1px -18px;
+      background: var(--wipe);
+      transform: translateX(-112%) skewX(-18deg);
+      transition: transform .42s var(--ease-out);
+    }
+    :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .talk-send, .alarm-ok):hover:not(:disabled) { color: var(--wipe-ink); }
+    :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .talk-send, .alarm-ok):hover:not(:disabled)::before { transform: translateX(0) skewX(-18deg); }
+
+    .mag-bar-brand { transition: transform .4s var(--spring); transform-origin: 0 60%; }
+    .mag-bar-brand:hover { transform: rotate(-2deg) scale(1.05); }
+    .mag-theme-btn:hover svg { transform: rotate(-18deg) scale(1.12); }
+    .mag-ico:hover svg { animation: bell .6s ease; }
+    .mag-theme-btn svg { transition: transform .4s var(--spring); }
+
+    /* Kapak: fareyi izleyen eğim + parıltı. --rx/--ry/--gx yalnızca üzerindeki karta yazılır (Motion.tsx). */
+    .mag-it .mag-cv, .mag-sets .mag-top { transition: transform .45s var(--ease-out), box-shadow .45s var(--ease-out); }
+    .mag-it .mag-cv::after, .mag-sets .mag-top::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .34) 50%, transparent 62%);
+      opacity: 0;
+      transform: translateX(calc(var(--gx, 0) * 1%));
+      transition: opacity .3s ease;
+    }
+    :is(.mag-it, .mag-sets a):hover :is(.mag-cv, .mag-top) {
+      transform: perspective(760px) translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, -8deg));
+      box-shadow: 0 0 0 1px var(--c-line), 0 26px 34px -20px rgba(21, 21, 43, .55);
+    }
+    :is(.mag-it, .mag-sets a):hover :is(.mag-cv, .mag-top)::after { opacity: 1; }
+    .mag-it:hover h3, .mag-sets a:hover b, .mag-lead:hover h3, .mag-toc a:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+
+    .mag-hd > a:hover::after { animation: redraw .5s var(--ease-out); }
+    .mag-toc a:hover { transform: translateX(8px); }
+    .mag-lead img { transition: transform .6s var(--ease-out); }
+    .mag-lead:hover img { transform: scale(1.015); }
+
+    /* Kapak panelleri: üzerindeki panel öne çıkar, diğerleri geri çekilir */
+    .mag-pn:hover :is(img, .cover-fb) { transform: scale(1.07); }
+    .mag-panels:has(.mag-pn:hover) .mag-pn:not(:hover)::after { opacity: .5; }
+    .mag-bl:hover { transform: translateY(-5px) rotate(-2deg) scale(1.05); }
+  }
+  @media (hover: none) {
+    .mag-it .mag-cv { transition: transform .3s var(--spring); }
+    .mag-it:active .mag-cv { transform: scale(.965); transition-duration: .1s; }
+    .mag-pn:active::after { opacity: .28; }
+    .mag-toc a:active { transform: translateX(4px); }
+  }
+
+  /* ---------- Açılış: paneller dönüşümlü yerine oturur, balonlar patlar ---------- */
+  .mag-pn { animation: panel-in .75s var(--ease-out) backwards; }
+  .mag-p1, .mag-p3, .mag-p5 { --from: -26%; }
+  .mag-p2, .mag-p4 { --from: 26%; }
+  .mag-p2 { animation-delay: .06s; } .mag-p3 { animation-delay: .12s; } .mag-p4 { animation-delay: .18s; } .mag-p5 { animation-delay: .24s; }
+  .mag-bl { animation: pop-in .5s var(--spring) backwards; }
+  .mag-b1 { animation-delay: .5s; } .mag-b2 { animation-delay: .58s; } .mag-b3 { animation-delay: .66s; } .mag-b4 { animation-delay: .74s; } .mag-b5 { animation-delay: .82s; }
+  .mag-logo { animation: logo-in .7s var(--ease-out) backwards; transform-origin: 0 100%; }
+
+  .mag-panel-hard:is(ul, [role="menu"], .absolute) { animation: drop-in .24s var(--ease-out); }
+  /* Rafa ekleme gibi açılan düğmeler damga gibi vurur; sayfa ilk açılırken oynamaz */
+  :root[data-touched] .glass-btn-active { animation: stamp .38s var(--ease-out); }
+
+  /* Mobil alt bar */
+  [data-mobile-chrome] a[aria-current="page"] svg { animation: hop .42s var(--spring); }
+  .shelf-hop svg { animation: shelf-hop .7s var(--spring); }
+
+  /* ---------- Kaydırınca beliren bölümler ---------- */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .mag-drop > .mag-it, .mag-sets > a, .mag-grid-in > *, .mag-lead, .mag-toc > li, .prog-card, .rise {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 55%;
+      }
+      .mag-hd h2::before { animation: slash linear both; animation-timeline: view(); animation-range: entry 10% cover 24%; }
+    }
+  }
+
+  /* ---------- Dokunma vurgusu ve sayfa geçiş çizgisi ---------- */
+  .fx-burst {
+    position: fixed;
+    z-index: 90;
+    width: 104px;
+    height: 104px;
+    margin: -52px 0 0 -52px;
+    pointer-events: none;
+    background: repeating-conic-gradient(from 6deg, var(--fx, var(--brand)) 0 5deg, transparent 5deg 30deg);
+    -webkit-mask: radial-gradient(circle, transparent 44%, #000 45% 68%, transparent 69%);
+    mask: radial-gradient(circle, transparent 44%, #000 45% 68%, transparent 69%);
+    animation: burst .42s var(--ease-out) both;
+  }
+  .fx-nav {
+    position: fixed;
+    z-index: 95;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--brand);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    opacity: 0;
+    pointer-events: none;
+  }
+  :root[data-nav] .fx-nav { opacity: 1; animation: nav-line 9s cubic-bezier(.05, .9, .2, 1) .12s both; }
+
+  @keyframes rise { from { opacity: 0; translate: 0 34px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes slash { from { transform: skewX(-14deg) scaleY(0); } to { transform: skewX(-14deg) scaleY(1); } }
+  @keyframes redraw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes panel-in { from { transform: translateY(var(--from)); } }
+  @keyframes pop-in { from { transform: scale(0) rotate(-14deg); } }
+  @keyframes logo-in { from { transform: translateY(18%) skewY(3deg); } }
+  @keyframes stamp { from { transform: scale(1.22) rotate(-4deg); } 60% { transform: scale(.96); } }
+  @keyframes hop { 40% { transform: translateY(-5px) scale(1.08); } }
+  @keyframes shelf-hop { 25% { transform: translateY(-11px) rotate(-10deg) scale(1.25); } 60% { transform: translateY(2px) scale(.94); } }
+  @keyframes bell { 20% { transform: rotate(14deg); } 45% { transform: rotate(-11deg); } 70% { transform: rotate(6deg); } }
+  @keyframes burst { from { transform: scale(.35); opacity: 1; } 60% { opacity: .9; } to { transform: scale(1.15) rotate(8deg); opacity: 0; } }
+  @keyframes nav-line { from { transform: scaleX(0); } to { transform: scaleX(.92); } }
+  @keyframes drop-in { from { opacity: 0; transform: translateY(-.6rem); } to { opacity: 1; transform: none; } }
+}
+
+/* ---------- Sayfa geçişleri ---------- */
+::view-transition { pointer-events: none; }
+::view-transition-group(ust-bar), ::view-transition-group(alt-bar) { animation: none; z-index: 50; }
+::view-transition-old(ust-bar), ::view-transition-old(alt-bar) { display: none; }
+::view-transition-new(ust-bar), ::view-transition-new(alt-bar) { animation: none; }
+::view-transition-old(.sayfa) { animation: sayfa-cik .13s ease-in both; }
+::view-transition-new(.sayfa) { animation: sayfa-gir .32s cubic-bezier(.16, 1, .3, 1) .06s both; }
+@keyframes sayfa-cik { to { opacity: 0; } }
+@keyframes sayfa-gir { from { opacity: 0; transform: translateY(14px); } }
+
+/* Tema değişimi: düğmeden yayılan daire */
+:root[data-tema-gecis]::view-transition-old(root) { animation: none; }
+:root[data-tema-gecis]::view-transition-new(root) { animation: tema-ac .5s cubic-bezier(.4, 0, .2, 1) both; }
+:root[data-tema-gecis] :is(.mag-topbar, [data-mobile-chrome] > nav) { view-transition-name: none !important; }
+@keyframes tema-ac {
+  from { clip-path: circle(0 at var(--tx, 100%) var(--ty, 0)); }
+  to { clip-path: circle(150vmax at var(--tx, 100%) var(--ty, 0)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .fx-burst { display: none; }
+}

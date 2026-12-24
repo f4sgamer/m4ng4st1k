@@ -56,7 +56,7 @@ export async function VolumeCommunity({
                       <div key={a.key} className="flex items-center gap-2 text-xs">
                         <dt className="w-28 shrink-0 font-bold">{a.label}</dt>
                         <dd className="flex flex-1 items-center gap-2">
-                          <span className="h-2.5 flex-1 border border-[var(--glass-border)]">
+                          <span className="h-2.5 flex-1 overflow-hidden rounded-full border border-[var(--glass-border)]">
                             <span className="block h-full bg-[#f5a400]" style={{ width: `${((v ?? 0) / 5) * 100}%` }} />
                           </span>
                           <span className="w-7 text-right font-extrabold">{v?.toLocaleString("tr-TR") ?? "–"}</span>
@@ -97,7 +97,7 @@ export async function VolumeCommunity({
                     </div>
                     <ul className="mb-2 flex flex-wrap gap-1.5">
                       {AXES.filter((a) => r[a.key] !== null).map((a) => (
-                        <li key={a.key} className="border border-line px-1.5 py-0.5 text-[11px] font-bold">
+                        <li key={a.key} className="rounded-md border border-line px-1.5 py-0.5 text-[11px] font-bold">
                           {a.label}: {r[a.key]}/5
                         </li>
                       ))}

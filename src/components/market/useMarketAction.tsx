@@ -30,8 +30,8 @@ export function useMarketAction() {
 export function Flash({ msg }: { msg: { ok?: string; err?: string } | null }) {
   if (!msg) return null;
   return msg.err ? (
-    <p role="alert" className="bg-[var(--mag-pk-bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--mag-pk-ink)]">{msg.err}</p>
+    <p role="alert" className="rounded-xl bg-[var(--mag-pk-bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--mag-pk-ink)]">{msg.err}</p>
   ) : msg.ok ? (
-    <p role="status" className="bg-[var(--mag-gn-bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--mag-gn-ink)]">{msg.ok}</p>
+    <p role="status" className="rounded-xl bg-[var(--mag-gn-bg)] px-3.5 py-2.5 text-xs font-bold text-[var(--mag-gn-ink)]">{msg.ok}</p>
   ) : null;
 }

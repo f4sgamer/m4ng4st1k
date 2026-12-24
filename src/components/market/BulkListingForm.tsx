@@ -71,7 +71,7 @@ export function BulkListingForm({ volumes, max, isPro }: { volumes: Vol[]; max: 
           );
         })}
       </ul>
-      <div className="sticky bottom-3 flex flex-wrap items-center justify-between gap-3 border border-[var(--glass-border)] bg-bg p-3">
+      <div className="sticky bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-border)] bg-bg p-3">
         <span className="text-sm font-bold">{count} cilt seçildi</span>
         <button type="button" disabled={pending || !count || Object.values(picked).some((x) => !x.price)} onClick={submit} className="btn-primary text-sm disabled:opacity-50">
           {pending ? "Yayınlanıyor…" : `${count} ilanı yayınla`}

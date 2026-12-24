@@ -515,7 +515,7 @@ export function MangaAssistant({
                   key={b.label}
                   type="button"
                   onClick={() => setMaxBudgetTl(b.value)}
-                  className={`min-h-10 cursor-pointer border-2 px-3 py-1 text-xs font-extrabold transition-colors md:min-h-0 md:px-2 md:py-0.5 md:text-[11px] ${
+                  className={`min-h-10 cursor-pointer rounded-xl border-2 px-3 py-1 text-xs font-extrabold transition-colors md:min-h-0 md:px-2 md:py-0.5 md:text-[11px] ${
                     active
                       ? "border-[var(--mag-border)] bg-[var(--mag-yellow)] text-[#15152b]"
                       : "border-line bg-bg text-muted hover:border-[var(--mag-border)] hover:text-ink"
@@ -593,7 +593,7 @@ export function MangaAssistant({
                         key={c.slug}
                         href={`/seri/${c.slug}`}
                         tabIndex={-1}
-                        className={`block w-24 shrink-0 border-2 border-white bg-[#15152b] ${tilt}`}
+                        className={`block w-24 shrink-0 rounded-lg border-2 border-white bg-[#15152b] ${tilt}`}
                       >
                         <div className="aspect-[2/3] relative overflow-hidden">
                           <Cover title={c.title} url={c.coverUrl} fillContainer small sizes="96px" />
@@ -692,7 +692,7 @@ export function MangaAssistant({
                   {messages.map((msg) =>
                     msg.role === "user" ? (
                       <div key={msg.id} className="flex justify-end">
-                        <div className="max-w-2xl break-words bg-[var(--mag-bu-bg)] px-4 py-3 text-[15px] leading-relaxed text-[var(--mag-bu-ink)]">
+                        <div className="max-w-2xl break-words rounded-xl bg-[var(--mag-bu-bg)] px-4 py-3 text-[15px] leading-relaxed text-[var(--mag-bu-ink)]">
                           <p className="whitespace-pre-wrap">{msg.content}</p>
                         </div>
                       </div>
@@ -782,7 +782,7 @@ export function MangaAssistant({
                       </div>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-hidden>
                         {[0, 1, 2].map((i) => (
-                          <div key={i} className="border border-line bg-bg p-3 animate-pulse">
+                          <div key={i} className="rounded-2xl border border-line bg-bg p-3 animate-pulse">
                             <div className="flex gap-3">
                               <div className="h-24 w-16 shrink-0 bg-line" />
                               <div className="flex-1 space-y-2 py-1">

@@ -66,7 +66,7 @@ export function YearSummaryView({
                 <div key={i} className="flex flex-1 flex-col items-center gap-1">
                   <span className="text-[10px] font-extrabold">{n || ""}</span>
                   <div
-                    className="w-full border border-[var(--glass-border)]"
+                    className="w-full rounded-2xl border border-[var(--glass-border)]"
                     style={{ height: `${Math.max(3, (n / max) * 120)}px`, background: i + 1 === s.busiestMonth?.month ? "var(--c-price, #e1002d)" : "var(--mag-ink, #15152b)" }}
                   />
                   <span className="text-[10px] font-bold text-muted">{MONTHS_TR[i].slice(0, 3)}</span>
@@ -159,7 +159,7 @@ export function YearSummaryView({
 
 function Big({ label, value, accent = false }: { label: string; value: number; accent?: boolean }) {
   return (
-    <div className="border border-[var(--glass-border)] bg-[var(--mag-wh-bg,#fff)] p-3">
+    <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-wh-bg,#fff)] p-3">
       <dd className={`font-display text-4xl ${accent ? "text-price" : "text-ink"}`}>{value.toLocaleString("tr-TR")}</dd>
       <dt className="text-xs font-bold text-muted">{label}</dt>
     </div>

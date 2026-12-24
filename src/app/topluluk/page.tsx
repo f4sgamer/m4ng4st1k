@@ -54,13 +54,13 @@ export default async function CommunityPage() {
             <p className="mb-2 text-xs font-extrabold">Topluluk rozetlerin</p>
             <ul className="grid gap-2 sm:grid-cols-5">
               {badges.map((b) => (
-                <li key={b.id} title={b.desc} className={`border p-2 text-xs ${b.unlocked ? "" : "opacity-70"}`} style={{ borderColor: b.unlocked ? b.tone : undefined }}>
+                <li key={b.id} title={b.desc} className={`rounded-xl border border-(--c-line) p-2.5 text-xs ${b.unlocked ? "" : "opacity-70"}`} style={{ borderColor: b.unlocked ? b.tone : "var(--c-line)" }}>
                   <span className="font-extrabold">{b.icon} {b.name}</span>
                   {b.unlocked ? (
                     <span className="block text-[11px] text-muted">Kazanıldı</span>
                   ) : (
                     <>
-                      <span className="mt-1 block h-1.5 border border-[var(--mag-border)]">
+                      <span className="mt-1 block h-1.5 overflow-hidden rounded-full border border-[var(--mag-border)]">
                         <span className="block h-full" style={{ width: `${b.pct}%`, background: b.tone }} />
                       </span>
                       <span className="mt-0.5 block text-[11px] text-muted">{b.nudge(b.left)}</span>

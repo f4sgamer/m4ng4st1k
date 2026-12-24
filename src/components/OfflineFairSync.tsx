@@ -29,7 +29,7 @@ export function OfflineFairSync({ items }: { items: FairEntry[] }) {
         {savedAt && <span className="text-xs font-semibold text-muted">Cihaza kaydedildi ({savedAt})</span>}
       </div>
       {open && (
-        <div className="mt-3 max-h-80 overflow-y-auto border border-[var(--glass-border)] bg-bg p-4 text-sm">
+        <div className="mt-3 max-h-80 overflow-y-auto rounded-2xl border border-[var(--glass-border)] bg-bg p-4 text-sm">
           <p className="mb-2.5 text-xs font-medium text-muted">
             İnternetin çekmediği kitapçıda veya fuarda fiyat kıyaslamak için bu liste tarayıcında saklanır.
           </p>

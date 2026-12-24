@@ -145,7 +145,7 @@ export function StoreLogo({
       <span
         aria-hidden
         title={name}
-        className={`inline-flex shrink-0 items-center justify-center border border-[var(--glass-border)] bg-white text-[#15152b] select-none ${dim}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-md border border-[var(--glass-border)] bg-white text-[#15152b] select-none ${dim}`}
       >
         <svg viewBox="0 0 24 24" className="h-3/5 w-3/5" fill="none" stroke="currentColor" strokeWidth="2.1">
           <path d="M4 9l1.5-4h13L20 9M4 9h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9zm5 0v3a3 3 0 0 0 6 0V9" strokeLinecap="round" strokeLinejoin="round" />
@@ -175,7 +175,7 @@ export function StoreLogo({
       <span
         aria-hidden
         title={name}
-        className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--glass-border)] bg-white select-none ${box} ${pad}`}
+        className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--glass-border)] bg-white select-none ${box} ${pad}`}
       >
         <img
           src={asset.full}
@@ -202,7 +202,7 @@ export function StoreLogo({
     <span
       aria-hidden
       title={name}
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[var(--glass-border)] bg-white select-none ${box} ${pad}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--glass-border)] bg-white select-none ${box} ${pad}`}
     >
       <img
         src={asset.icon}

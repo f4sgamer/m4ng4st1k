@@ -85,7 +85,7 @@ export function MarketplaceLinks({
                   <StoreLogo slug={item.slug} name={item.name} size="md" variant="full" />
                   <span
                     aria-hidden
-                    className={`shrink-0 border px-2.5 py-1 text-[11px] font-extrabold ${
+                    className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold ${
                       isAmazon
                         ? "border-[var(--c-drop)] bg-[var(--c-drop)] text-white dark:text-[#0b1f12]"
                         : "border-[var(--mag-border)] bg-bg text-accent2"

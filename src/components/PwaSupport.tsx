@@ -67,7 +67,7 @@ export function InstallAppButton({ className }: { className?: string }) {
         Uygulamayı yükle
       </button>
       {hint && (
-        <span role="status" className="absolute bottom-full left-0 z-10 mb-2 block w-64 rounded border border-[var(--glass-border)] bg-card p-3 text-xs font-medium text-ink shadow">
+        <span role="status" className="absolute bottom-full left-0 z-10 mb-2 block w-64 rounded-2xl border border-[var(--glass-border)] bg-card p-3 text-xs font-medium text-ink shadow">
           Safari&apos;de <b>Paylaş</b> düğmesine dokun, ardından <b>Ana Ekrana Ekle</b>&apos;yi seç.
         </span>
       )}

@@ -366,7 +366,7 @@ export function VolumeDetailView({
                 );
               }
               return (
-                <div className="mt-4 bg-[var(--mag-yl-bg)] p-3.5 text-sm leading-relaxed text-[var(--mag-yl-ink)]">
+                <div className="mt-4 rounded-xl bg-[var(--mag-yl-bg)] p-3.5 text-sm leading-relaxed text-[var(--mag-yl-ink)]">
                   <p className="font-extrabold">Anime sonrası nereden devam etmeli?</p>
                   <p className="mt-1 whitespace-pre-line opacity-95">
                     {series.animeNote || `Anime sonrası ${series.animeResumeVolume}. ciltten devam edebilirsin.`}
@@ -655,7 +655,7 @@ export function VolumeDetailView({
                           </div>
                           <span
                             aria-hidden
-                            className="inline-flex min-h-9 items-center border border-[var(--glass-border)] bg-bg px-3 text-xs font-extrabold text-ink"
+                            className="inline-flex min-h-9 items-center rounded-lg border border-[var(--glass-border)] bg-bg px-3 text-xs font-extrabold text-ink"
                           >
                             Git
                           </span>

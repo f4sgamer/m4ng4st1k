@@ -184,7 +184,7 @@ export default async function AffiliateAdminPage() {
                 </AdminForm>
 
                 {sampleUrl && (
-                  <div className="mt-3 space-y-1 border border-line bg-bg/50 px-3 py-2 text-xs">
+                  <div className="mt-3 space-y-1 rounded-2xl border border-line bg-bg/50 px-3 py-2 text-xs">
                     <div>
                       <span className="font-bold text-muted">Örnek arama linki (“Berserk 1. Cilt”): </span>
                       <a
@@ -441,7 +441,7 @@ export default async function AffiliateAdminPage() {
         </AdminForm>
 
         {adsTxtPreview && (
-          <div className="border border-line bg-bg/50 px-3 py-2 text-xs">
+          <div className="rounded-2xl border border-line bg-bg/50 px-3 py-2 text-xs">
             <span className="font-bold text-muted">Otomatik </span>
             <a href="/ads.txt" target="_blank" rel="noopener noreferrer" className="font-mono text-accent2 underline">
               /ads.txt

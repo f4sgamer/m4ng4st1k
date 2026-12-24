@@ -19,12 +19,12 @@ function Form({ action, submit, children, danger }: { action: Action; submit: st
     <form action={run} className="space-y-4">
       {children?.(state)}
       {state.error && (
-        <p role="alert" className="bg-[var(--mag-pk-bg)] px-3.5 py-2.5 text-sm font-bold text-[var(--mag-pk-ink)]">
+        <p role="alert" className="rounded-xl bg-[var(--mag-pk-bg)] px-3.5 py-2.5 text-sm font-bold text-[var(--mag-pk-ink)]">
           {state.error}
         </p>
       )}
       {state.ok && (
-        <p role="status" className="bg-[var(--mag-gn-bg)] px-3.5 py-2.5 text-sm font-bold text-[var(--mag-gn-ink)]">
+        <p role="status" className="rounded-xl bg-[var(--mag-gn-bg)] px-3.5 py-2.5 text-sm font-bold text-[var(--mag-gn-ink)]">
           {state.ok}
         </p>
       )}

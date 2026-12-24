@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseOp } from "./mine";
-import { buildPersonalShelves, type PersonalShelfRow } from "./shelf";
+import { buildPersonalShelves, hasStatus, toPersonalItem, type PersonalShelfRow } from "./shelf";
 import { badgeStates, collectorLevel, goalPace, nextBadge, type ShelfInsights } from "./shelf-badges";
 import { DEFAULT_SHELF_PREFS, MAX_PINNED, sanitizeShelfPrefs } from "./shelf-prefs";
 
@@ -91,5 +91,31 @@ describe("seri ekleme işlemi", () => {
     expect(parseOp({ op: "ownSeries", slug: "../x", upTo: 1 })).toBeNull();
     expect(parseOp({ op: "ownSeries", slug: "berserk", upTo: 0 })).toBeNull();
     expect(parseOp({ op: "ownSeries", slug: "berserk", upTo: 1.5 })).toBeNull();
+  });
+});
+
+describe("kitaplık süzgeçleri ve toplu işlemler", () => {
+  const st = (extra: Partial<PersonalShelfRow>) => toPersonalItem(row(1, "A", extra));
+  it("okuma durumunu ayırır", () => {
+    expect(hasStatus(st({ readCount: 0 }), "baslanmadi")).toBe(true);
+    expect(hasStatus(st({ readCount: 1 }), "okunuyor")).toBe(true);
+    expect(hasStatus(st({ readCount: 3 }), "okunuyor")).toBe(false);
+    expect(hasStatus(st({ readCount: 3 }), "bitti")).toBe(true);
+  });
+  it("eksik ve tam seriyi ayırır", () => {
+    expect(hasStatus(st({ volumes: 3, totalVolumes: 5 }), "eksik")).toBe(true);
+    expect(hasStatus(st({ volumes: 5, totalVolumes: 5 }), "tam")).toBe(true);
+    expect(hasStatus(st({ volumes: 5, totalVolumes: 5 }), "eksik")).toBe(false);
+  });
+  it("seri işlemlerini doğrular", () => {
+    expect(parseOp({ op: "readSeries", seriesId: 4, upTo: 7 })).toEqual({ op: "readSeries", seriesId: 4, upTo: 7 });
+    expect(parseOp({ op: "readSeries", seriesId: 4, upTo: null })).toEqual({ op: "readSeries", seriesId: 4, upTo: null });
+    expect(parseOp({ op: "readSeries", seriesId: 4, upTo: -1 })).toEqual({ op: "readSeries", seriesId: 4, upTo: -1 });
+    expect(parseOp({ op: "readSeries", seriesId: 4 })).toBeNull();
+    expect(parseOp({ op: "readSeries", seriesId: 4, upTo: -2 })).toBeNull();
+    expect(parseOp({ op: "rate", seriesId: 4, rating: 6 })).toBeNull();
+    expect(parseOp({ op: "rate", seriesId: 4, rating: null })).toEqual({ op: "rate", seriesId: 4, rating: null });
+    expect(parseOp({ op: "disownSeries", seriesId: "4" })).toBeNull();
+    expect(parseOp({ op: "wishMissing", seriesId: 4 })).toEqual({ op: "wishMissing", seriesId: 4 });
   });
 });

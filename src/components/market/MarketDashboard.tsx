@@ -214,7 +214,7 @@ function OffersTab({ data, pending, run }: { data: Dash; pending: boolean; run: 
             </div>
             <p>{o.kind === "takas" ? "Takas teklifi" : "Teklifin"}: <span className="mag-price text-lg text-price">{formatPrice(o.offerPrice)}</span>{o.sellerReply && <span className="text-muted"> · Satıcı: “{o.sellerReply}”</span>}</p>
             {o.status === "countered" && o.counterPrice && (
-              <div className="flex flex-wrap items-center gap-2 border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-2.5 text-[var(--mag-yl-ink)]">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-2.5 text-[var(--mag-yl-ink)]">
                 <b>Satıcının karşı teklifi: {formatPrice(o.counterPrice)}</b>
                 <button type="button" disabled={pending} onClick={() => run(() => respondOfferAction(o.id, "accept_counter"), "Karşı teklifi kabul ettin! Şimdi bu fiyattan satın alabilirsin.")} className="btn-primary text-xs">Kabul et</button>
                 <button type="button" disabled={pending} onClick={() => run(() => respondOfferAction(o.id, "reject_counter"), "Karşı teklif reddedildi.")} className="glass-btn text-xs">Reddet</button>
@@ -254,7 +254,7 @@ function SalesTab({ data, pending, run }: { data: Dash; pending: boolean; run: R
               Net kazancın: <span className="mag-price text-lg text-drop">{formatPrice(net)}</span>{" "}
               <span className="text-muted">({o.sellerCommission > 0 ? `komisyon -${formatPrice(o.sellerCommission)}` : "%0 komisyon"}{o.bundleDiscount ? ` · paket indirimi -${formatPrice(o.bundleDiscount)}` : ""})</span> · {o.deliveryMethod === "elden" ? "Elden" : "Kargo"} · {date(o.createdAt)}
             </p>
-            {o.shippingAddress && <p className="border border-line bg-bg p-2.5 text-muted"><b>Adres:</b> {o.shippingAddress}</p>}
+            {o.shippingAddress && <p className="rounded-2xl border border-line bg-bg p-2.5 text-muted"><b>Adres:</b> {o.shippingAddress}</p>}
             {o.buyerNote && <p className="text-muted">Alıcı notu: {o.buyerNote}</p>}
             {o.trackingCode && <p className="font-mono font-bold text-accent2">Kargo: {o.shippingCarrier} — {o.trackingCode}</p>}
             {o.closeNote && <p className="text-muted">{o.closeNote}</p>}
@@ -271,7 +271,7 @@ function SalesTab({ data, pending, run }: { data: Dash; pending: boolean; run: R
               </>
             )}
             {o.status === "disputed" && (
-              <div className="space-y-2 border-2 border-[var(--mag-cover-bg)] bg-[var(--mag-pk-bg)] p-3 text-[var(--mag-pk-ink)]">
+              <div className="space-y-2 border-2 border-[var(--mag-cover-bg)] rounded-xl bg-[var(--mag-pk-bg)] p-3 text-[var(--mag-pk-ink)]">
                 <p className="font-extrabold">Alıcı sorun bildirdi: {DISPUTE_REASONS[o.disputeReason as keyof typeof DISPUTE_REASONS] ?? o.disputeReason}</p>
                 {o.disputeDetails && <p>{o.disputeDetails}</p>}
                 {o.disputePhotos.length > 0 && (
@@ -352,7 +352,7 @@ function PurchasesTab({ data, pending, run }: { data: Dash; pending: boolean; ru
             {dp.open && (
               <form
                 onSubmit={(e) => { e.preventDefault(); run(() => orderAction(o.id, "dispute", { reason: dp.reason, details: dp.details, photos: dp.photos }), "Sorun kaydın açıldı. Satıcı hatasında güvence bedelin dahil %100 iade edilir."); }}
-                className="space-y-2 border border-line bg-bg p-3"
+                className="space-y-2 rounded-2xl border border-line bg-bg p-3"
               >
                 <select value={dp.reason} onChange={(e) => setDispute((p) => ({ ...p, [o.id]: { ...dp, reason: e.target.value } }))} className="mag-select w-full">
                   {Object.entries(DISPUTE_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

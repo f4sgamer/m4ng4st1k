@@ -33,7 +33,7 @@ export function TopupForm({ bank, topups }: { bank: { iban: string; name: string
       {open.length > 0 && (
         <div className="space-y-2">
           {open.map((t) => (
-            <div key={t.id} className="border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-4 text-xs text-[var(--mag-yl-ink)]">
+            <div key={t.id} className="rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-4 text-xs text-[var(--mag-yl-ink)]">
               <p className="font-extrabold">{formatPrice(t.amount)} yükleme talebi · Referans: <span className="font-mono text-sm">{t.reference}</span></p>
               {bank ? (
                 <p className="mt-1">

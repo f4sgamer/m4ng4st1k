@@ -942,7 +942,7 @@ export const userOwnBookcase = (userId: string) => rows<PersonalShelfRow>(sql`
     (array_agg(${COVER} ORDER BY v.number) FILTER (WHERE ${COVER} IS NOT NULL))[1] AS "coverUrl",
     (array_agg(v.tone ORDER BY v.number) FILTER (WHERE v.tone IS NOT NULL))[1] AS tone,
     min(m.price) AS "minPrice", (array_agg(v.search_text))[1] AS "searchText",
-    (bn.id IS NOT NULL) AS "hasNote", bn.rating
+    coalesce(jsonb_array_length(bn.items) > 0, false) AS "hasNote", bn.rating
   FROM collection_items c
   JOIN volumes v ON v.id = c.volume_id
   JOIN series s ON s.id = v.series_id
@@ -950,7 +950,7 @@ export const userOwnBookcase = (userId: string) => rows<PersonalShelfRow>(sql`
   LEFT JOIN book_notes bn ON bn.user_id = ${userId} AND bn.series_id = s.id
   LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = v.id AND l.in_stock AND ${ACTIVE}) m ON true
   WHERE c.user_id = ${userId}
-  GROUP BY s.id, p.name, p.slug, bn.id, bn.rating`);
+  GROUP BY s.id, p.name, p.slug, bn.items, bn.rating`);
 
 /** Kişisel kitaplığın oyunlaştırma ve istatistik verisi (rozetler, seviye, yıllık hedef, büyüme grafiği). */
 export async function shelfInsights(userId: string): Promise<ShelfInsights> {

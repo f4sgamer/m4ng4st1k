@@ -45,7 +45,7 @@ export function ListingToolbar({ listingId, title, isLoggedIn, isOwner, favorite
       {reporting && (
         <form
           onSubmit={(e) => { e.preventDefault(); run(() => reportAction(listingId, reason, details), "Bildirimin alındı. Ekibimiz inceleyecek, teşekkürler!", () => setReporting(false)); }}
-          className="space-y-2 border border-line bg-bg p-3"
+          className="space-y-2 rounded-2xl border border-line bg-bg p-3"
         >
           <select value={reason} onChange={(e) => setReason(e.target.value)} className="mag-select w-full text-xs">
             {Object.entries(REPORT_REASONS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}

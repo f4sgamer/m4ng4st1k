@@ -5,6 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { logout } from "@/app/hesap-islemleri";
 import type { SearchSuggestion } from "@/db/queries";
 import { cleanIsbn13, formatPrice, volumeName } from "@/lib/text";
+import { SHELF_ADDED_EVENT } from "./Motion";
 import { ThemeToggle } from "./ThemeToggle";
 
 type MobileUser = { email: string; handle: string | null; role: string } | null;
@@ -253,17 +254,17 @@ function SearchOverlay({
       <form
         onSubmit={submit}
         role="search"
-        className="flex items-center gap-2 border-b border-[var(--glass-border)] bg-[var(--mag-cover-bg)] px-2.5 pt-[calc(.6rem+env(safe-area-inset-top))] pb-2.5"
+        className="flex items-center gap-2 border-b border-[var(--glass-border)] bg-bg px-2.5 pt-[calc(.6rem+env(safe-area-inset-top))] pb-2.5"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Aramayı kapat"
-          className="flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center text-[var(--mag-cover-ink)]"
+          className="flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center text-ink"
         >
           <Icon d={I.back} sw={2.6} />
         </button>
-        <div className="flex h-11 min-w-0 flex-1 items-center border border-[var(--glass-border)] bg-[var(--mag-sf-bg)]">
+        <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl border border-[var(--glass-border)] focus-within:border-[var(--c-accent2)] bg-[var(--mag-sf-bg)]">
           <span className="pl-2.5 text-muted">
             <Icon d={I.search} className="size-[18px]" sw={2.4} />
           </span>
@@ -298,7 +299,7 @@ function SearchOverlay({
           href="/tara?kamera=1"
           onClick={onClose}
           aria-label="Barkod veya karekod tarat"
-          className="flex h-11 w-11 shrink-0 items-center justify-center border border-[var(--glass-border)] bg-[var(--mag-yellow)] text-[#15152b]"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--mag-yellow)] text-[#15152b]"
         >
           <Icon d={I.scan} className="size-[22px]" sw={2.1} />
         </Link>
@@ -313,7 +314,7 @@ function SearchOverlay({
               <span className="font-mono">{isbnDigits.length}/13 hane</span>
             </p>
             {isbnDigits.length < 13 && !isbnLoading && !isbnError && (
-              <p className="border border-[var(--glass-border)] bg-bg px-3 py-2.5 text-xs text-muted">
+              <p className="rounded-2xl border border-[var(--glass-border)] bg-bg px-3 py-2.5 text-xs text-muted">
                 Arka kapaktaki barkodun altındaki 13 haneli kodu yaz ya da{" "}
                 <Link href="/tara?kamera=1" onClick={onClose} className="font-extrabold text-ink underline">
                   kamerayla tarat
@@ -322,25 +323,25 @@ function SearchOverlay({
               </p>
             )}
             {isbnLoading && (
-              <p className="border border-[var(--glass-border)] bg-bg px-3 py-2.5 text-xs font-bold text-muted">
+              <p className="rounded-2xl border border-[var(--glass-border)] bg-bg px-3 py-2.5 text-xs font-bold text-muted">
                 ISBN sorgulanıyor, güncel mağaza fiyatları getiriliyor…
               </p>
             )}
             {isbnError && (
-              <p role="alert" className="bg-[var(--mag-pk-bg)] px-3 py-2 text-xs font-bold text-[var(--mag-pk-ink)]">
+              <p role="alert" className="rounded-xl bg-[var(--mag-pk-bg)] px-3 py-2 text-xs font-bold text-[var(--mag-pk-ink)]">
                 {isbnError}
               </p>
             )}
             {isbnResult && !isbnResult.found && (
-              <div className="space-y-2 border border-[var(--glass-border)] bg-bg p-3">
+              <div className="space-y-2 rounded-2xl border border-[var(--glass-border)] bg-bg p-3">
                 <p className="text-sm font-extrabold">ISBN {isbnResult.isbn} katalogda bulunamadı.</p>
                 <p className="text-xs text-muted">Seri adını yazarak aramayı deneyebilirsin.</p>
               </div>
             )}
             {isbnResult?.found && isbnResult.volume && (
-              <div className="space-y-2.5 border border-[var(--glass-border)] bg-bg p-3">
+              <div className="space-y-2.5 rounded-2xl border border-[var(--glass-border)] bg-bg p-3">
                 {isbnResult.status?.owned && (
-                  <p className="border-2 border-[#15152b] bg-[var(--mag-yellow)] px-2.5 py-1.5 text-xs font-extrabold text-[#15152b]">
+                  <p className="rounded-lg bg-[var(--mag-yellow)] px-2.5 py-1.5 text-xs font-extrabold text-[#15152b]">
                     ✓ Bu cilt kitaplığında zaten var!
                   </p>
                 )}
@@ -384,7 +385,7 @@ function SearchOverlay({
 
         {/* Canlı öneriler */}
         {!isbnDigits && trimmed.length >= 2 && (
-          <ul className="divide-y divide-line border border-[var(--glass-border)] bg-bg">
+          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-[var(--glass-border)] bg-bg">
             {rows.map((r) => (
               <li key={r.key}>
                 <Link
@@ -437,7 +438,7 @@ function SearchOverlay({
                     Temizle
                   </button>
                 </div>
-                <ul className="divide-y divide-line border border-[var(--glass-border)] bg-bg">
+                <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-[var(--glass-border)] bg-bg">
                   {recent.map((term) => (
                     <li key={term} className="flex items-center">
                       <button
@@ -468,7 +469,7 @@ function SearchOverlay({
             <Link
               href="/tara?kamera=1"
               onClick={onClose}
-              className="flex min-h-16 items-center gap-3 bg-[var(--mag-gn-bg)] px-3.5 py-3 text-[var(--mag-gn-ink)]"
+              className="flex min-h-16 items-center gap-3 rounded-2xl bg-[var(--mag-gn-bg)] px-3.5 py-3 text-[var(--mag-gn-ink)]"
             >
               <Icon d={I.scan} className="size-6 shrink-0" sw={2} />
               <span className="min-w-0 flex-1">
@@ -550,7 +551,7 @@ function MenuSheet({
         href="/oneri-asistani"
         onClick={onClose}
         aria-current={assistantActive ? "page" : undefined}
-        className="flex items-center gap-3 bg-[var(--mag-yellow)] px-3.5 py-3 text-[#15152b]"
+        className="flex items-center gap-3 rounded-2xl bg-[var(--mag-yellow)] px-3.5 py-3 text-[#15152b]"
       >
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-sm font-extrabold leading-tight">
@@ -572,7 +573,7 @@ function MenuSheet({
               href={t.href}
               onClick={onClose}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 border px-1 py-2 text-center transition-colors ${
+              className={`flex min-h-[4.5rem] flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 py-2 text-center transition-[background-color,transform] active:scale-95 ${
                 active
                   ? "border-accent bg-accent text-on-accent"
                   : "border-[var(--glass-border)] bg-bg active:bg-[var(--mag-yl-bg)]"
@@ -594,14 +595,14 @@ function MenuSheet({
               {" · "}
               {user.email}
             </p>
-            <ul className="divide-y divide-line border border-[var(--glass-border)] bg-bg">
+            <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-[var(--glass-border)] bg-bg">
               {accountLinks.map((a) => (
                 <li key={a.href}>
                   <Link
                     href={a.href}
                     onClick={onClose}
                     aria-current={here.startsWith(a.href) ? "page" : undefined}
-                    className="flex min-h-12 items-center gap-3 px-3 text-sm font-bold active:bg-[var(--mag-yl-bg)] aria-[current=page]:text-accent2"
+                    className="flex min-h-12 items-center gap-3 px-3 text-sm font-bold active:rounded-xl bg-[var(--mag-yl-bg)] aria-[current=page]:text-accent2"
                   >
                     <Icon d={a.icon} className="size-5 shrink-0 text-accent2" sw={2} />
                     <span className="flex-1">{a.label}</span>
@@ -650,7 +651,15 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
   const [searchOpen, setSearchOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [hops, setHops] = useState(0);
   const overlayOpen = menuOpen || searchOpen;
+
+  // Rafa cilt eklenince Kitaplığım simgesi zıplar
+  useEffect(() => {
+    const hop = () => setHops((n) => n + 1);
+    addEventListener(SHELF_ADDED_EVENT, hop);
+    return () => removeEventListener(SHELF_ADDED_EVENT, hop);
+  }, []);
 
   // Sayfa değişince her şeyi kapat ve barı geri getir
   useEffect(() => {
@@ -782,11 +791,11 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
           on ? "text-accent2" : "text-muted"
         }`}
       >
-        {on && <span aria-hidden className="absolute inset-x-3 top-0 h-[3px] bg-[var(--c-accent2)]" />}
-        <span className="relative">
+        {on && <span aria-hidden className="absolute top-0 left-1/2 h-[3px] w-7 -translate-x-1/2 -skew-x-[24deg] bg-[var(--c-accent2)]" />}
+        <span key={t.key === "shelf" ? `raf-${hops}` : t.key} className={`relative ${t.key === "shelf" && hops ? "shelf-hop" : ""}`}>
           <Icon d={t.icon} sw={on ? 2.5 : 2.1} />
           {t.key === "shelf" && user && (
-            <span aria-hidden className="absolute -top-0.5 -right-1 h-2 w-2 border border-[var(--c-card-solid)] bg-[var(--c-drop)]" />
+            <span aria-hidden className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full border border-[var(--c-card-solid)] bg-[var(--c-drop)]" />
           )}
         </span>
         <span className={`text-[11px] leading-none whitespace-nowrap ${on ? "font-extrabold" : "font-bold"}`}>{t.label}</span>
@@ -813,17 +822,18 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
         aria-label="Menü"
         aria-hidden={!menuOpen}
         inert={!menuOpen}
-        className={`fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-[49] max-h-[78dvh] overflow-y-auto overscroll-contain border-t border-[var(--glass-border)] bg-[var(--c-card-solid)] px-4 pt-2 pb-5 text-ink transition-[transform,opacity] duration-200 ease-out ${
-          menuOpen ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"
+        className={`fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-[49] max-h-[78dvh] overflow-y-auto overscroll-contain rounded-t-[26px] bg-[var(--c-card-solid)] px-4 pt-2 pb-5 text-ink transition-[transform,opacity] duration-300 ease-[cubic-bezier(.16,1,.3,1)] ${
+          menuOpen ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-16 opacity-0"
         }`}
       >
-        <span aria-hidden className="mx-auto mb-3 block h-1 w-10 bg-[var(--mag-border)] opacity-40" />
+        <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-[var(--mag-border)] opacity-30" />
         <MenuSheet here={here} user={user} showSecondhand={showSecondhand} onClose={() => setMenuOpen(false)} />
       </div>
 
       {/* 5'li alt bar: [Ana Sayfa] [Seriler] [● Ara] [Kitaplığım] [Menü] */}
       <nav
         aria-label="Mobil alt menü"
+        style={{ viewTransitionName: "alt-bar" }}
         className={`fixed inset-x-0 bottom-0 z-50 border-t border-[var(--glass-border)] bg-[var(--c-card-solid)] pb-[env(safe-area-inset-bottom)] text-ink transition-transform duration-200 ease-out ${
           hidden && !overlayOpen ? "translate-y-[calc(100%+1.5rem)]" : "translate-y-0"
         }`}
@@ -864,7 +874,7 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
               menuOn ? "text-accent2" : "text-muted"
             }`}
           >
-            {menuOn && <span aria-hidden className="absolute inset-x-3 top-0 h-[3px] bg-[var(--c-accent2)]" />}
+            {menuOn && <span aria-hidden className="absolute top-0 left-1/2 h-[3px] w-7 -translate-x-1/2 -skew-x-[24deg] bg-[var(--c-accent2)]" />}
             <Icon d={menuOpen ? I.close : I.menu} sw={menuOn ? 2.5 : 2.2} />
             <span className={`text-[11px] leading-none whitespace-nowrap ${menuOn ? "font-extrabold" : "font-bold"}`}>Menü</span>
           </button>

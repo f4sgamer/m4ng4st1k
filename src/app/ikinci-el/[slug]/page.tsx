@@ -120,7 +120,7 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
 
       <PageBand tone="wh">
         {isOwner && sp.yeni === "1" && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border border-[var(--glass-border)] bg-[var(--mag-gn-bg)] p-4 text-[var(--mag-gn-ink)]">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-gn-bg)] p-4 text-[var(--mag-gn-ink)]">
             <div>
               <p className="font-display text-lg">İlanın yayında!</p>
               <p className="text-xs font-medium">Daha hızlı satmak ister misin? Öne çıkan ilanlar ortalama çok daha fazla görüntülenir. Ana sayfada yalnızca vitrin ilanları gösterilir.</p>
@@ -135,14 +135,14 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
               {item.photos.length > 0 ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {item.photos.map((url, i) => (
-                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className={`block overflow-hidden border border-[var(--glass-border)] bg-bg ${i === 0 && item.photos.length % 2 === 1 ? "sm:col-span-2" : ""}`}>
+                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className={`block overflow-hidden rounded-2xl border border-[var(--glass-border)] bg-bg ${i === 0 && item.photos.length % 2 === 1 ? "sm:col-span-2" : ""}`}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={url} alt={`${item.title} fotoğraf ${i + 1}`} className="max-h-[28rem] w-full object-contain" loading={i ? "lazy" : "eager"} />
                     </a>
                   ))}
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center border-2 border-dashed border-[var(--mag-border)] bg-bg p-8 text-center">
+                <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--mag-border)] bg-bg p-8 text-center">
                   <div className="mag-cv w-40">
                     <Cover title={item.seriesTitle ?? item.title} url={item.fallbackCover} fillContainer sizes="180px" />
                   </div>
@@ -165,7 +165,7 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
               {(item.seriesSlug || priceStats) && (
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
                   {item.seriesSlug && item.seriesTitle && (
-                    <div className="border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-4 text-xs text-[var(--mag-yl-ink)]">
+                    <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--mag-yl-bg)] p-4 text-xs text-[var(--mag-yl-ink)]">
                       <p className="font-extrabold">Sıfır fiyatlarla karşılaştır</p>
                       <p className="mt-0.5 opacity-90">
                         {item.retailPrice
@@ -176,7 +176,7 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
                     </div>
                   )}
                   {priceStats && priceStats.sold > 0 && (
-                    <div className="border border-[var(--glass-border)] bg-bg p-4 text-xs">
+                    <div className="rounded-2xl border border-[var(--glass-border)] bg-bg p-4 text-xs">
                       <p className="font-extrabold">İkinci el piyasası (son 6 ay)</p>
                       <p className="mt-0.5 text-muted">{priceStats.sold} satış · ortalama <b className="text-ink">{formatPrice(priceStats.avg ?? 0)}</b> · {formatPrice(priceStats.min ?? 0)}–{formatPrice(priceStats.max ?? 0)}</p>
                     </div>
@@ -262,7 +262,7 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
               {reviews.length > 0 && (
                 <ul className="mt-4 space-y-2 border-t border-line pt-3 text-xs">
                   {reviews.map((r) => (
-                    <li key={r.id} className="border border-line bg-bg p-2.5">
+                    <li key={r.id} className="rounded-2xl border border-line bg-bg p-2.5">
                       <div className="flex justify-between"><span className="font-extrabold">{r.reviewerName}</span><span className="font-bold text-accent2">{"★".repeat(r.rating)}</span></div>
                       {r.comment && <p className="mt-1 text-muted">{r.comment}</p>}
                     </li>

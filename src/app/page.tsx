@@ -81,6 +81,7 @@ export default async function Home() {
     // İkinci el ilanlar ana sayfada YALNIZCA "Ana Sayfa Vitrini" paketi alınmışsa görünür.
     SHOW_SECONDHAND ? homeShowcase(8) : Promise.resolve([]),
   ]);
+  const dateLabel = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", weekday: "long", timeZone: "Europe/Istanbul" }).format(now);
   const fairToday = todayTr();
   const homeFairs = (await publicFairs())
     .filter((f) => { const st = fairStatus(f, fairToday); return st === "ongoing" || st === "upcoming"; })
@@ -114,9 +115,10 @@ export default async function Home() {
 
   return (
     <>
-      {/* KAPAK: Kırmızı dergi başlığı, arama kutusu ve 5 eğik manga paneli */}
+      {/* KAPAK: marka, arama kutusu ve 5 eğik manga paneli */}
       <section className="mag-cov" aria-label="Kapak">
         <div className="mag-in">
+          <p className="mag-cov-date">{dateLabel}</p>
           <div className="mag-mast">
             <h1 className="mag-logo mag-dg">
               Mangastik<span className="sr-only"> — Türkçe manga fiyat karşılaştırma ve en ucuz manga</span>
@@ -167,7 +169,7 @@ export default async function Home() {
         )}
       </section>
 
-      {/* BÖLÜM 1 — PEMBE KÂĞIT: Liste fiyatının çok altında (1 büyük + 6 küçük) */}
+      {/* BÖLÜM 1 — Liste fiyatının çok altında (1 büyük + 6 küçük) */}
       {discounts.length > 0 && (
         <section className="mag-sec mag-pk" aria-labelledby="indirimler">
           <div className="mag-in">
@@ -226,7 +228,7 @@ export default async function Home() {
         </section>
       )}
 
-      {/* BÖLÜM 2 — SARI KÂĞIT: Yeni çıkan ciltler (8'li şerit, mobilde yatay kaydırma) */}
+      {/* BÖLÜM 2 — Yeni çıkan ciltler (8'li şerit, mobilde yatay kaydırma) */}
       {fresh.length > 0 && (
         <section className="mag-sec mag-yl" aria-labelledby="yeni">
           <div className="mag-in">
@@ -276,7 +278,7 @@ export default async function Home() {
         </section>
       )}
 
-      {/* BÖLÜM 3 — MAVİ KÂĞIT: solda yaklaşan ve yeni çıkan ciltler, sağda fuarlar */}
+      {/* BÖLÜM 3 — solda yaklaşan ve yeni çıkan ciltler, sağda fuarlar */}
       <section className="mag-sec mag-bu">
         <div className={`mag-in ${calItems.length > 0 && homeFairs.length > 0 ? "mag-two" : ""}`}>
           {calItems.length > 0 && (
@@ -353,7 +355,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* BÖLÜM 4 — YEŞİL KÂĞIT: manşet haber + diğer başlıklar */}
+      {/* BÖLÜM 4 — manşet haber + diğer başlıklar */}
       {leadNews && (
         <section className="mag-sec mag-gn" aria-labelledby="haberler">
           <div className="mag-in">
@@ -430,7 +432,7 @@ export default async function Home() {
         </div>
       )}
 
-      {/* BÖLÜM 5 — BEYAZ KÂĞIT: Başla ve bitir — tamamlanan seriler */}
+      {/* BÖLÜM 5 — Başla ve bitir — tamamlanan seriler */}
       {completedSets.length > 0 && (
         <section className="mag-sec mag-wh" aria-labelledby="tamamlananlar">
           <div className="mag-in">
@@ -478,7 +480,7 @@ export default async function Home() {
         </section>
       )}
 
-      {/* LACİVERT ŞERİT: Öneri Asistanı çağrısı */}
+      {/* ÇAĞRI: Öneri Asistanı çağrısı */}
       <section className="mag-bot" aria-label="Öneri Asistanı">
         <div className="mag-in">
           <h2>Ne okuyacağını seçemedin mi?</h2>

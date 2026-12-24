@@ -79,7 +79,7 @@ export function AccountMenu({ user }: { user: UserBrief | null }) {
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
           <circle cx="12" cy="7" r="4" />
         </svg>
-        <span className="max-w-28 truncate">{user.handle ? `@${user.handle}` : "Hesabım"}</span>
+        <span className="max-w-28 truncate max-md:sr-only">{user.handle ? `@${user.handle}` : "Hesabım"}</span>
         <span className={`text-[10px] transition-transform ${open ? "rotate-180" : ""}`} aria-hidden>▾</span>
       </button>
 
