@@ -12,7 +12,7 @@
 
   .ch-ic {
     position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 40px; height: 40px; border-radius: 12px;
-    color: inherit; font-size: 19px; line-height: 1; cursor: pointer; transition: transform .15s var(--spring);
+    color: inherit; font-size: 22px; line-height: 1; cursor: pointer; transition: transform .15s var(--spring);
   }
   .ch-ic:active { transform: scale(.88); }
   .ch-ic > b { position: absolute; top: 0; right: 0; min-width: 17px; padding: 0 4px; border-radius: 99px; background: var(--brand); color: #fff; font: 800 10px/17px var(--font-body); }
@@ -36,9 +36,9 @@
   .ch-side-list a { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 15px; }
   .ch-side-list a[aria-current] { background: var(--mag-yl-bg); color: var(--mag-yl-ink); }
   .ch-side-list a:active { transform: scale(.985); }
-  .ch-face { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; overflow: hidden; border-radius: 14px; background: var(--mag-bu-bg); font-size: 22px; }
+  .ch-face { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; overflow: hidden; border-radius: 14px; background: var(--mag-bu-bg); color: var(--mag-bu-ink); font-size: 22px; }
   .ch-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
-  .ch-face-room { background: var(--mag-yl-bg); border: 1.5px solid var(--mag-border); }
+  .ch-face-room { background: var(--mag-yl-bg); color: var(--mag-yl-ink); border: 1.5px solid var(--mag-border); }
   .ch-face-big { width: 84px; height: 84px; border-radius: 24px; font-size: 42px; }
   .ch-ri { flex: 1; min-width: 0; }
   .ch-ri > span { display: flex; align-items: center; gap: 7px; }
@@ -239,7 +239,7 @@
   .ch-more { display: flex; gap: 8px; margin-top: 9px; }
   .ch-more button { display: grid; flex: 1; max-width: 128px; justify-items: center; gap: 4px; padding: 11px 4px; border: 1px solid var(--c-line); border-radius: 16px; background: var(--c-bg); font-size: 12px; font-weight: 700; cursor: pointer; }
   .ch-more button:active { transform: scale(.94); }
-  .ch-more i { font-style: normal; font-size: 25px; line-height: 1; }
+  .ch-more i { font-size: 24px; line-height: 1; }
   .ch-panel { display: flex; flex-direction: column; gap: 8px; height: min(330px, 44dvh); margin-top: 9px; }
   .ch-tabs { display: flex; flex: none; gap: 4px; padding: 3px; border-radius: 13px; background: var(--c-bg); }
   .ch-tabs button { flex: 1; padding: 6px 4px; border-radius: 10px; font-size: 13px; font-weight: 800; color: var(--c-muted); cursor: pointer; }
@@ -294,7 +294,7 @@
   .ch-quick button:active { transform: scale(.8); }
   .ch-menu { padding-top: 5px; }
   .ch-menu :is(button, a) { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 44px; padding: 6px 10px; border-radius: 12px; text-align: left; font-size: 15px; font-weight: 600; cursor: pointer; }
-  .ch-menu i { width: 24px; font-style: normal; text-align: center; font-size: 18px; }
+  .ch-menu i { display: inline-flex; flex: none; width: 24px; justify-content: center; font-size: 20px; opacity: .8; }
   .ch-menu .ch-red { color: var(--c-accent2); }
   .ch-over-at .ch-menu :is(button, a) { min-height: 36px; font-size: 14px; }
   .ch-whos { display: grid; gap: 3px; margin-top: 6px; padding: 8px 10px 0; border-top: 1px solid var(--c-line); font-size: 12.5px; color: var(--c-muted); overflow-wrap: anywhere; }
@@ -341,7 +341,7 @@
     .ch-shell[data-room] .ch-dim { position: absolute; inset: 0; z-index: 19; display: block; background: rgba(8, 8, 18, .5); opacity: 0; pointer-events: none; transition: opacity .2s; }
     .ch-shell[data-room][data-drawer] .ch-dim { opacity: 1; pointer-events: auto; }
     .ch-room:not(.ch-embed) .ch-hd { padding: calc(6px + env(safe-area-inset-top)) 6px 6px 2px; gap: 6px; }
-    .ch-hd > a.ch-ic { font-size: 32px; padding-bottom: 5px; min-width: 36px; }
+    .ch-hd > a.ch-ic { font-size: 28px; min-width: 36px; }
     .ch-list { padding: 8px 9px 12px; }
     .ch-row { padding-right: 9%; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .ch-me { padding-right: 0; padding-left: 14%; }

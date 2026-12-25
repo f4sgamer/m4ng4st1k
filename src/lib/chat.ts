@@ -59,7 +59,9 @@ async function fetchMsgs(t: Target, viewerId: string | null, seriesId: number | 
     FROM post_reactions r JOIN users u ON u.id = r.user_id
     WHERE r.post_id IN (${sql.join(list.map((p) => sql`${p.id}`), sql`, `)})
     GROUP BY r.post_id, r.emoji ORDER BY min(r.created_at)`);
-  const by = Map.groupBy(rx, (r) => r.postId);
+  // Map.groupBy kullanma: canlı sunucudaki Node 20'de yok.
+  const by = new Map<number, typeof rx>();
+  for (const r of rx) by.set(r.postId, [...(by.get(r.postId) ?? []), r]);
   const out = list.map((p): ChatMsg => ({
     id: p.id, handle: p.handle, pub: p.pub, staff: p.staff, mine: p.userId === viewerId, at: Math.round(p.at), own: p.own,
     // Silinen ya da kaldırılan mesajın içeriği tarayıcıya hiç gitmez.
@@ -208,8 +210,8 @@ const fail = (error: string, status = 400): Fail => ({ error, status });
 /** Sohbet hızında yazmaya izin verir, seli durdurur: dakikada 20, günde 800; ilk 24 saatteki hesaplar 10 dakikada 25, günde 150. */
 export async function chatRate(userId: string): Promise<string | null> {
   const [u] = await rows<{ fresh: boolean }>(sql`SELECT created_at > now() - interval '1 day' AS fresh FROM users WHERE id = ${userId}`);
-  if (u?.fresh && (!allow(`sohbet-yeni:${userId}`, 25, 10) || !allow(`sohbet-yeni-gun:${userId}`, 150, 1440))) return "Yeni hesaplar ilk gün biraz daha yavaş yazabilir. Birkaç dakika mola ☕";
-  if (!allow(`sohbet:${userId}`, 20, 1) || !allow(`sohbet-gun:${userId}`, 800, 1440)) return "Parmakların alev aldı 🔥 Birkaç saniye bekle.";
+  if (u?.fresh && (!allow(`sohbet-yeni:${userId}`, 25, 10) || !allow(`sohbet-yeni-gun:${userId}`, 150, 1440))) return "Yeni hesaplar ilk gün biraz daha yavaş yazabilir. Birkaç dakika mola ver.";
+  if (!allow(`sohbet:${userId}`, 20, 1) || !allow(`sohbet-gun:${userId}`, 800, 1440)) return "Çok hızlı yazıyorsun. Birkaç saniye bekle.";
   return null;
 }
 
@@ -354,7 +356,7 @@ export async function react(user: User, id: number, emoji: unknown, on: boolean)
   if (problem) return fail(problem, 403);
   const p = await getOwned(id);
   if (!p) return fail("Mesaj bulunamadı.", 404);
-  if (!allow(`sohbet-tepki:${user.id}`, 80, 5)) return fail("Biraz yavaş 🙂", 429);
+  if (!allow(`sohbet-tepki:${user.id}`, 80, 5)) return fail("Biraz yavaş.", 429);
   const vote = typeof emoji === "string" ? /^oy:(\d)$/.exec(emoji) : null;
   if (vote) {
     const poll = p.media?.[0];
@@ -366,7 +368,7 @@ export async function react(user: User, id: number, emoji: unknown, on: boolean)
       const [c] = await rows<{ kinds: number; has: boolean; mine: number }>(sql`
         SELECT count(DISTINCT emoji)::int AS kinds, coalesce(bool_or(emoji = ${emoji as string}), false) AS has, (count(*) FILTER (WHERE user_id = ${user.id}))::int AS mine
         FROM post_reactions WHERE post_id = ${id}`);
-      if ((!c.has && c.kinds >= 20) || c.mine >= 8) return fail("Bu mesajda yeterince tepki var 😄");
+      if ((!c.has && c.kinds >= 20) || c.mine >= 8) return fail("Bu mesajda yeterince tepki var.");
     }
     await rows(sql`INSERT INTO post_reactions (post_id, user_id, emoji) VALUES (${id}, ${user.id}, ${emoji as string}) ON CONFLICT DO NOTHING RETURNING post_id`);
   } else if (!vote) await rows(sql`DELETE FROM post_reactions WHERE post_id = ${id} AND user_id = ${user.id} AND emoji = ${emoji as string} RETURNING post_id`);

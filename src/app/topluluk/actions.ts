@@ -112,7 +112,7 @@ export async function openThread(_: ActionState, f: FormData): Promise<ActionSta
   const issue = moderate(`${title}\n${body ?? ""}`);
   if (issue) return { error: MODERATION_MESSAGE[issue] };
   if (kind === "question" && !allow(`soru:${w.user.id}`, 3, 1440)) {
-    return { error: "Günde en fazla 3 soru sorabilirsin; sahiplerini bunaltmayalım 🙂" };
+    return { error: "Günde en fazla 3 soru sorabilirsin; sahiplerini bunaltmayalım." };
   }
   if (free && !allow(`oda:${w.user.id}`, 3, 1440)) return { error: "Günde en fazla 3 yeni sohbet açabilirsin." };
   const [ok] = free ? [{ slug: null }] : await rows<{ slug: string }>(sql`

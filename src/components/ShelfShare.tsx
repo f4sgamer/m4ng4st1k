@@ -256,7 +256,7 @@ export function ShelfShare({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const host = siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
   const url = handle ? `${siteUrl.replace(/\/$/, "")}/raf/${handle}` : siteUrl;
-  const text = `Manga kitaplığıma göz at: ${card.owned} cilt, ${card.series} seri 📚`;
+  const text = `Manga kitaplığıma göz at: ${card.owned} cilt, ${card.series} seri`;
 
   useEffect(() => {
     if (state.ok) router.refresh();

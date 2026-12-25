@@ -1,3 +1,4 @@
+import { AtSign, Bell, BookOpen, CircleQuestionMark, MessageCircle, Newspaper, Package, Reply, ShieldAlert, ThumbsUp, UserPlus, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReadAllButton } from "@/components/community/CommunityForms";
@@ -9,8 +10,8 @@ import { listNotifications } from "@/lib/notify";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Bildirimler", robots: { index: false } };
 
-const ICON: Record<string, string> = {
-  follow: "💌", mention: "📣", quote: "↩️", reply_thread: "💬", reply_review: "💬", reply_news: "📰", helpful: "👍", question: "❓", release: "📦", club: "📖", moderation: "🛡️",
+const ICON: Record<string, LucideIcon> = {
+  follow: UserPlus, mention: AtSign, quote: Reply, reply_thread: MessageCircle, reply_review: MessageCircle, reply_news: Newspaper, helpful: ThumbsUp, question: CircleQuestionMark, release: Package, club: BookOpen, moderation: ShieldAlert,
 };
 
 export default async function NotificationsPage() {
@@ -40,9 +41,10 @@ export default async function NotificationsPage() {
         ) : (
           <ul className="divide-y divide-[var(--c-line,#ddd)] border-y border-line">
             {list.map((n) => {
+              const Icon = ICON[n.kind] ?? Bell;
               const inner = (
                 <>
-                  <span aria-hidden className="text-xl">{ICON[n.kind] ?? "🔔"}</span>
+                  <span aria-hidden className="text-xl"><Icon /></span>
                   <span className="min-w-0 flex-1">
                     <span className={`block text-sm ${n.read ? "" : "font-extrabold"}`}>{n.text}</span>
                     <span className="text-xs text-muted">{timeAgo(n.createdAt)}</span>

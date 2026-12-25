@@ -9,6 +9,8 @@ import { roomList } from "@/lib/chat";
 import { clubThread, readMap, recentReviews, recentThreads, topContributors } from "@/lib/community";
 import { timeAgo } from "@/lib/community-shared";
 import { pageMeta } from "@/lib/seo";
+import { BadgeIcon } from "@/components/BadgeIcon";
+import { RoomIcon } from "@/components/chat/RoomIcon";
 import { badgeStates } from "@/lib/shelf-badges";
 import { volumeName } from "@/lib/text";
 
@@ -58,7 +60,7 @@ export default async function CommunityPage() {
             <ul className="grid gap-2 sm:grid-cols-5">
               {badges.map((b) => (
                 <li key={b.id} title={b.desc} className={`rounded-xl border border-(--c-line) p-2.5 text-xs ${b.unlocked ? "" : "opacity-70"}`} style={{ borderColor: b.unlocked ? b.tone : "var(--c-line)" }}>
-                  <span className="font-extrabold">{b.icon} {b.name}</span>
+                  <span className="font-extrabold"><BadgeIcon id={b.id} /> {b.name}</span>
                   {b.unlocked ? (
                     <span className="block text-[11px] text-muted">Kazanıldı</span>
                   ) : (
@@ -95,7 +97,7 @@ export default async function CommunityPage() {
           {rooms.filter((r) => r.kind === "room").map((r) => (
             <li key={r.id}>
               <Link href={`/tartisma/${r.id}`}>
-                <span aria-hidden>{r.icon}</span>
+                <span aria-hidden><RoomIcon icon={r.icon} kind={r.kind} /></span>
                 <b>{r.title}{r.unread > 0 && <i>{r.unread > 99 ? "99+" : r.unread}</i>}</b>
                 <small>{r.last ? `${r.last.handle}: ${r.last.text}` : "İlk mesajı sen yaz"}</small>
               </Link>

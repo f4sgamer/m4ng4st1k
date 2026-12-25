@@ -16,11 +16,11 @@ export const CHAT = {
 /* ---------- Genel odalar ---------- */
 
 export const ROOMS = [
-  { key: "genel", icon: "☕", title: "Genel sohbet", body: "Selam! Burası herkesin takıldığı yer. Bugün ne okudun, ne aldın, neye sinirlendin? Anlat gitsin." },
-  { key: "ne-okusam", icon: "🔮", title: "Ne okusam?", body: "Sevdiğin iki seriyi yaz, sıradakini birlikte bulalım." },
-  { key: "firsatlar", icon: "🔥", title: "İndirim avcıları", body: "Yakaladığın indirimi, kargo müjdesini ve cüzdan yasını buraya bırak." },
-  { key: "raflar", icon: "📚", title: "Rafını göster", body: "Raf, vitrin, yeni gelen kutu, ayraç… Fotoğrafını at, övelim." },
-  { key: "anime", icon: "📺", title: "Anime köşesi", body: "Sezon animeleri, uyarlamalar, açılış şarkıları. Spoiler verirken ||gizle|| ya da spoiler düğmesini kullan." },
+  { key: "genel", icon: "kahve", title: "Genel sohbet", body: "Selam! Burası herkesin takıldığı yer. Bugün ne okudun, ne aldın, neye sinirlendin? Anlat gitsin." },
+  { key: "ne-okusam", icon: "pusula", title: "Ne okusam?", body: "Sevdiğin iki seriyi yaz, sıradakini birlikte bulalım." },
+  { key: "firsatlar", icon: "indirim", title: "İndirim avcıları", body: "Yakaladığın indirimi, kargo müjdesini ve cüzdan yasını buraya bırak." },
+  { key: "raflar", icon: "raf", title: "Rafını göster", body: "Raf, vitrin, yeni gelen kutu, ayraç… Fotoğrafını at, övelim." },
+  { key: "anime", icon: "ekran", title: "Anime köşesi", body: "Sezon animeleri, uyarlamalar, açılış şarkıları. Spoiler verirken ||gizle|| ya da spoiler düğmesini kullan." },
 ] as const;
 
 /* ---------- Mesaj ekleri ---------- */
@@ -91,19 +91,19 @@ export type RoomItem = {
 export function mediaLabel(m: Media[] | null | undefined): string {
   const f = m?.[0];
   if (!f) return "";
-  if (f.t === "img") return m!.length > 1 ? `📷 ${m!.length} fotoğraf` : "📷 Fotoğraf";
-  if (f.t === "gif") return "🎞️ GIF";
-  if (f.t === "stk") return `💥 ${STICKERS.find((s) => s.id === f.id)?.text ?? "Çıkartma"}`;
-  if (f.t === "manga") return `📖 ${f.title}`;
-  return `📊 ${f.q}`;
+  if (f.t === "img") return m!.length > 1 ? `${m!.length} fotoğraf` : "Fotoğraf";
+  if (f.t === "gif") return "GIF";
+  if (f.t === "stk") return `Çıkartma: ${STICKERS.find((s) => s.id === f.id)?.text ?? ""}`;
+  if (f.t === "manga") return `Manga: ${f.title}`;
+  return `Anket: ${f.q}`;
 }
 
 /** Alıntı ve önizleme metni: spoiler ise içerik hiç gönderilmez; ||gizli|| parçalar kapatılır. */
 export function snippet(body: string, media: Media[] | null | undefined, spoiler: number | null, max = 90): string {
-  if (spoiler !== null) return "🙈 Spoiler";
+  if (spoiler !== null) return "Spoiler";
   const text = plain(body);
   const label = mediaLabel(media);
-  const s = text ? (label ? `${label.split(" ")[0]} ${text}` : text) : label;
+  const s = text ? (label ? `${label} · ${text}` : text) : label;
   return s.length > max ? `${[...s].slice(0, max - 1).join("").trimEnd()}…` : s;
 }
 
@@ -225,16 +225,16 @@ export const STICKERS: readonly Sticker[] = [
 
 /** [kaynaktaki tür, düğme adı, arama kelimeleri] */
 export const GIF_CATS: readonly (readonly [string, string, string])[] = [
-  ["laugh", "😂 Kahkaha", "gül gülmek komik haha"], ["happy", "😄 Mutlu", "sevinç neşe yaşasın"], ["cry", "😭 Ağla", "üzgün ağlamak hüzün"],
-  ["dance", "💃 Dans", "kutlama oyna parti"], ["shocked", "😱 Şok", "şaşkın inanamıyorum ne"], ["hug", "🤗 Sarıl", "sarılmak destek"],
-  ["thumbsup", "👍 Onay", "tamam aynen süper"], ["highfive", "🙌 Çak", "beşlik takım"], ["clap", "👏 Alkış", "bravo tebrik"],
-  ["facepalm", "🤦 Of ya", "olamaz pes utanç"], ["think", "🤔 Hmm", "düşün düşünmek"], ["confused", "😵 Anlamadım", "karışık ne"],
-  ["angry", "😡 Sinir", "kızgın öfke"], ["pout", "😤 Küstüm", "surat trip"], ["smug", "😏 Bilmiş", "havalı sırıt"],
-  ["wave", "👋 Selam", "merhaba hoşça kal"], ["salute", "🫡 Emredersin", "selam saygı"], ["shrug", "🤷 Bilmem", "ne yapayım"],
-  ["tableflip", "🤬 Masa devir", "sinir yeter"], ["punch", "👊 Yumruk", "kavga vur"], ["run", "🏃 Koş", "kaç indirim"],
-  ["sip", "🍵 İzliyorum", "çay dedikodu"], ["nom", "🍜 Ye", "yemek acıktım"], ["sleep", "😴 Uyku", "gece uyu"],
-  ["yawn", "🥱 Esne", "sıkıldım"], ["bored", "😑 Sıkıldım", "bekle"], ["blush", "☺️ Utandım", "kızardı"], ["wink", "😉 Göz kırp", "flört"],
-  ["pat", "🫳 Aferin", "okşa"], ["nod", "🙂‍↕️ Evet", "onayla"], ["nope", "🙅 Hayır", "olmaz"], ["yeet", "🚀 Fırlat", "at"], ["lurk", "👀 Gözetle", "bak merak"], ["baka", "🙃 Baka!", "aptal"],
+  ["laugh", "Kahkaha", "gül gülmek komik haha"], ["happy", "Mutlu", "sevinç neşe yaşasın"], ["cry", "Ağla", "üzgün ağlamak hüzün"],
+  ["dance", "Dans", "kutlama oyna parti"], ["shocked", "Şok", "şaşkın inanamıyorum ne"], ["hug", "Sarıl", "sarılmak destek"],
+  ["thumbsup", "Onay", "tamam aynen süper"], ["highfive", "Çak", "beşlik takım"], ["clap", "Alkış", "bravo tebrik"],
+  ["facepalm", "Of ya", "olamaz pes utanç"], ["think", "Hmm", "düşün düşünmek"], ["confused", "Anlamadım", "karışık ne"],
+  ["angry", "Sinir", "kızgın öfke"], ["pout", "Küstüm", "surat trip"], ["smug", "Bilmiş", "havalı sırıt"],
+  ["wave", "Selam", "merhaba hoşça kal"], ["salute", "Emredersin", "selam saygı"], ["shrug", "Bilmem", "ne yapayım"],
+  ["tableflip", "Masa devir", "sinir yeter"], ["punch", "Yumruk", "kavga vur"], ["run", "Koş", "kaç indirim"],
+  ["sip", "İzliyorum", "çay dedikodu"], ["nom", "Ye", "yemek acıktım"], ["sleep", "Uyku", "gece uyu"],
+  ["yawn", "Esne", "sıkıldım"], ["bored", "Sıkıldım", "bekle"], ["blush", "Utandım", "kızardı"], ["wink", "Göz kırp", "flört"],
+  ["pat", "Aferin", "okşa"], ["nod", "Evet", "onayla"], ["nope", "Hayır", "olmaz"], ["yeet", "Fırlat", "at"], ["lurk", "Gözetle", "bak merak"], ["baka", "Baka!", "aptal"],
 ];
 export const isGifCat = (c: string) => GIF_CATS.some(([k]) => k === c);
 export function isGifId(id: string): boolean {

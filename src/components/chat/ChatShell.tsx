@@ -1,4 +1,5 @@
 "use client";
+import { BellOff, BookOpen, Lock, Pin, Plus, X } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useActionState, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -7,6 +8,7 @@ import { listTime, type RoomItem } from "@/lib/chat-shared";
 import { LIMITS } from "@/lib/community-shared";
 import { Mini } from "./Mini";
 import { Overlay } from "./Overlay";
+import { RoomIcon } from "./RoomIcon";
 import { MangaSearch, type MangaPick } from "./Pickers";
 
 /** Sohbette bir şey değişince (yeni mesaj, okundu) yan listeyi tazeler. */
@@ -16,12 +18,10 @@ type Shell = { drawer: boolean; setDrawer: (v: boolean) => void; unread: number 
 const Ctx = createContext<Shell | null>(null);
 export const useShell = () => useContext(Ctx);
 
-const KIND_ICON: Record<string, string> = { release: "📦", question: "❓", club: "📖", news: "📰", discussion: "💬" };
-
 export function RoomFace({ icon, cover, kind, big = false }: { icon: string | null; cover: string | null; kind: string; big?: boolean }) {
   return (
     <span className={`ch-face ${big ? "ch-face-big" : ""} ${kind === "room" ? "ch-face-room" : ""}`} aria-hidden>
-      {icon ?? <Mini cover={cover} fallback={KIND_ICON[kind] ?? "💬"} w={big ? 96 : 48} h={big ? 140 : 70} />}
+      {kind === "room" ? <RoomIcon icon={icon} kind={kind} /> : <Mini cover={cover} fallback={<RoomIcon kind={kind} />} w={big ? 96 : 48} h={big ? 140 : 70} />}
     </span>
   );
 }
@@ -46,7 +46,7 @@ function RoomList({ rooms, active, q, setQ, now, onGo, onNew, loggedIn, input }:
     <>
       <div className="ch-side-hd">
         <h2>Sohbetler</h2>
-        <button type="button" className="ch-ic" onClick={onNew} aria-label="Yeni sohbet aç" title="Yeni sohbet aç">＋</button>
+        <button type="button" className="ch-ic" onClick={onNew} aria-label="Yeni sohbet aç" title="Yeni sohbet aç"><Plus /></button>
       </div>
       <div className="ch-side-q">
         <input ref={input} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Sohbet ya da seri ara" aria-label="Sohbet ara" className="ch-search" />
@@ -66,8 +66,8 @@ function RoomList({ rooms, active, q, setQ, now, onGo, onNew, loggedIn, input }:
                   <Link href={`/tartisma/${r.id}`} prefetch={false} onPointerEnter={() => router.prefetch(`/tartisma/${r.id}`)} onClick={onGo} aria-current={r.id === active ? "page" : undefined} className={r.unread ? "ch-un" : ""}>
                     <RoomFace icon={r.icon} cover={r.cover} kind={r.kind} />
                     <span className="ch-ri">
-                      <span><b>{r.pinned && "📌 "}{r.title}</b><time suppressHydrationWarning>{r.posts || r.kind !== "room" ? listTime(r.at, now) : ""}</time></span>
-                      <span><small>{r.last ? <><em>{r.last.handle}:</em> {r.last.text}</> : r.series ?? "İlk mesajı sen yaz"}</small><Going />{r.muted ? <i aria-label="Sessiz">🔕</i> : null}{r.locked ? <i aria-label="Kilitli">🔒</i> : null}{r.unread > 0 && <strong aria-label={`${r.unread} okunmamış`}>{r.unread > 99 ? "99+" : r.unread}</strong>}</span>
+                      <span><b>{r.pinned && <><Pin /> </>}{r.title}</b><time suppressHydrationWarning>{r.posts || r.kind !== "room" ? listTime(r.at, now) : ""}</time></span>
+                      <span><small>{r.last ? <><em>{r.last.handle}:</em> {r.last.text}</> : r.series ?? "İlk mesajı sen yaz"}</small><Going />{r.muted ? <i aria-label="Sessiz"><BellOff /></i> : null}{r.locked ? <i aria-label="Kilitli"><Lock /></i> : null}{r.unread > 0 && <strong aria-label={`${r.unread} okunmamış`}>{r.unread > 99 ? "99+" : r.unread}</strong>}</span>
                     </span>
                   </Link>
                 </li>
@@ -75,7 +75,7 @@ function RoomList({ rooms, active, q, setQ, now, onGo, onNew, loggedIn, input }:
             </ul>
           </section>
         ))}
-        {!list.length && <p className="ch-none">{q ? "Eşleşen sohbet yok. ＋ ile sen açabilirsin." : f === "okunmamis" ? "Hepsini okudun 🎉" : "Henüz bir sohbete katılmadın."}</p>}
+        {!list.length && <p className="ch-none">{q ? "Eşleşen sohbet yok. Artı düğmesiyle sen açabilirsin." : f === "okunmamis" ? "Hepsini okudun." : "Henüz bir sohbete katılmadın."}</p>}
       </nav>
     </>
   );
@@ -104,9 +104,9 @@ function NewChat({ onClose }: { onClose: () => void }) {
           <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} required minLength={6} maxLength={LIMITS.threadTitle} autoFocus placeholder="Konu: Berserk Deluxe mü normal baskı mı?" aria-label="Sohbetin konusu" className="ch-search font-bold" />
           <textarea name="body" value={body} onChange={(e) => setBody(e.target.value)} rows={3} maxLength={LIMITS.threadBody} placeholder="Birkaç cümleyle başlat (isteğe bağlı)" aria-label="Açıklama" className="ch-search" />
           {s ? (
-            <p className="ch-tag">📖 {s.title}<button type="button" onClick={() => setS(null)} aria-label="Seriyi çıkar">✕</button></p>
+            <p className="ch-tag"><BookOpen /> {s.title}<button type="button" onClick={() => setS(null)} aria-label="Seriyi çıkar"><X /></button></p>
           ) : (
-            <button type="button" className="glass-btn w-full text-sm" onClick={() => setFind(true)}>📖 Bir seriye bağla (isteğe bağlı)</button>
+            <button type="button" className="glass-btn w-full text-sm" onClick={() => setFind(true)}><BookOpen /> Bir seriye bağla (isteğe bağlı)</button>
           )}
           {(state.error || err) && <p role="alert" className="ch-err">{state.error || err}</p>}
           <button type="submit" disabled={pending} className="btn-primary w-full text-sm disabled:opacity-50">{pending ? "Açılıyor…" : "Sohbeti aç"}</button>

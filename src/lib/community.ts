@@ -121,7 +121,7 @@ export async function setHelpful(userId: string, reviewId: number, on: boolean):
   if (!r || r.authorId === userId) return null;
   if (on) {
     const added = await rows(sql`INSERT INTO review_votes (review_id, user_id) VALUES (${reviewId}, ${userId}) ON CONFLICT DO NOTHING RETURNING review_id`);
-    if (added.length) await notify(r.authorId, "helpful", `${r.name}. cilt incelemen faydalı bulundu 👍`, `/manga/${r.slug}#inceleme-${reviewId}`, { actorId: userId });
+    if (added.length) await notify(r.authorId, "helpful", `${r.name}. cilt incelemen faydalı bulundu`, `/manga/${r.slug}#inceleme-${reviewId}`, { actorId: userId });
   } else {
     await rows(sql`DELETE FROM review_votes WHERE review_id = ${reviewId} AND user_id = ${userId} RETURNING review_id`);
   }

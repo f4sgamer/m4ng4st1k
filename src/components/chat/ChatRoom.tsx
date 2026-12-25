@@ -1,4 +1,5 @@
 "use client";
+import { ArrowDown, AtSign, Bell, BellOff, BookOpen, ChevronLeft, Copy, Ellipsis, Eye, EyeOff, Flag, ImagePlus, Link2, Lock, LockOpen, MessagesSquare, Pencil, Pin, PinOff, Plus, Reply, ScrollText, Trash2, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -254,7 +255,7 @@ export function ChatRoom(p: Props) {
       nonce, input: d.input, spoiler: d.spoiler, replyTo: d.reply?.id ?? null, state: "gidiyor",
       m: {
         id: -Date.now(), handle: me.handle, pub: false, staff: false, mine: true, body: d.body, sp, at: Date.now(), edited: false, del: false, media: d.media, rx: [], own: 0,
-        re: d.reply ? { id: d.reply.id, handle: d.reply.handle, mine: d.reply.mine, text: d.reply.sp !== null ? "🙈 Spoiler" : plain(d.reply.body).slice(0, 90) || "📎 Ek" } : null,
+        re: d.reply ? { id: d.reply.id, handle: d.reply.handle, mine: d.reply.mine, text: d.reply.sp !== null ? "Spoiler" : plain(d.reply.body).slice(0, 90) || "Ek" } : null,
       },
     };
     setPend((l) => [...l, x]);
@@ -343,15 +344,15 @@ export function ChatRoom(p: Props) {
       onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); setDrag(false); comp.current?.addFiles([...e.dataTransfer.files]); } }}
     >
       <header className="ch-hd">
-        {!embed && <Link href="/sohbet" className="ch-ic md:hidden" aria-label="Sohbet listesine dön">‹</Link>}
+        {!embed && <Link href="/sohbet" className="ch-ic md:hidden" aria-label="Sohbet listesine dön"><ChevronLeft /></Link>}
         {!embed && <RoomFace icon={info.icon} cover={info.cover} kind={info.kind} />}
         <div className="ch-hd-t">
           {embed ? <h2>{info.title}</h2> : <h1>{info.title}</h1>}
           <p aria-live="polite">{status}</p>
         </div>
-        {!embed && <button type="button" className="ch-ic md:hidden" onClick={() => shell?.setDrawer(true)} aria-label="Diğer sohbetler" title="Diğer sohbetler">💬{Boolean(shell?.unread) && <b>{shell!.unread > 99 ? "99+" : shell!.unread}</b>}</button>}
-        <button type="button" className="ch-ic" onClick={() => setPanel("kisi")} aria-label="Sohbettekiler" title="Sohbettekiler">👥</button>
-        {!embed && <button type="button" className="ch-ic" onClick={() => setPanel("ayar")} aria-label="Sohbet ayarları" title="Diğer">⋯</button>}
+        {!embed && <button type="button" className="ch-ic md:hidden" onClick={() => shell?.setDrawer(true)} aria-label="Diğer sohbetler" title="Diğer sohbetler"><MessagesSquare />{Boolean(shell?.unread) && <b>{shell!.unread > 99 ? "99+" : shell!.unread}</b>}</button>}
+        <button type="button" className="ch-ic" onClick={() => setPanel("kisi")} aria-label="Sohbettekiler" title="Sohbettekiler"><Users /></button>
+        {!embed && <button type="button" className="ch-ic" onClick={() => setPanel("ayar")} aria-label="Sohbet ayarları" title="Diğer"><Ellipsis /></button>}
       </header>
 
       <div
@@ -387,20 +388,20 @@ export function ChatRoom(p: Props) {
           {!all.length && canPost && (
             <div className="ch-empty">
               <p>{info.kind === "question" ? "Bu cilt sende varsa ilk cevabı sen yaz!" : "Buralar sessiz… Buzu sen kır!"}</p>
-              <div>{["👋 Selam!", "📖 Şu an ne okuyorsunuz?", "🔥 Bunu bekliyordum!"].map((s) => <button key={s} type="button" className="chip" onClick={() => comp.current?.insert(s)}>{s}</button>)}</div>
+              <div>{["Selam!", "Şu an ne okuyorsunuz?", "Bunu bekliyordum!"].map((s) => <button key={s} type="button" className="chip" onClick={() => comp.current?.insert(s)}>{s}</button>)}</div>
             </div>
           )}
         </div>
       </div>
 
       {away && (
-        <button type="button" className="ch-down" onClick={() => toEnd()} aria-label="En alta in">↓{fresh > 0 && <b>{fresh}</b>}</button>
+        <button type="button" className="ch-down" onClick={() => toEnd()} aria-label="En alta in"><ArrowDown />{fresh > 0 && <b>{fresh}</b>}</button>
       )}
       {toast && <p className="ch-toast" role="status">{toast}</p>}
-      {drag && <div className="ch-dropzone">📷 Bırak, sohbete eklensin</div>}
+      {drag && <div className="ch-dropzone"><span><ImagePlus /> Bırak, sohbete eklensin</span></div>}
 
       {locked && !me?.admin ? (
-        <p className="ch-note">🔒 Bu sohbet kilitlendi; yeni mesaj yazılamaz.</p>
+        <p className="ch-note"><Lock /> Bu sohbet kilitlendi; yeni mesaj yazılamaz.</p>
       ) : canPost ? (
         <Composer
           ref={comp} room={room} me={me!.handle!} people={everyone} maxVolume={p.maxVolume} reply={reply} edit={edit}
@@ -437,17 +438,17 @@ export function ChatRoom(p: Props) {
               {canPost && !locked && (
                 <div className="ch-quick">
                   {QUICK.map((e) => <button key={e} type="button" aria-pressed={menu.m.rx.some((r) => r.e === e && r.me)} onClick={() => { void react(menu.m, e); setMenu(null); }}>{e}</button>)}
-                  <button type="button" onClick={() => setMenu({ ...menu, view: "emoji" })} aria-label="Başka tepki">＋</button>
+                  <button type="button" onClick={() => setMenu({ ...menu, view: "emoji" })} aria-label="Başka tepki"><Plus /></button>
                 </div>
               )}
               <ul className="ch-menu">
-                {canPost && !locked && <li><button type="button" onClick={() => { on("alinti", menu.m); setMenu(null); }}><i>↩</i>Alıntıla</button></li>}
-                {canPost && !menu.m.mine && !locked && <li><button type="button" onClick={() => { on("etiket", menu.m); setMenu(null); }}><i>📣</i>@{menu.m.handle} etiketle</button></li>}
-                {menu.m.body && <li><button type="button" onClick={() => void copy(menu.m.body, "Mesaj kopyalandı")}><i>📋</i>Metni kopyala</button></li>}
-                {info.id && <li><button type="button" onClick={() => void copy(`${location.origin}/tartisma/${info.id}#yorum-${menu.m.id}`, "Bağlantı kopyalandı")}><i>🔗</i>Bağlantıyı kopyala</button></li>}
-                {menu.m.mine && !locked && <li><button type="button" onClick={() => { setReply(null); setEdit(menu.m); setMenu(null); }}><i>✏️</i>Düzenle</button></li>}
-                {menu.m.mine && <li><button type="button" className="ch-red" onClick={() => setMenu({ ...menu, view: "sil" })}><i>🗑️</i>Sil</button></li>}
-                {me && !menu.m.mine && <li><button type="button" className="ch-red" onClick={() => setMenu({ ...menu, view: "sikayet" })}><i>🚩</i>Şikâyet et</button></li>}
+                {canPost && !locked && <li><button type="button" onClick={() => { on("alinti", menu.m); setMenu(null); }}><i><Reply /></i>Alıntıla</button></li>}
+                {canPost && !menu.m.mine && !locked && <li><button type="button" onClick={() => { on("etiket", menu.m); setMenu(null); }}><i><AtSign /></i>@{menu.m.handle} etiketle</button></li>}
+                {menu.m.body && <li><button type="button" onClick={() => void copy(menu.m.body, "Mesaj kopyalandı")}><i><Copy /></i>Metni kopyala</button></li>}
+                {info.id && <li><button type="button" onClick={() => void copy(`${location.origin}/tartisma/${info.id}#yorum-${menu.m.id}`, "Bağlantı kopyalandı")}><i><Link2 /></i>Bağlantıyı kopyala</button></li>}
+                {menu.m.mine && !locked && <li><button type="button" onClick={() => { setReply(null); setEdit(menu.m); setMenu(null); }}><i><Pencil /></i>Düzenle</button></li>}
+                {menu.m.mine && <li><button type="button" className="ch-red" onClick={() => setMenu({ ...menu, view: "sil" })}><i><Trash2 /></i>Sil</button></li>}
+                {me && !menu.m.mine && <li><button type="button" className="ch-red" onClick={() => setMenu({ ...menu, view: "sikayet" })}><i><Flag /></i>Şikâyet et</button></li>}
               </ul>
               {menu.m.rx.some((r) => !r.e.startsWith("oy:")) && (
                 <p className="ch-whos">{menu.m.rx.filter((r) => !r.e.startsWith("oy:")).map((r) => <span key={r.e}>{r.e} {r.who.map((w) => `@${w}`).join(", ")}{r.n > r.who.length ? ` +${r.n - r.who.length}` : ""}</span>)}</p>
@@ -475,12 +476,12 @@ export function ChatRoom(p: Props) {
       {panel === "ayar" && (
         <Overlay title="Sohbet" onClose={() => setPanel(null)}>
           <ul className="ch-menu">
-            {info.link && <li><Link href={info.link.href}><i>📖</i>{info.link.label}</Link></li>}
-            {info.id && <li><button type="button" onClick={() => void copy(`${location.origin}/tartisma/${info.id}`, "Bağlantı kopyalandı")}><i>🔗</i>Sohbet bağlantısını kopyala</button></li>}
+            {info.link && <li><Link href={info.link.href}><i><BookOpen /></i>{info.link.label}</Link></li>}
+            {info.id && <li><button type="button" onClick={() => void copy(`${location.origin}/tartisma/${info.id}`, "Bağlantı kopyalandı")}><i><Link2 /></i>Sohbet bağlantısını kopyala</button></li>}
             {me && info.id && info.kind !== "room" && (
-              <li><button type="button" onClick={async () => { const v = !muted; setMuted(v); setPanel(null); const r = await call(`${api}/durum`, "POST", { sessiz: v }); say(r.error ?? (v ? "Sessize alındı; yalnızca etiketlenince haber gelir" : "Bildirimler açık")); dispatchEvent(new Event(ROOMS_CHANGED)); }}><i>{muted ? "🔔" : "🔕"}</i>{muted ? "Sesi aç" : "Sessize al"}</button></li>
+              <li><button type="button" onClick={async () => { const v = !muted; setMuted(v); setPanel(null); const r = await call(`${api}/durum`, "POST", { sessiz: v }); say(r.error ?? (v ? "Sessize alındı; yalnızca etiketlenince haber gelir" : "Bildirimler açık")); dispatchEvent(new Event(ROOMS_CHANGED)); }}><i>{muted ? <Bell /> : <BellOff />}</i>{muted ? "Sesi aç" : "Sessize al"}</button></li>
             )}
-            <li><Link href="/topluluk/kurallar"><i>📜</i>Topluluk kuralları</Link></li>
+            <li><Link href="/topluluk/kurallar"><i><ScrollText /></i>Topluluk kuralları</Link></li>
             {me?.admin && info.id && (["pinned", "locked", "hidden"] as const).map((flag) => (
               <li key={flag}><button type="button" onClick={async () => {
                 const f = new FormData();
@@ -489,7 +490,7 @@ export function ChatRoom(p: Props) {
                 await threadFlagsAction(f);
                 router.refresh();
                 void poll();
-              }}><i>🛡️</i>{flag === "pinned" ? (info.pinned ? "Sabitlemeyi kaldır" : "Sabitle") : flag === "locked" ? (info.locked ? "Kilidi aç" : "Kilitle") : info.hidden ? "Görünür yap" : "Gizle"}</button></li>
+              }}><i>{flag === "pinned" ? (info.pinned ? <PinOff /> : <Pin />) : flag === "locked" ? (info.locked ? <LockOpen /> : <Lock />) : info.hidden ? <Eye /> : <EyeOff />}</i>{flag === "pinned" ? (info.pinned ? "Sabitlemeyi kaldır" : "Sabitle") : flag === "locked" ? (info.locked ? "Kilidi aç" : "Kilitle") : info.hidden ? "Görünür yap" : "Gizle"}</button></li>
             ))}
           </ul>
         </Overlay>
@@ -501,7 +502,7 @@ export function ChatRoom(p: Props) {
           <Overlay title="Fotoğraf" bare onClose={() => setZoom(null)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={imgUrl(x.name)} alt={`@${zoom.m.handle} fotoğrafı`} width={x.w} height={x.h} className="ch-zoom" onClick={() => (pics.length > 1 ? setZoom({ ...zoom, i: (zoom.i + 1) % pics.length }) : setZoom(null))} />
-            <button type="button" className="ch-ic ch-zoom-x" onClick={() => setZoom(null)} aria-label="Kapat">✕</button>
+            <button type="button" className="ch-ic ch-zoom-x" onClick={() => setZoom(null)} aria-label="Kapat"><X /></button>
             {pics.length > 1 && <span className="ch-zoom-n">{zoom.i + 1} / {pics.length}</span>}
           </Overlay>
         );

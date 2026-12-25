@@ -102,7 +102,7 @@ export const MODERATION_MESSAGE: Record<ModerationIssue, string> = {
   piracy: "İzinsiz okuma/indirme sitelerine bağlantı ya da yönlendirme paylaşılamaz. Lütfen yalnızca yasal kaynakları öner.",
   profanity: "Mesajında hakaret ya da küfür var. Topluluk kurallarımız gereği bu şekilde yayınlanamaz.",
   links: "Bir mesajda en fazla 2 bağlantı paylaşabilirsin.",
-  shouting: "Mesajın neredeyse tamamı büyük harf. Lütfen normal yaz 🙂",
+  shouting: "Mesajın neredeyse tamamı büyük harf. Lütfen normal yaz.",
   empty: "Mesaj boş olamaz.",
 };
 

@@ -1,4 +1,5 @@
 "use client";
+import { ChartColumn, Check, Clapperboard, Clock, Ellipsis, EyeOff, LibraryBig, Reply, SmilePlus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { memo, useRef, useState } from "react";
 import { Avatar } from "@/components/community/Avatar";
@@ -23,14 +24,14 @@ function Poll({ m, media, on, locked }: { m: ChatMsg; media: Extract<Media, { t:
   const total = votes.reduce((s, v) => s + (v?.n ?? 0), 0);
   return (
     <div className="ch-poll">
-      <b>📊 {media.q}</b>
+      <b><ChartColumn /> {media.q}</b>
       {media.o.map((o, i) => {
         const pct = total ? Math.round(((votes[i]?.n ?? 0) / total) * 100) : 0;
         return (
           <button key={o} type="button" disabled={locked} aria-pressed={Boolean(votes[i]?.me)} title={votes[i]?.who.map((w) => `@${w}`).join(", ")}
             onClick={() => on("tepki", m, { emoji: `oy:${i}` })}>
             <i style={{ transform: `scaleX(${pct / 100})` }} />
-            <span>{votes[i]?.me ? "✓ " : ""}{o}</span><small>%{pct}</small>
+            <span>{votes[i]?.me && <><Check /> </>}{o}</span><small>%{pct}</small>
           </button>
         );
       })}
@@ -61,7 +62,7 @@ function Attachments({ m, on, locked }: { m: ChatMsg; on: OnAct; locked: boolean
       <figure className="ch-gif" style={{ width: Math.min(280, (240 * one.w) / one.h) }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={gifUrl(one.id)} alt={one.from ? `${one.from} GIF` : "GIF"} width={one.w} height={one.h} loading="lazy" decoding="async" />
-        {one.from && <figcaption>🎬 {one.from}</figcaption>}
+        {one.from && <figcaption><Clapperboard /> {one.from}</figcaption>}
       </figure>
     );
   }
@@ -96,7 +97,7 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
     return (
       <div id={`yorum-${m.id}`} className={`ch-row ${m.mine ? "ch-me" : ""} ch-first`} data-id={m.id}>
         {!m.mine && <span className="ch-av"><Avatar handle={m.handle} size="sm" /></span>}
-        <p className="ch-gone">🗑️ Bu mesaj silindi</p>
+        <p className="ch-gone"><Trash2 /> Bu mesaj silindi</p>
       </div>
     );
   }
@@ -154,7 +155,7 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
       onTouchStart={start} onTouchMove={move} onTouchEnd={end} onTouchCancel={end}
       onContextMenu={(e) => { if (touch.current.mode === "iptal" && matchMedia("(pointer: coarse)").matches) e.preventDefault(); }}
     >
-      <span className="ch-swipe" aria-hidden>↩</span>
+      <span className="ch-swipe" aria-hidden><Reply /></span>
       {!m.mine && (
         <span className="ch-av">
           {first && <button type="button" onClick={() => on("etiket", m)} aria-label={`@${m.handle} kişisini etiketle`} tabIndex={-1}><Avatar handle={m.handle} size="sm" /></button>}
@@ -166,7 +167,7 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
             <div className="ch-who">
               {m.pub ? <Link href={`/raf/${m.handle}`} prefetch={false}>{m.handle}</Link> : <span>{m.handle}</span>}
               {m.staff && <i className="ch-staff">Yönetici</i>}
-              {m.own > 0 && <i title="Bu seriden kitaplığındaki cilt sayısı">📚 {m.own}</i>}
+              {m.own > 0 && <i title="Bu seriden kitaplığındaki cilt sayısı"><LibraryBig /> {m.own}</i>}
             </div>
           )}
           {m.re && (
@@ -174,10 +175,10 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
               <b>{m.re.mine ? "Sen" : m.re.handle}</b><span>{m.re.text}</span>
             </button>
           )}
-          {m.sp !== null && !veil && <span className="ch-splabel">🙈 {spoilerLabel(m.sp)}</span>}
+          {m.sp !== null && !veil && <span className="ch-splabel"><EyeOff /> {spoilerLabel(m.sp)}</span>}
           {veil ? (
             <button type="button" className="ch-veil" onClick={() => setShow(true)}>
-              <span aria-hidden>🙈</span><b>{spoilerLabel(m.sp)}</b><small>Görmek için dokun</small>
+              <span aria-hidden><EyeOff /></span><b>{spoilerLabel(m.sp)}</b><small>Görmek için dokun</small>
             </button>
           ) : (
             <>
@@ -192,7 +193,7 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
           <span className="ch-time">
             {m.edited && "düzenlendi · "}
             <time dateTime={new Date(m.at).toISOString()}>{clock(m.at)}</time>
-            {m.mine && (state === "gidiyor" ? " 🕓" : state === "hata" ? "" : " ✓")}
+            {m.mine && state !== "hata" && <> {state === "gidiyor" ? <Clock /> : <Check />}</>}
           </span>
         </div>
         {chips.length > 0 && (
@@ -214,11 +215,11 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
           {canPost && (
             <>
               {["❤️", "😂", "🔥"].map((e) => <button key={e} type="button" onClick={() => on("tepki", m, { emoji: e })} aria-label={`${e} tepkisi ver`}>{e}</button>)}
-              <button type="button" onClick={(e) => on("emoji", m, { x: e.clientX, y: e.clientY })} aria-label="Başka tepki" title="Tepki ver">☺</button>
-              <button type="button" onClick={() => on("alinti", m)} aria-label="Alıntıla" title="Alıntıla">↩</button>
+              <button type="button" onClick={(e) => on("emoji", m, { x: e.clientX, y: e.clientY })} aria-label="Başka tepki" title="Tepki ver"><SmilePlus /></button>
+              <button type="button" onClick={() => on("alinti", m)} aria-label="Alıntıla" title="Alıntıla"><Reply /></button>
             </>
           )}
-          <button type="button" onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); on("menu", m, { x: b.left, y: b.bottom }); }} aria-label="Mesaj menüsü" title="Diğer">⋯</button>
+          <button type="button" onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); on("menu", m, { x: b.left, y: b.bottom }); }} aria-label="Mesaj menüsü" title="Diğer"><Ellipsis /></button>
         </div>
       )}
     </div>

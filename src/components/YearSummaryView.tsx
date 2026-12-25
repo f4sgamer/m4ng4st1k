@@ -140,7 +140,7 @@ export function YearSummaryView({
           <a href={storyHref} download={`mangastik-${s.year}.png`} className="btn-primary text-sm">
             Hikâye görselini indir (1080×1920)
           </a>
-          {shareUrl && <ShareLinks url={shareUrl} text={`${s.year} manga yılım: ${persona.title} — ${s.added} cilt, ${s.series} seri 📚`} compact />}
+          {shareUrl && <ShareLinks url={shareUrl} text={`${s.year} manga yılım: ${persona.title} — ${s.added} cilt, ${s.series} seri`} compact />}
           {!owner && (
             <Link href="/kitapligim/ozet" className="glass-btn text-sm">
               Kendi özetimi gör
