@@ -1,4 +1,6 @@
+import { Reply } from "lucide-react";
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Sticker } from "@/components/chat/Sticker";
 import { currentUser } from "@/lib/auth";
@@ -11,8 +13,8 @@ export const metadata: Metadata = pageMeta({
   keywords: ["manga sohbet", "anime sohbet", "manga chat", "türkçe manga topluluğu"],
 });
 
-const TIPS: [string, string][] = [
-  ["@", "yazıp kişiyi etiketle"], [":", "ile emoji ara (:ateş)"], ["||metin||", "spoiler olarak gizle"], ["↩", "mesajı alıntılayıp cevapla"], ["Ctrl K", "başka sohbet bul"], ["Alt ↑↓", "sohbetler arasında gez"],
+const TIPS: [ReactNode, string][] = [
+  ["@", "yazıp kişiyi etiketle"], [":", "ile emoji ara (:ateş)"], ["||metin||", "spoiler olarak gizle"], [<Reply key="alinti" />, "mesajı alıntılayıp cevapla"], ["Ctrl K", "başka sohbet bul"], ["Alt ↑↓", "sohbetler arasında gez"],
 ];
 
 export default async function ChatHome() {
@@ -23,7 +25,7 @@ export default async function ChatHome() {
       <h1>Manga sohbeti</h1>
       <p>Bir oda seç ve muhabbete katıl. Emoji, GIF, çıkartma, fotoğraf, anket; hepsi burada.</p>
       {!user && <Link href="/giris?don=%2Fsohbet" className="btn-primary text-sm">Yazmak için giriş yap</Link>}
-      <ul>{TIPS.map(([k, t]) => <li key={k}><kbd>{k}</kbd>{t}</li>)}</ul>
+      <ul>{TIPS.map(([k, t]) => <li key={t}><kbd>{k}</kbd>{t}</li>)}</ul>
       <p className="text-xs"><Link href="/topluluk/kurallar" className="underline">Topluluk kuralları</Link></p>
     </section>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { BookOpen, Hand, Heart, PawPrint, RefreshCw, Smile, Soup, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CHAT, GIF_CATS, QUICK, STICKERS, gifUrl } from "@/lib/chat-shared";
 import type { GifHit } from "@/lib/chat-media";
@@ -6,6 +7,9 @@ import type { SearchSuggestion } from "@/db/queries";
 import { EMOJI, KAOMOJI } from "./emoji-data";
 import { Mini } from "./Mini";
 import { Sticker } from "./Sticker";
+
+/** Emoji gruplarının sekme simgeleri (EMOJI ile aynı sırada) */
+const TAB_ICONS: LucideIcon[] = [Smile, Hand, Heart, BookOpen, Soup, PawPrint];
 
 const RECENT = "sohbet-emoji";
 function recents(): string[] {
@@ -36,7 +40,7 @@ export function EmojiGrid({ onPick }: { onPick: (e: string) => void }) {
     <div className="ch-pick">
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Emoji ara: ağla, ateş, ramen…" aria-label="Emoji ara" className="ch-search" />
       <div className="ch-pick-scroll" ref={box}>
-        {found ? (found.length ? grid(found) : <p className="ch-none">Bulunamadı 🫥</p>) : (
+        {found ? (found.length ? grid(found) : <p className="ch-none">Bulunamadı.</p>) : (
           <>
             <h3>Sık kullandıkların</h3>
             {grid(recent)}
@@ -46,10 +50,13 @@ export function EmojiGrid({ onPick }: { onPick: (e: string) => void }) {
       </div>
       {!found && (
         <div className="ch-pick-tabs" role="group" aria-label="Emoji grupları">
-          {EMOJI.map((g) => (
+          {EMOJI.map((g, i) => {
+            const Icon = TAB_ICONS[i] ?? Smile;
+            return (
             <button key={g.name} type="button" title={g.name} aria-label={g.name}
-              onClick={() => { const el = box.current?.querySelector<HTMLElement>(`[data-g="${g.name}"]`); if (el && box.current) box.current.scrollTop = el.offsetTop - box.current.offsetTop; }}>{g.icon}</button>
-          ))}
+              onClick={() => { const el = box.current?.querySelector<HTMLElement>(`[data-g="${g.name}"]`); if (el && box.current) box.current.scrollTop = el.offsetTop - box.current.offsetTop; }}><Icon /></button>
+            );
+          })}
         </div>
       )}
     </div>
@@ -81,7 +88,7 @@ function GifGrid({ onPick }: { onPick: (g: GifHit) => void }) {
     <div className="ch-pick">
       <div className="flex gap-2">
         <input value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} placeholder="Duygu ya da anime adı (İngilizce)…" aria-label="GIF ara" className="ch-search" />
-        {!anime && <button type="button" className="ch-ic" onClick={() => setPage((p) => (p + 1) % 6)} title="Başka GIF'ler" aria-label="Başka GIF'ler">🎲</button>}
+        {!anime && <button type="button" className="ch-ic" onClick={() => setPage((p) => (p + 1) % 6)} title="Başka GIF'ler" aria-label="Başka GIF'ler"><RefreshCw /></button>}
       </div>
       {cats.length > 0 && (
         <div className="ch-chips" role="group" aria-label="GIF türleri">

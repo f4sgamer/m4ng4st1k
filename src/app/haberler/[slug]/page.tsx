@@ -161,7 +161,7 @@ export default async function NewsDetailPage({ params }: Props) {
           <ChatRoom
             embed room={target.key} initial={chat} people={[]} me={user ? { handle: user.handle, admin: user.role === "admin" } : null}
             problem={problem} back={`/haberler/${item.slug}`} readUpTo={0} maxVolume={0} lastRead={null} muted={false} now={chat.cursor}
-            info={{ id: null, title: "Okur sohbeti", sub: "Bu haber hakkında ne düşünüyorsun?", icon: "📰", cover: null, kind: "news", intro: null, link: null, pinned: false, locked: false, hidden: false }}
+            info={{ id: null, title: "Okur sohbeti", sub: "Bu haber hakkında ne düşünüyorsun?", icon: null, cover: null, kind: "news", intro: null, link: null, pinned: false, locked: false, hidden: false }}
           />
         </div>
       </PageBand>

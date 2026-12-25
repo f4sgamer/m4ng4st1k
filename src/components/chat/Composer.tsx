@@ -1,9 +1,10 @@
 "use client";
+import { BookOpen, ChartColumn, Check, EyeOff, ImagePlus, Keyboard, Pencil, Plus, Reply, SendHorizontal, Smile, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Avatar } from "@/components/community/Avatar";
-import { CHAT, mediaLabel, snippet, type ChatMsg, type Media, type MediaInput } from "@/lib/chat-shared";
+import { CHAT, snippet, type ChatMsg, type Media, type MediaInput } from "@/lib/chat-shared";
 import type { MangaPick, PickTab } from "./Pickers";
 import { Overlay } from "./Overlay";
 
@@ -208,8 +209,8 @@ export function Composer({ ref, room, me, people, maxVolume, reply, edit, placeh
       )}
       {quote && (
         <div className="ch-reply">
-          <span className="min-w-0"><b>{edit ? "✏️ Mesajı düzenliyorsun" : `↩ ${quote.mine ? "Kendine" : `@${quote.handle}`} cevap`}</b><small>{snippet(quote.body, quote.media, quote.mine ? null : quote.sp)}</small></span>
-          <button type="button" className="ch-ic" onClick={onCancel} aria-label="Vazgeç">✕</button>
+          <span className="min-w-0"><b>{edit ? <><Pencil /> Mesajı düzenliyorsun</> : <><Reply /> {quote.mine ? "Kendine" : `@${quote.handle}`} cevap</>}</b><small>{snippet(quote.body, quote.media, quote.mine ? null : quote.sp)}</small></span>
+          <button type="button" className="ch-ic" onClick={onCancel} aria-label="Vazgeç"><X /></button>
         </div>
       )}
       {(ups.length > 0 || manga || spoiler) && !edit && (
@@ -219,23 +220,23 @@ export function Composer({ ref, room, me, people, maxVolume, reply, edit, placeh
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={u.url} alt="Eklenen görsel" />
               {u.err && <em>{u.err}</em>}
-              <button type="button" onClick={() => drop(u.key)} aria-label="Görseli çıkar">✕</button>
+              <button type="button" onClick={() => drop(u.key)} aria-label="Görseli çıkar"><X /></button>
             </span>
           ))}
-          {manga && <span className="ch-tag">{mediaLabel([{ t: "manga", href: "", title: manga.title, sub: "", cover: null }])}<button type="button" onClick={() => setManga(null)} aria-label="Manga kartını çıkar">✕</button></span>}
+          {manga && <span className="ch-tag"><BookOpen /> {manga.title}<button type="button" onClick={() => setManga(null)} aria-label="Manga kartını çıkar"><X /></button></span>}
           {spoiler && (
-            <span className="ch-tag">🙈
+            <span className="ch-tag"><EyeOff />
               <select value={spoiler} onChange={(e) => setSpoiler(e.target.value)} aria-label="Spoiler düzeyi">
                 <option value="genel">Spoiler: herkese gizle</option>
                 {Array.from({ length: Math.min(maxVolume, 150) }, (_, i) => <option key={i} value={i + 1}>{i + 1}. cilde kadar spoiler</option>)}
               </select>
-              <button type="button" onClick={() => setSpoiler("")} aria-label="Spoiler işaretini kaldır">✕</button>
+              <button type="button" onClick={() => setSpoiler("")} aria-label="Spoiler işaretini kaldır"><X /></button>
             </span>
           )}
         </div>
       )}
       <form className="ch-bar" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        {!edit && <button type="button" className="ch-ic ch-plus" aria-expanded={more} aria-label="Ekle: fotoğraf, manga, anket, spoiler" onClick={() => { setMore((v) => !v); setPanel(null); }}>＋</button>}
+        {!edit && <button type="button" className="ch-ic ch-plus" aria-expanded={more} aria-label="Ekle: fotoğraf, manga, anket, spoiler" onClick={() => { setMore((v) => !v); setPanel(null); }}><Plus /></button>}
         <label className="ch-field">
           <span className="sr-only">Mesajın</span>
           <textarea
@@ -251,18 +252,18 @@ export function Composer({ ref, room, me, people, maxVolume, reply, edit, placeh
             onBlur={() => setSug(null)}
           />
           {!edit && <button type="button" className="ch-ic ch-gifbtn" onClick={() => { setPanel(panel === "gif" ? null : "gif"); setLast("gif"); setMore(false); }} aria-label="GIF gönder">GIF</button>}
-          <button type="button" className="ch-ic" aria-expanded={panel !== null} onClick={() => { setPanel(panel ? null : last); setMore(false); if (coarse()) area.current?.blur(); }} aria-label="Emoji, GIF ve çıkartmalar">{panel ? "⌨️" : "😊"}</button>
+          <button type="button" className="ch-ic" aria-expanded={panel !== null} onClick={() => { setPanel(panel ? null : last); setMore(false); if (coarse()) area.current?.blur(); }} aria-label="Emoji, GIF ve çıkartmalar">{panel ? <Keyboard /> : <Smile />}</button>
         </label>
         <button type="submit" className="ch-send" disabled={!can} aria-label={edit ? "Kaydet" : "Gönder"}>
-          {edit ? "✓" : <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden><path d="M3 20.5 21.5 12 3 3.5 3 10l12 2-12 2z" /></svg>}
+          {edit ? <Check /> : <SendHorizontal />}
         </button>
       </form>
       {more && (
         <div className="ch-more" role="menu">
-          <button type="button" role="menuitem" onClick={() => { setMore(false); file.current?.click(); }}><i>📷</i>Fotoğraf / GIF</button>
-          <button type="button" role="menuitem" onClick={() => { setMore(false); setDlg("manga"); }}><i>📖</i>Manga kartı</button>
-          <button type="button" role="menuitem" onClick={() => { setMore(false); setDlg("anket"); }}><i>📊</i>Anket</button>
-          <button type="button" role="menuitem" onClick={() => { setMore(false); setSpoiler("genel"); area.current?.focus(); }}><i>🙈</i>Spoiler</button>
+          <button type="button" role="menuitem" onClick={() => { setMore(false); file.current?.click(); }}><i><ImagePlus /></i>Fotoğraf / GIF</button>
+          <button type="button" role="menuitem" onClick={() => { setMore(false); setDlg("manga"); }}><i><BookOpen /></i>Manga kartı</button>
+          <button type="button" role="menuitem" onClick={() => { setMore(false); setDlg("anket"); }}><i><ChartColumn /></i>Anket</button>
+          <button type="button" role="menuitem" onClick={() => { setMore(false); setSpoiler("genel"); area.current?.focus(); }}><i><EyeOff /></i>Spoiler</button>
         </div>
       )}
       {panel && (

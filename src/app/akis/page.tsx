@@ -1,3 +1,4 @@
+import { BookPlus, MessageCircle, MessagesSquare, Star } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Cover } from "@/components/Cover";
@@ -61,7 +62,7 @@ export default async function FeedPage() {
                       <Cover title={i.seriesTitle} url={i.coverUrl} fillContainer small sizes="48px" />
                     </Link>
                   ) : (
-                    <span aria-hidden className="w-12 shrink-0 pt-1 text-center text-2xl">{i.kind === "thread" ? "🗣️" : i.kind === "added" ? "📚" : i.kind === "review" ? "⭐" : "💬"}</span>
+                    <span aria-hidden className="w-12 shrink-0 pt-1 text-center text-2xl">{i.kind === "thread" ? <MessagesSquare /> : i.kind === "added" ? <BookPlus /> : i.kind === "review" ? <Star /> : <MessageCircle />}</span>
                   )}
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="text-sm">

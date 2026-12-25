@@ -30,7 +30,6 @@ export type BadgeDef = {
   id: string;
   name: string;
   desc: string;
-  icon: string;
   /** Rozet için ölçülen değer ve gereken eşik */
   metric: (s: ShelfInsights) => number;
   target: number;
@@ -40,28 +39,28 @@ export type BadgeDef = {
 };
 
 export const BADGES: BadgeDef[] = [
-  { id: "ilk-cilt", name: "İlk Cilt", desc: "Rafına ilk mangayı koydun", icon: "📗", metric: (s) => s.owned, target: 1, nudge: () => "Rafına ilk cildini ekle", tone: "#00713d" },
-  { id: "on-cilt", name: "Raf Kurucusu", desc: "10 cilde ulaştın", icon: "🪵", metric: (s) => s.owned, target: 10, nudge: (n) => `${n} cilt daha ekle`, tone: "#b84300" },
-  { id: "elli-cilt", name: "Cilt Avcısı", desc: "50 cilt toplandı", icon: "🏹", metric: (s) => s.owned, target: 50, nudge: (n) => `${n} cilt daha ekle`, tone: "#0b4f9e" },
-  { id: "yuz-cilt", name: "Yüzler Kulübü", desc: "100 cilt barajı aşıldı", icon: "💯", metric: (s) => s.owned, target: 100, nudge: (n) => `${n} cilt daha ekle`, tone: "#b3152a" },
-  { id: "ikiyuzelli", name: "Duvar Kütüphanesi", desc: "250 cilt — artık bir duvarın var", icon: "🏯", metric: (s) => s.owned, target: 250, nudge: (n) => `${n} cilt daha ekle`, tone: "#5b2a86" },
-  { id: "bes-seri", name: "Seri Meraklısı", desc: "5 farklı seri", icon: "📚", metric: (s) => s.series, target: 5, nudge: (n) => `${n} yeni seriye başla`, tone: "#006d77" },
-  { id: "yirmi-seri", name: "Seri Koleksiyoncusu", desc: "20 farklı seri", icon: "🗂️", metric: (s) => s.series, target: 20, nudge: (n) => `${n} yeni seriye başla`, tone: "#8a1c5a" },
-  { id: "tam-seri", name: "Tamamlayıcı", desc: "Bir seriyi baştan sona tamamladın", icon: "👑", metric: (s) => s.completeSeries, target: 1, nudge: () => "Bir serinin tüm ciltlerini tamamla", tone: "#b8860b" },
-  { id: "bes-tam", name: "Eksiksiz Koleksiyoncu", desc: "5 seri tam takım", icon: "🏆", metric: (s) => s.completeSeries, target: 5, nudge: (n) => `${n} seriyi daha tamamla`, tone: "#b8860b" },
-  { id: "okur", name: "Sayfa Kurdu", desc: "25 cildi okundu olarak işaretledin", icon: "🐛", metric: (s) => s.read, target: 25, nudge: (n) => `${n} cildi okundu işaretle`, tone: "#3d4b54" },
-  { id: "not", name: "Raf Günlükçüsü", desc: "5 seriye kişisel not yazdın", icon: "✍️", metric: (s) => s.notes, target: 5, nudge: (n) => `${n} seriye daha not yaz`, tone: "#7c2d12" },
-  { id: "elestirmen", name: "Eleştirmen", desc: "10 seriye puan verdin", icon: "⭐", metric: (s) => s.ratings, target: 10, nudge: (n) => `${n} seriye daha puan ver`, tone: "#c2410c" },
-  { id: "tur", name: "Tür Gezgini", desc: "6 farklı türden manga", icon: "🧭", metric: (s) => s.genres, target: 6, nudge: (n) => `${n} farklı türü dene`, tone: "#166534" },
-  { id: "yayinevi", name: "Yayınevi Kaşifi", desc: "5 farklı yayınevinden cilt", icon: "🏷️", metric: (s) => s.publishers, target: 5, nudge: (n) => `${n} farklı yayınevi dene`, tone: "#1e3a8a" },
-  { id: "vitrin", name: "Vitrin Sahibi", desc: "Rafını herkese açtın", icon: "🪟", metric: (s) => (s.isPublic ? 1 : 0), target: 1, nudge: () => "Rafını paylaşılabilir yap", tone: "#e1002d" },
-  { id: "takipci", name: "İlk Hayran", desc: "Rafının ilk takipçisi geldi", icon: "💌", metric: (s) => s.followers, target: 1, nudge: () => "Rafını paylaş, ilk takipçini kazan", tone: "#db2777" },
-  { id: "ilk-inceleme", name: "İlk İnceleme", desc: "Bir cildin baskısını değerlendirdin", icon: "🔎", metric: (s) => s.reviews, target: 1, nudge: () => "Kitaplığındaki bir cildi değerlendir", tone: "#0e7490" },
-  { id: "baski-uzmani", name: "Baskı Uzmanı", desc: "10 cildin baskısını değerlendirdin", icon: "🖨️", metric: (s) => s.reviews, target: 10, nudge: (n) => `${n} cilt daha değerlendir`, tone: "#155e75" },
-  { id: "cok-yardimci", name: "Çok Yardımcı", desc: "İncelemelerin 20 kez faydalı bulundu", icon: "🤝", metric: (s) => s.helpful, target: 20, nudge: (n) => `İncelemelerin ${n} kez daha faydalı bulunsun`, tone: "#047857" },
-  { id: "sohbet", name: "Sohbet Ustası", desc: "Tartışmalara 25 yorum yazdın", icon: "💬", metric: (s) => s.posts, target: 25, nudge: (n) => `${n} yorum daha yaz`, tone: "#6d28d9" },
-  { id: "kurucu", name: "Kurucu Üye", desc: "Topluluğun ilk günlerinde katkı verdin", icon: "🌱", metric: (s) => s.founder, target: 1, nudge: () => "Şubat 2027'ye kadar ilk yorumunu yaz, rozeti kap", tone: "#a16207" },
-  { id: "populer", name: "Raf Fenomeni", desc: "10 takipçiye ulaştın", icon: "🔥", metric: (s) => s.followers, target: 10, nudge: (n) => `${n} takipçi daha kazan`, tone: "#dc2626" },
+  { id: "ilk-cilt", name: "İlk Cilt", desc: "Rafına ilk mangayı koydun", metric: (s) => s.owned, target: 1, nudge: () => "Rafına ilk cildini ekle", tone: "#00713d" },
+  { id: "on-cilt", name: "Raf Kurucusu", desc: "10 cilde ulaştın", metric: (s) => s.owned, target: 10, nudge: (n) => `${n} cilt daha ekle`, tone: "#b84300" },
+  { id: "elli-cilt", name: "Cilt Avcısı", desc: "50 cilt toplandı", metric: (s) => s.owned, target: 50, nudge: (n) => `${n} cilt daha ekle`, tone: "#0b4f9e" },
+  { id: "yuz-cilt", name: "Yüzler Kulübü", desc: "100 cilt barajı aşıldı", metric: (s) => s.owned, target: 100, nudge: (n) => `${n} cilt daha ekle`, tone: "#b3152a" },
+  { id: "ikiyuzelli", name: "Duvar Kütüphanesi", desc: "250 cilt — artık bir duvarın var", metric: (s) => s.owned, target: 250, nudge: (n) => `${n} cilt daha ekle`, tone: "#5b2a86" },
+  { id: "bes-seri", name: "Seri Meraklısı", desc: "5 farklı seri", metric: (s) => s.series, target: 5, nudge: (n) => `${n} yeni seriye başla`, tone: "#006d77" },
+  { id: "yirmi-seri", name: "Seri Koleksiyoncusu", desc: "20 farklı seri", metric: (s) => s.series, target: 20, nudge: (n) => `${n} yeni seriye başla`, tone: "#8a1c5a" },
+  { id: "tam-seri", name: "Tamamlayıcı", desc: "Bir seriyi baştan sona tamamladın", metric: (s) => s.completeSeries, target: 1, nudge: () => "Bir serinin tüm ciltlerini tamamla", tone: "#b8860b" },
+  { id: "bes-tam", name: "Eksiksiz Koleksiyoncu", desc: "5 seri tam takım", metric: (s) => s.completeSeries, target: 5, nudge: (n) => `${n} seriyi daha tamamla`, tone: "#b8860b" },
+  { id: "okur", name: "Sayfa Kurdu", desc: "25 cildi okundu olarak işaretledin", metric: (s) => s.read, target: 25, nudge: (n) => `${n} cildi okundu işaretle`, tone: "#3d4b54" },
+  { id: "not", name: "Raf Günlükçüsü", desc: "5 seriye kişisel not yazdın", metric: (s) => s.notes, target: 5, nudge: (n) => `${n} seriye daha not yaz`, tone: "#7c2d12" },
+  { id: "elestirmen", name: "Eleştirmen", desc: "10 seriye puan verdin", metric: (s) => s.ratings, target: 10, nudge: (n) => `${n} seriye daha puan ver`, tone: "#c2410c" },
+  { id: "tur", name: "Tür Gezgini", desc: "6 farklı türden manga", metric: (s) => s.genres, target: 6, nudge: (n) => `${n} farklı türü dene`, tone: "#166534" },
+  { id: "yayinevi", name: "Yayınevi Kaşifi", desc: "5 farklı yayınevinden cilt", metric: (s) => s.publishers, target: 5, nudge: (n) => `${n} farklı yayınevi dene`, tone: "#1e3a8a" },
+  { id: "vitrin", name: "Vitrin Sahibi", desc: "Rafını herkese açtın", metric: (s) => (s.isPublic ? 1 : 0), target: 1, nudge: () => "Rafını paylaşılabilir yap", tone: "#e1002d" },
+  { id: "takipci", name: "İlk Hayran", desc: "Rafının ilk takipçisi geldi", metric: (s) => s.followers, target: 1, nudge: () => "Rafını paylaş, ilk takipçini kazan", tone: "#db2777" },
+  { id: "ilk-inceleme", name: "İlk İnceleme", desc: "Bir cildin baskısını değerlendirdin", metric: (s) => s.reviews, target: 1, nudge: () => "Kitaplığındaki bir cildi değerlendir", tone: "#0e7490" },
+  { id: "baski-uzmani", name: "Baskı Uzmanı", desc: "10 cildin baskısını değerlendirdin", metric: (s) => s.reviews, target: 10, nudge: (n) => `${n} cilt daha değerlendir`, tone: "#155e75" },
+  { id: "cok-yardimci", name: "Çok Yardımcı", desc: "İncelemelerin 20 kez faydalı bulundu", metric: (s) => s.helpful, target: 20, nudge: (n) => `İncelemelerin ${n} kez daha faydalı bulunsun`, tone: "#047857" },
+  { id: "sohbet", name: "Sohbet Ustası", desc: "Tartışmalara 25 yorum yazdın", metric: (s) => s.posts, target: 25, nudge: (n) => `${n} yorum daha yaz`, tone: "#6d28d9" },
+  { id: "kurucu", name: "Kurucu Üye", desc: "Topluluğun ilk günlerinde katkı verdin", metric: (s) => s.founder, target: 1, nudge: () => "Şubat 2027'ye kadar ilk yorumunu yaz, rozeti kap", tone: "#a16207" },
+  { id: "populer", name: "Raf Fenomeni", desc: "10 takipçiye ulaştın", metric: (s) => s.followers, target: 10, nudge: (n) => `${n} takipçi daha kazan`, tone: "#dc2626" },
 ];
 
 export type BadgeState = BadgeDef & { value: number; unlocked: boolean; pct: number; left: number };

@@ -1089,6 +1089,9 @@
     .cal-tile small { font-size: 9px; }
   }
 
+  /* Çizgi ikonlar (lucide-react) bulundukları yazının boyunu ve rengini alır */
+  .lucide { display: inline-block; flex: none; width: 1em; height: 1em; vertical-align: -.14em; }
+
   /* Semantik rozetler */
   .mag-badge {
     display: inline-flex;

@@ -7,7 +7,7 @@ import { isGifCat } from "@/lib/chat-shared";
 export async function GET(req: Request) {
   const u = await currentUser();
   if (!u) return json({ gifs: [] }, 401);
-  if (!allow(`sohbet-gif:${u.id}`, 120, 5)) return json({ gifs: [], error: "Biraz yavaş 🙂" }, 429);
+  if (!allow(`sohbet-gif:${u.id}`, 120, 5)) return json({ gifs: [], error: "Biraz yavaş." }, 429);
   const p = new URL(req.url).searchParams;
   const q = p.get("q")?.replace(/\s+/g, " ").trim().slice(0, 60) ?? "";
   const cat = p.get("tur") ?? "";

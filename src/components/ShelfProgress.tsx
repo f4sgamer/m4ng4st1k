@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { BadgeIcon } from "@/components/BadgeIcon";
 import { badgeStates, collectorLevel, goalPace, nextBadge, type BadgeState, type ShelfInsights } from "@/lib/shelf-badges";
 import { Confetti } from "./ShelfArt";
 
@@ -72,7 +73,7 @@ export function ShelfProgress({
   const maxMonth = Math.max(1, ...insights.monthly.map((m) => m.n));
 
   const share = async (b: BadgeState) => {
-    const r = await shareText(`Mangastik kitaplığımda "${b.name}" rozetini kazandım ${b.icon} ${b.desc}.`, shareUrl);
+    const r = await shareText(`Mangastik kitaplığımda "${b.name}" rozetini kazandım: ${b.desc}.`, shareUrl);
     setShareMsg(r === "copied" ? "Bağlantı kopyalandı!" : r === "shared" ? "Paylaşıldı!" : null);
     setTimeout(() => setShareMsg(null), 2200);
   };
@@ -162,7 +163,7 @@ export function ShelfProgress({
               <p className="text-[11px] font-extrabold opacity-70">Sıradaki rozet</p>
               <div className="mt-1 flex items-center gap-3">
                 <span className="badge-ico badge-locked text-3xl" style={{ "--b": next.tone } as React.CSSProperties} aria-hidden>
-                  {next.icon}
+                  <BadgeIcon id={next.id} />
                 </span>
                 <div className="min-w-0">
                   <p className="font-display text-lg leading-tight">{next.name}</p>
@@ -225,7 +226,7 @@ export function ShelfProgress({
             {(showAll ? badges : [...unlocked.slice(-6), ...badges.filter((b) => !b.unlocked).slice(0, Math.max(2, 8 - Math.min(6, unlocked.length)))]).map((b, i) => (
               <li key={b.id} className={`badge ${b.unlocked ? "badge-on" : ""}`} style={{ "--b": b.tone, "--i": i } as React.CSSProperties}>
                 <span className={`badge-ico ${b.unlocked ? "" : "badge-locked"}`} aria-hidden>
-                  {b.icon}
+                  <BadgeIcon id={b.id} />
                 </span>
                 <b>{b.name}</b>
                 <small>{b.unlocked ? b.desc : `${b.value}/${b.target}`}</small>
@@ -278,7 +279,7 @@ export function BadgeCelebration({ insights, shareUrl }: { insights: ShelfInsigh
   }, [fresh]);
 
   const share = async (b: BadgeState) => {
-    const r = await shareText(`Mangastik kitaplığımda "${b.name}" rozetini kazandım ${b.icon} ${b.desc}.`, shareUrl);
+    const r = await shareText(`Mangastik kitaplığımda "${b.name}" rozetini kazandım: ${b.desc}.`, shareUrl);
     setShareMsg(r === "copied" ? "Bağlantı kopyalandı!" : r === "shared" ? "Paylaşıldı!" : null);
     setTimeout(() => setShareMsg(null), 2200);
   };
@@ -289,7 +290,7 @@ export function BadgeCelebration({ insights, shareUrl }: { insights: ShelfInsigh
   return (
     <div className="badge-toast" role="status">
       <Confetti pieces={24} />
-      <span className="badge-ico text-4xl" aria-hidden>{fresh[0].icon}</span>
+      <span className="badge-ico text-4xl" aria-hidden><BadgeIcon id={fresh[0].id} /></span>
       <div className="min-w-0 flex-1">
         <p className="font-display text-lg leading-tight">{many ? `${fresh.length} yeni rozet kazandın` : `${fresh[0].name} rozetini kazandın`}</p>
         <p className="mt-0.5 text-xs font-semibold opacity-80">

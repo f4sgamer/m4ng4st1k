@@ -1,4 +1,5 @@
 "use client";
+import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
@@ -24,7 +25,7 @@ export function Overlay({ title, onClose, at, children, bare = false }: {
         {!at && !bare && (
           <div className="ch-sheet-hd">
             <b>{title}</b>
-            <button type="button" className="ch-ic" onClick={onClose} aria-label="Kapat">✕</button>
+            <button type="button" className="ch-ic" onClick={onClose} aria-label="Kapat"><X /></button>
           </div>
         )}
         {children}

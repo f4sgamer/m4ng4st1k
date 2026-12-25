@@ -1,4 +1,5 @@
 "use client";
+import { Smile } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { flushSync } from "react-dom";
@@ -22,7 +23,7 @@ export function EmojiButton({ area, onInsert }: { area: React.RefObject<HTMLText
   };
   return (
     <>
-      <button type="button" className="ch-ic" aria-label="Emoji ekle" title="Emoji ekle" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt({ x: r.left, y: r.top - 340 }); }}>😊</button>
+      <button type="button" className="ch-ic" aria-label="Emoji ekle" title="Emoji ekle" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt({ x: r.left, y: r.top - 340 }); }}><Smile /></button>
       {at && <Overlay title="Emoji" at={at} onClose={() => setAt(null)}><EmojiGrid onPick={put} /></Overlay>}
     </>
   );

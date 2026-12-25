@@ -72,7 +72,7 @@ export default async function Page({
 
           <AdminForm
             action={runAiNow}
-            submit="⚡ Yapay Zekayı Şimdi Çalıştır"
+            submit="Yapay Zekayı Şimdi Çalıştır"
             pendingText="Yapay zeka eşleştiriyor…"
             values={{ adet: cfg.batchLimit }}
             className="flex flex-col items-start gap-2 sm:items-end"
@@ -128,7 +128,7 @@ export default async function Page({
           {/* İsteğe Bağlı Gelişmiş LLM Ayarları (Varsayılan Kapalı — Kalabalık Yapmaz) */}
           <details className="mt-4 rounded-2xl border border-line bg-bg/40 p-3.5">
             <summary className="cursor-pointer text-xs font-extrabold text-ink">
-              ⚙️ Gelişmiş: Harici Yapay Zeka Anahtarı (İsteğe Bağlı — Gemini / OpenAI){" "}
+              Gelişmiş: Harici Yapay Zeka Anahtarı (İsteğe Bağlı — Gemini / OpenAI){" "}
               {maskedKey || active.fromEnv ? (
                 <span className="ml-1.5 mag-badge mag-badge-ok">Bağlı</span>
               ) : (
@@ -362,7 +362,7 @@ export default async function Page({
           <div className="mag-panel p-8 text-center">
             <p className="font-display text-lg">Henüz kayıtlı yapay zeka işlemi yok.</p>
             <p className="mt-1 text-sm text-muted">
-              Yukarıdaki <b>“⚡ Yapay Zekayı Şimdi Çalıştır”</b> butonuna bastığında veya otomatik tarama çalıştığında tüm kararlar burada listelenir.
+              Yukarıdaki <b>“Yapay Zekayı Şimdi Çalıştır”</b> butonuna bastığında veya otomatik tarama çalıştığında tüm kararlar burada listelenir.
             </p>
           </div>
         ) : (

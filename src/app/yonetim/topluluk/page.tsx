@@ -1,3 +1,4 @@
+import { Lock, Pin } from "lucide-react";
 import Link from "next/link";
 import { imgUrl } from "@/lib/chat-shared";
 import { ClubForm } from "@/components/community/CommunityForms";
@@ -35,7 +36,7 @@ export default async function AdminCommunityPage() {
           5651 sayılı Kanun kapsamında yer sağlayıcı olarak, hukuka aykırı içerik bildirimlerini gecikmeden değerlendirip kaldırın. Kaldırılan içerik silinmez, gizlenir (gerekirse geri açılabilir ve kayıt tutulur).
         </p>
         {!reports.length ? (
-          <p className="mag-panel p-4 text-sm">Açık şikâyet yok 🎉</p>
+          <p className="mag-panel p-4 text-sm">Açık şikâyet yok.</p>
         ) : (
           <ul className="space-y-3">
             {reports.map((r) => (
@@ -84,7 +85,7 @@ export default async function AdminCommunityPage() {
                     <input type="hidden" name="flag" value={flag} />
                     <input type="hidden" name="on" value={t[flag] ? "0" : "1"} />
                     <button className={`glass-btn text-[11px] ${t[flag] ? "glass-btn-active" : ""}`}>
-                      {flag === "pinned" ? (t.pinned ? "📌 Sabit" : "Sabitle") : t.locked ? "🔒 Kilitli" : "Kilitle"}
+                      {flag === "pinned" ? (t.pinned ? <><Pin /> Sabit</> : "Sabitle") : t.locked ? <><Lock /> Kilitli</> : "Kilitle"}
                     </button>
                   </form>
                 ))}

@@ -13,6 +13,7 @@ import { currentUser } from "@/lib/auth";
 import { SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { MarketGrid } from "@/components/market/MarketCard";
 import { listMarketListings } from "@/lib/market";
+import { BadgeIcon } from "@/components/BadgeIcon";
 import { badgeStates, collectorLevel } from "@/lib/shelf-badges";
 import { formatPrice } from "@/lib/text";
 
@@ -100,14 +101,14 @@ export default async function PublicShelfPage({ params }: Props) {
             <ul className="mt-4 flex flex-wrap gap-1.5 border-t border-line pt-3" aria-label="Kazanılan rozetler">
               {unlocked.map((b) => (
                 <li key={b.id} title={b.desc} className="inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-extrabold" style={{ borderColor: b.tone }}>
-                  <span aria-hidden>{b.icon}</span> {b.name}
+                  <span aria-hidden><BadgeIcon id={b.id} /></span> {b.name}
                 </li>
               ))}
             </ul>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
             <span className="text-xs font-extrabold">Bu rafı paylaş:</span>
-            <ShareLinks url={url} text={`${name}: ${profile.totalOwned} cilt, ${profile.seriesCount} seri 📚`} compact />
+            <ShareLinks url={url} text={`${name}: ${profile.totalOwned} cilt, ${profile.seriesCount} seri`} compact />
           </div>
         </div>
       </PageHero>
