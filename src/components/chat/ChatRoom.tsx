@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDown, AtSign, Bell, BellOff, BookOpen, ChevronLeft, Copy, Ellipsis, Eye, EyeOff, Flag, ImagePlus, Link2, Lock, LockOpen, MessagesSquare, Pencil, Pin, PinOff, Plus, Reply, ScrollText, Trash2, Users, X } from "lucide-react";
+import { ArrowDown, AtSign, Bell, BellOff, BookOpen, ChevronLeft, Copy, Ellipsis, Eye, EyeOff, Flag, ImagePlus, Link2, Lock, LockOpen, MessagesSquare, Pencil, Pin, PinOff, Plus, Reply, Scale, ScrollText, Trash2, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -487,6 +487,7 @@ export function ChatRoom(p: Props) {
               <li><button type="button" onClick={async () => { const v = !muted; setMuted(v); setPanel(null); const r = await call(`${api}/durum`, "POST", { sessiz: v }); say(r.error ?? (v ? "Sessize alındı; yalnızca etiketlenince haber gelir" : "Bildirimler açık")); dispatchEvent(new Event(ROOMS_CHANGED)); }}><i>{muted ? <Bell /> : <BellOff />}</i>{muted ? "Sesi aç" : "Sessize al"}</button></li>
             )}
             <li><Link href="/topluluk/kurallar"><i><ScrollText /></i>Topluluk kuralları</Link></li>
+            <li><Link href="/gizlilik#sohbet-sorumluluk"><i><Scale /></i>Sorumluluk reddi</Link></li>
             {me?.admin && info.id && (["pinned", "locked", "hidden"] as const).map((flag) => (
               <li key={flag}><button type="button" onClick={async () => {
                 const f = new FormData();

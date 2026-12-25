@@ -26,7 +26,7 @@ export default async function ChatHome() {
       <p>Bir oda seç ve muhabbete katıl. Emoji, GIF, çıkartma, fotoğraf, anket; hepsi burada.</p>
       {!user && <Link href="/giris?don=%2Fsohbet" className="btn-primary text-sm">Yazmak için giriş yap</Link>}
       <ul>{TIPS.map(([k, t]) => <li key={t}><kbd>{k}</kbd>{t}</li>)}</ul>
-      <p className="text-xs"><Link href="/topluluk/kurallar" className="underline">Topluluk kuralları</Link></p>
+      <p className="text-xs">Mesajlardan yazan kişi sorumludur. <Link href="/topluluk/kurallar" className="underline">Topluluk kuralları</Link> · <Link href="/gizlilik#sohbet-sorumluluk" className="underline">Sorumluluk reddi</Link></p>
     </section>
   );
 }
