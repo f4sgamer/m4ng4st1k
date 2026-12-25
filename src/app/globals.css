@@ -889,6 +889,9 @@
   /* MobileBar (md:hidden) altbilgiyi örtmesin */
   @media (max-width: 767px) {
     .mag-ft { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+    /* Bağlantılar üç sütunda alt alta dizilir */
+    .mag-ft nav { display: block; columns: 3; column-gap: 12px; }
+    .mag-ft nav a { display: block; padding: 7px 0; break-inside: avoid; }
   }
 
   /* ============================================================
