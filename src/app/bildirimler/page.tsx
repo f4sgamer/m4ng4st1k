@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Bildirimler", robots: { index: false } };
 
 const ICON: Record<string, string> = {
-  follow: "💌", reply_thread: "💬", reply_review: "💬", reply_news: "📰", helpful: "👍", question: "❓", release: "📦", club: "📖", moderation: "🛡️",
+  follow: "💌", mention: "📣", quote: "↩️", reply_thread: "💬", reply_review: "💬", reply_news: "📰", helpful: "👍", question: "❓", release: "📦", club: "📖", moderation: "🛡️",
 };
 
 export default async function NotificationsPage() {

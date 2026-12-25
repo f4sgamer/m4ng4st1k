@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { rows } from "@/db/client";
 import { COVER } from "@/db/queries";
 import { allow, type User } from "./auth";
+import { publish } from "./chat-bus";
 import { mailReady } from "./mail";
 import { notify, notifyMany } from "./notify";
 import { overallRating, type Ratings } from "./community-shared";
@@ -131,18 +132,18 @@ export async function setHelpful(userId: string, reviewId: number, on: boolean):
 /* ---------- Tartışma başlıkları ---------- */
 
 export type ThreadRow = {
-  id: number; kind: string; title: string; seriesSlug: string; seriesTitle: string;
+  id: number; kind: string; icon: string | null; title: string; seriesSlug: string | null; seriesTitle: string | null;
   volumeSlug: string | null; volumeNumber: number | null; volumeLabel: string | null;
   handle: string | null; shelfPublic: boolean; postCount: number; lastPostAt: string; createdAt: string;
   pinned: boolean; locked: boolean; spoilerUpTo: number | null;
 };
 
 const THREAD_COLS = sql`
-  t.id, t.kind, t.title, s.slug AS "seriesSlug", s.title AS "seriesTitle",
+  t.id, t.kind, t.icon, t.title, s.slug AS "seriesSlug", s.title AS "seriesTitle",
   v.slug AS "volumeSlug", v.number AS "volumeNumber", v.label AS "volumeLabel",
   u.handle, coalesce(u.shelf_public, false) AS "shelfPublic", t.post_count AS "postCount",
   t.last_post_at::text AS "lastPostAt", t.created_at::text AS "createdAt", t.pinned, t.locked, t.spoiler_up_to AS "spoilerUpTo"`;
-const THREAD_FROM = sql`threads t JOIN series s ON s.id = t.series_id LEFT JOIN volumes v ON v.id = t.volume_id LEFT JOIN users u ON u.id = t.user_id`;
+const THREAD_FROM = sql`threads t LEFT JOIN series s ON s.id = t.series_id LEFT JOIN volumes v ON v.id = t.volume_id LEFT JOIN users u ON u.id = t.user_id`;
 
 export const threadsForSeries = (seriesId: number, limit = 50) => rows<ThreadRow>(sql`
   SELECT ${THREAD_COLS} FROM ${THREAD_FROM}
@@ -156,33 +157,22 @@ export const threadsForVolume = (volumeId: number, limit = 10) => rows<ThreadRow
 
 export const recentThreads = (limit = 20) => rows<ThreadRow>(sql`
   SELECT ${THREAD_COLS} FROM ${THREAD_FROM}
-  WHERE NOT t.hidden AND (t.post_count > 0 OR t.kind <> 'release')
+  WHERE NOT t.hidden AND t.kind <> 'room' AND (t.post_count > 0 OR t.kind <> 'release')
   ORDER BY t.last_post_at DESC LIMIT ${limit}`);
 
-export type ThreadDetail = ThreadRow & { seriesId: number; volumeId: number | null; userId: string | null; body: string | null; hidden: boolean };
+export type ThreadDetail = ThreadRow & { seriesId: number | null; volumeId: number | null; userId: string | null; body: string | null; hidden: boolean; coverUrl: string | null };
 export async function getThread(id: number): Promise<ThreadDetail | null> {
   if (!Number.isInteger(id) || id <= 0 || id > 2_147_483_647) return null;
   const [t] = await rows<ThreadDetail>(sql`
-    SELECT ${THREAD_COLS}, t.series_id AS "seriesId", t.volume_id AS "volumeId", t.user_id AS "userId", t.body, t.hidden
+    SELECT ${THREAD_COLS}, t.series_id AS "seriesId", t.volume_id AS "volumeId", t.user_id AS "userId", t.body, t.hidden,
+      coalesce((SELECT ${COVER} FROM volumes v WHERE v.id = t.volume_id),
+               (SELECT ${COVER} FROM volumes v WHERE v.series_id = t.series_id AND ${COVER} IS NOT NULL ORDER BY v.number LIMIT 1)) AS "coverUrl"
     FROM ${THREAD_FROM} WHERE t.id = ${id}`);
   return t ?? null;
 }
 
-export const postsForThread = (threadId: number, seriesId: number) => rows<PostRow>(sql`
-  SELECT ${POST_COLS},
-         (SELECT count(*)::int FROM collection_items c JOIN volumes v ON v.id = c.volume_id WHERE c.user_id = p.user_id AND v.series_id = ${seriesId}) AS "ownedInSeries"
-  FROM posts p JOIN users u ON u.id = p.user_id
-  WHERE p.thread_id = ${threadId} AND NOT p.hidden AND u.handle IS NOT NULL
-  ORDER BY p.created_at LIMIT 500`);
-
-export const newsComments = (newsId: number) => rows<PostRow>(sql`
-  SELECT ${POST_COLS}, NULL::int AS "ownedInSeries"
-  FROM posts p JOIN users u ON u.id = p.user_id
-  WHERE p.news_id = ${newsId} AND NOT p.hidden AND u.handle IS NOT NULL
-  ORDER BY p.created_at LIMIT 300`);
-
 export async function createThread(input: {
-  userId: string | null; seriesId: number; volumeId?: number | null; kind: string; title: string; body: string | null; spoilerUpTo: number | null; pinned?: boolean;
+  userId: string | null; seriesId: number | null; volumeId?: number | null; kind: string; title: string; body: string | null; spoilerUpTo: number | null; pinned?: boolean;
 }): Promise<number> {
   const [t] = await rows<{ id: number }>(sql`
     INSERT INTO threads (series_id, volume_id, user_id, kind, title, body, spoiler_up_to, pinned)
@@ -191,50 +181,16 @@ export async function createThread(input: {
   return t.id;
 }
 
-/** Yorum ekler, başlık sayaçlarını günceller ve ilgili kişilere bildirim gönderir. Yeni yorumun bağlantısını döner. */
-export async function addPost(
-  user: { id: string; handle: string },
-  target: { threadId: number } | { newsId: number } | { reviewId: number },
-  body: string,
-  spoilerUpTo: number | null,
-): Promise<string | null> {
-  const threadId = "threadId" in target ? target.threadId : null;
-  const newsId = "newsId" in target ? target.newsId : null;
-  const reviewId = "reviewId" in target ? target.reviewId : null;
-  const [p] = await rows<{ id: number }>(sql`
-    INSERT INTO posts (user_id, thread_id, news_id, review_id, body, spoiler_up_to)
-    VALUES (${user.id}, ${threadId}, ${newsId}, ${reviewId}, ${body}, ${spoilerUpTo}) RETURNING id`);
-  const who = `@${user.handle}`;
-
-  if (threadId) {
-    const [t] = await rows<{ userId: string | null; title: string }>(sql`
-      UPDATE threads SET post_count = post_count + 1, last_post_at = now() WHERE id = ${threadId}
-      RETURNING user_id AS "userId", title`);
-    const href = `/tartisma/${threadId}#yorum-${p.id}`;
-    const others = await rows<{ userId: string }>(sql`
-      SELECT DISTINCT user_id AS "userId" FROM posts WHERE thread_id = ${threadId} AND user_id <> ${user.id} AND NOT hidden LIMIT 15`);
-    if (t?.userId) await notify(t.userId, "reply_thread", `${who} "${t.title}" başlığına cevap yazdı`, href, { actorId: user.id, mailSubject: `Başlığına yeni cevap: ${t.title}`.slice(0, 120) });
-    await notifyMany(others.map((o) => o.userId).filter((id) => id !== t?.userId), "reply_thread", `${who} yazdığın "${t?.title ?? "başlık"}" tartışmasına katıldı`, `/tartisma/${threadId}`, { actorId: user.id });
-    return href;
-  }
-  if (reviewId) {
-    const [r] = await rows<{ userId: string; slug: string; name: string }>(sql`
-      SELECT r.user_id AS "userId", v.slug, s.title || ' ' || v.number AS name
-      FROM volume_reviews r JOIN volumes v ON v.id = r.volume_id JOIN series s ON s.id = v.series_id WHERE r.id = ${reviewId}`);
-    const href = r ? `/manga/${r.slug}#inceleme-${reviewId}` : null;
-    if (r) await notify(r.userId, "reply_review", `${who}, ${r.name}. cilt incelemene cevap yazdı`, href, { actorId: user.id, mailSubject: "İncelemene yeni cevap" });
-    return href;
-  }
-  if (newsId) {
-    const [n] = await rows<{ slug: string }>(sql`SELECT slug FROM news_items WHERE id = ${newsId}`);
-    if (!n) return null;
-    const href = `/haberler/${n.slug}#yorum-${p.id}`;
-    const others = await rows<{ userId: string }>(sql`
-      SELECT DISTINCT user_id AS "userId" FROM posts WHERE news_id = ${newsId} AND user_id <> ${user.id} AND NOT hidden LIMIT 15`);
-    await notifyMany(others.map((o) => o.userId), "reply_news", `${who} yorum yaptığın habere yazdı`, `/haberler/${n.slug}`, { actorId: user.id });
-    return href;
-  }
-  return null;
+/** İncelemeye cevap ekler ve yazarına bildirim gönderir. (Sohbet ve haber mesajları lib/chat.ts'de.) */
+export async function addReviewReply(user: { id: string; handle: string }, reviewId: number, body: string, spoilerUpTo: number | null): Promise<string | null> {
+  const [r] = await rows<{ userId: string; slug: string; name: string }>(sql`
+    SELECT r.user_id AS "userId", v.slug, s.title || ' ' || v.number AS name
+    FROM volume_reviews r JOIN volumes v ON v.id = r.volume_id JOIN series s ON s.id = v.series_id WHERE r.id = ${reviewId} AND NOT r.hidden`);
+  if (!r) return null;
+  await rows(sql`INSERT INTO posts (user_id, review_id, body, spoiler_up_to) VALUES (${user.id}, ${reviewId}, ${body}, ${spoilerUpTo}) RETURNING id`);
+  const href = `/manga/${r.slug}#inceleme-${reviewId}`;
+  await notify(r.userId, "reply_review", `@${user.handle}, ${r.name}. cilt incelemene cevap yazdı`, href, { actorId: user.id, mailSubject: "İncelemene yeni cevap" });
+  return href;
 }
 
 /* ---------- Sahiplerine sor ---------- */
@@ -304,7 +260,7 @@ export async function fileReport(reporterId: string, kind: ReportTarget, id: num
 
 export type OpenReport = {
   kind: ReportTarget; targetId: number; reports: number; reasons: string[]; details: string[]; firstAt: string;
-  body: string | null; authorHandle: string | null; authorId: string | null; href: string | null; hidden: boolean;
+  body: string | null; images: string[]; authorHandle: string | null; authorId: string | null; href: string | null; hidden: boolean;
 };
 
 /** Açık şikâyetler, içerik başına gruplanmış (en çok şikâyet alan önce). */
@@ -317,6 +273,7 @@ export async function openReports(): Promise<OpenReport[]> {
     )
     SELECT g.*,
       coalesce(r.body, p.body, t.title || coalesce(E'\n' || t.body, '')) AS body,
+      coalesce((SELECT array_agg(cu.name) FROM chat_uploads cu WHERE cu.post_id = p.id), '{}') AS images,
       u.handle AS "authorHandle", u.id AS "authorId",
       coalesce(r.hidden, p.hidden, t.hidden, false) AS hidden,
       CASE g.kind
@@ -339,8 +296,11 @@ export async function openReports(): Promise<OpenReport[]> {
 /** İçeriği gizler (ya da geri açar) ve o içeriğe ait açık şikâyetleri kapatır. Gizlenen içeriğin yazarına bilgi verilir. */
 export async function moderateContent(adminId: string, kind: ReportTarget, id: number, action: "remove" | "dismiss" | "restore") {
   if (action !== "dismiss") {
+    // Yazarının kendi sildiği mesajın içeriği kalmamıştır; geri açılmaz.
+    const extra = kind === "post" ? sql`, updated_at = now()` : sql``;
+    const alive = kind === "post" ? sql`AND deleted_at IS NULL` : sql``;
     const [row] = await rows<{ userId: string | null }>(sql`
-      UPDATE ${TABLE[kind]} SET hidden = ${action === "remove"} WHERE id = ${id} RETURNING user_id AS "userId"`);
+      UPDATE ${TABLE[kind]} SET hidden = ${action === "remove"}${extra} WHERE id = ${id} ${alive} RETURNING user_id AS "userId"`);
     if (action === "remove" && row?.userId) {
       await notify(row.userId, "moderation", "Bir mesajın topluluk kurallarına aykırı bulunduğu için yayından kaldırıldı. İtiraz için bize yazabilirsin.", "/topluluk/kurallar");
     }
@@ -348,6 +308,8 @@ export async function moderateContent(adminId: string, kind: ReportTarget, id: n
       await rows(sql`
         UPDATE threads t SET post_count = (SELECT count(*) FROM posts p WHERE p.thread_id = t.id AND NOT p.hidden)
         WHERE t.id = (SELECT thread_id FROM posts WHERE id = ${id}) RETURNING t.id`);
+      const [at] = await rows<{ t: number | null; n: number | null }>(sql`SELECT thread_id AS t, news_id AS n FROM posts WHERE id = ${id}`);
+      if (at?.t || at?.n) publish(at.t ? `t${at.t}` : `n${at.n}`);
     }
   }
   await rows(sql`

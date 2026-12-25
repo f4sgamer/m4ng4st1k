@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ReportButton } from "./CommunityForms";
+import { RichText } from "@/components/chat/RichText";
 import { Avatar } from "./Avatar";
 import { SpoilerGate } from "./SpoilerGate";
 import type { PostRow, ThreadRow } from "@/lib/community";
@@ -16,9 +17,9 @@ export function UserTag({ handle, shelfPublic }: { handle: string | null; shelfP
   );
 }
 
-/** Düz metin gövde (HTML/bağlantı işlenmez; satır sonları korunur). */
+/** Metin gövdesi: HTML işlenmez; kalın/italik, etiket ve bağlantılar sohbetteki gibi çizilir. */
 export function Body({ text, className = "" }: { text: string; className?: string }) {
-  return <p className={`text-sm leading-relaxed break-words whitespace-pre-line ${className}`}>{text}</p>;
+  return <p className={`text-sm leading-relaxed break-words whitespace-pre-line ${className}`}><RichText text={text} /></p>;
 }
 
 export function Gated({ text, spoilerUpTo, readUpTo, isAuthor }: { text: string; spoilerUpTo: number | null; readUpTo: number; isAuthor: boolean }) {
@@ -94,12 +95,12 @@ export function ThreadList({ items, showSeries = false, empty }: { items: Thread
               </span>
               <span className="mt-1 block font-extrabold leading-snug">{t.title}</span>
               <span className="mt-0.5 block text-xs text-muted">
-                {showSeries && <>{t.seriesTitle}{t.volumeNumber !== null ? ` · ${volumeShort(t.volumeNumber, t.volumeLabel)}` : ""} · </>}
+                {showSeries && t.seriesTitle && <>{t.seriesTitle}{t.volumeNumber !== null ? ` · ${volumeShort(t.volumeNumber, t.volumeLabel)}` : ""} · </>}
                 {t.handle ? `@${t.handle}` : "Mangastik"} · son hareket {timeAgo(t.lastPostAt)}
               </span>
             </span>
-            <span className="talk-chip mt-0.5 shrink-0" aria-label={`${t.postCount} yorum`}>
-              {t.postCount} yorum
+            <span className="talk-chip mt-0.5 shrink-0" aria-label={`${t.postCount} mesaj`}>
+              {t.postCount} mesaj
             </span>
           </Link>
         </li>

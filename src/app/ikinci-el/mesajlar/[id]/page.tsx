@@ -5,6 +5,7 @@ import { MessageComposer } from "@/components/market/MessageComposer";
 import { PageBand, PageHero } from "@/components/PageBand";
 import { requireUser } from "@/lib/auth";
 import { getThread } from "@/lib/market-social";
+import { jumbo } from "@/lib/chat-shared";
 import { formatPrice } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -31,16 +32,16 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
         }
       />
       <PageBand tone="wh" innerClassName="max-w-3xl space-y-4">
-        <ol className="space-y-2">
+        <ol className="ch-dm">
           {!t.messages.length && <li className="text-center text-xs text-muted">İlk mesajı sen yaz. Kondisyon, ek fotoğraf veya teslimat hakkında soru sorabilirsin.</li>}
           {t.messages.map((m) => (
-            <li key={m.id} className={m.system ? "text-center" : m.mine ? "flex justify-end" : "flex justify-start"}>
+            <li key={m.id} className={m.system ? "ch-day" : `ch-row ch-first ${m.mine ? "ch-me" : ""}`}>
               {m.system ? (
                 <p className="inline-block rounded-2xl border border-line bg-[var(--mag-yl-bg)] px-3 py-2 text-xs text-[var(--mag-yl-ink)]">{m.body}</p>
               ) : (
-                <div className={`max-w-[80%] rounded-xl border-2 px-3 py-2 text-sm whitespace-pre-line ${m.mine ? "border-[var(--mag-border)] bg-[var(--mag-gn-bg)]" : "border-line bg-bg"}`}>
-                  {m.body}
-                  <span className="mt-1 block text-right text-[10px] text-muted">
+                <div className="ch-bub">
+                  <p className={`ch-text ${jumbo(m.body) ? `ch-big-${jumbo(m.body)}` : ""}`}>{m.body}</p>
+                  <span className="ch-time">
                     {new Date(m.createdAt).toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" })}{m.masked ? " · bilgi gizlendi" : ""}
                   </span>
                 </div>

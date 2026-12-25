@@ -9,10 +9,10 @@ import { PageBand, PageHero } from "@/components/PageBand";
 import { getAdSettings } from "@/lib/ads";
 import { SITE_URL } from "@/lib/config";
 import { formatPrice } from "@/lib/text";
-import { CannotPost, CommentForm } from "@/components/community/CommunityForms";
-import { PostItem, TalkList } from "@/components/community/CommunityBits";
+import { ChatRoom } from "@/components/chat/ChatRoom";
 import { currentUser } from "@/lib/auth";
-import { newsComments, postingProblem } from "@/lib/community";
+import { latest, parseTarget } from "@/lib/chat";
+import { postingProblem } from "@/lib/community";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -40,7 +40,9 @@ export default async function NewsDetailPage({ params }: Props) {
   const item = await getNewsBySlug((await params).slug);
   if (!item) notFound();
 
-  const [related, ads, comments, user] = await Promise.all([relatedMangaForNews(item), getAdSettings(), newsComments(item.id), currentUser()]);
+  const user = await currentUser();
+  const target = parseTarget(`n${item.id}`)!;
+  const [related, ads, chat] = await Promise.all([relatedMangaForNews(item), getAdSettings(), latest(target, user?.id ?? null, null)]);
   const problem = postingProblem(user);
 
   const published = new Intl.DateTimeFormat("tr-TR", {
@@ -154,24 +156,14 @@ export default async function NewsDetailPage({ params }: Props) {
         </article>
       </PageBand>
 
-      <PageBand tone="wh" ariaLabelledBy="haber-yorumlari" className="talk-stage border-t border-[var(--glass-border)]">
-        <section className="mx-auto max-w-3xl space-y-5">
-          <h2 id="haber-yorumlari" className="mag-section-h2">Okur yorumları ({comments.length})</h2>
-          {comments.length > 0 ? (
-            <TalkList>
-              {comments.map((p) => (
-                <PostItem key={p.id} p={p} viewerId={user?.id ?? null} readUpTo={0} anchor={`yorum-${p.id}`} />
-              ))}
-            </TalkList>
-          ) : (
-            <p className="text-sm text-muted">Bu haber hakkında ne düşünüyorsun? İlk yorumu sen yaz.</p>
-          )}
-          {problem ? (
-            <CannotPost problem={problem} back={`/haberler/${item.slug}`} />
-          ) : (
-            <CommentForm target="news" targetId={item.id} handle={user?.handle ?? null} placeholder="Bu haber hakkında ne düşünüyorsun?" />
-          )}
-        </section>
+      <PageBand tone="wh" className="border-t border-[var(--glass-border)]">
+        <div id="haber-yorumlari" className="mx-auto max-w-3xl scroll-mt-20">
+          <ChatRoom
+            embed room={target.key} initial={chat} people={[]} me={user ? { handle: user.handle, admin: user.role === "admin" } : null}
+            problem={problem} back={`/haberler/${item.slug}`} readUpTo={0} maxVolume={0} lastRead={null} muted={false} now={chat.cursor}
+            info={{ id: null, title: "Okur sohbeti", sub: "Bu haber hakkında ne düşünüyorsun?", icon: "📰", cover: null, kind: "news", intro: null, link: null, pinned: false, locked: false, hidden: false }}
+          />
+        </div>
       </PageBand>
 
       {/* Haberle İlgili Mangalar — Sarı Kâğıt Bandı */}

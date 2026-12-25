@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { rows } from "@/db/client";
 import { allow, currentUser, requireAdmin } from "@/lib/auth";
 import {
-  addPost, createThread, fileReport, isReportTarget, moderateContent, notifyOwners, postingProblem, rateProblem, setHelpful, setThreadFlags,
+  addReviewReply, createThread, fileReport, isReportTarget, moderateContent, notifyOwners, postingProblem, rateProblem, setHelpful, setThreadFlags,
 } from "@/lib/community";
 import {
   AXES, LIMITS, MODERATION_MESSAGE, cleanRating, cleanSpoiler, cleanText, isReportReason, moderate, type Ratings,
@@ -78,28 +78,20 @@ export async function toggleHelpful(reviewId: number, on: boolean): Promise<{ co
   return r ?? { error: "Kendi incelemene oy veremezsin." };
 }
 
-/* ---------- Yorum (başlık, haber ya da inceleme altına) ---------- */
+/* ---------- İncelemeye cevap ---------- */
 
 export async function addComment(_: ActionState, f: FormData): Promise<ActionState> {
-  const kind = str(f, "target");
   const targetId = id(f, "targetId");
-  if (!targetId || !["thread", "news", "review"].includes(kind)) return { error: "Geçersiz istek." };
+  if (!targetId) return { error: "Geçersiz istek." };
   const w = await writer();
   if ("error" in w) return { error: w.error };
   const body = cleanText(f.get("body"), LIMITS.post);
   const issue = moderate(body);
   if (issue) return { error: MODERATION_MESSAGE[issue] };
-  const spoilerUpTo = cleanSpoiler(f.get("spoiler"));
-
-  if (kind === "thread") {
-    const [t] = await rows<{ locked: boolean; hidden: boolean }>(sql`SELECT locked, hidden FROM threads WHERE id = ${targetId}`);
-    if (!t || t.hidden) return { error: "Başlık bulunamadı." };
-    if (t.locked) return { error: "Bu başlık yorumlara kapatılmış." };
-  }
-  const href = await addPost(w.user, kind === "thread" ? { threadId: targetId } : kind === "news" ? { newsId: targetId } : { reviewId: targetId }, body, spoilerUpTo);
-  if (!href) return { error: "Hedef bulunamadı." };
+  const href = await addReviewReply(w.user, targetId, body, cleanSpoiler(f.get("spoiler")));
+  if (!href) return { error: "İnceleme bulunamadı." };
   revalidatePath(href.split("#")[0]);
-  return { ok: "Yorumun yayında.", href };
+  return { ok: "Cevabın yayında.", href };
 }
 
 /* ---------- Başlık açma ---------- */
@@ -108,7 +100,9 @@ export async function openThread(_: ActionState, f: FormData): Promise<ActionSta
   const seriesId = id(f, "seriesId");
   const volumeId = id(f, "volumeId");
   const kind = str(f, "kind") === "question" ? "question" : "discussion";
-  if (!seriesId) return { error: "Seri bulunamadı." };
+  // Serisiz açılan sohbet, oda listesinde genel konu olarak görünür.
+  const free = kind === "discussion" && str(f, "genel") === "1" && !seriesId;
+  if (!seriesId && !free) return { error: "Seri bulunamadı." };
   if (kind === "question" && !volumeId) return { error: "Cilt bulunamadı." };
   const w = await writer();
   if ("error" in w) return { error: w.error };
@@ -120,7 +114,8 @@ export async function openThread(_: ActionState, f: FormData): Promise<ActionSta
   if (kind === "question" && !allow(`soru:${w.user.id}`, 3, 1440)) {
     return { error: "Günde en fazla 3 soru sorabilirsin; sahiplerini bunaltmayalım 🙂" };
   }
-  const [ok] = await rows<{ slug: string }>(sql`
+  if (free && !allow(`oda:${w.user.id}`, 3, 1440)) return { error: "Günde en fazla 3 yeni sohbet açabilirsin." };
+  const [ok] = free ? [{ slug: null }] : await rows<{ slug: string }>(sql`
     SELECT s.slug FROM series s WHERE s.id = ${seriesId}
       AND (${volumeId}::int IS NULL OR EXISTS (SELECT 1 FROM volumes v WHERE v.id = ${volumeId} AND v.series_id = s.id))`);
   if (!ok) return { error: "Seri bulunamadı." };
@@ -128,7 +123,7 @@ export async function openThread(_: ActionState, f: FormData): Promise<ActionSta
     userId: w.user.id, seriesId, volumeId: kind === "question" ? volumeId : null, kind, title, body, spoilerUpTo: cleanSpoiler(f.get("spoiler")),
   });
   if (kind === "question" && volumeId) await notifyOwners(w.user, volumeId, threadId, title);
-  revalidatePath(`/seri/${ok.slug}/tartisma`);
+  if (ok.slug) revalidatePath(`/seri/${ok.slug}/tartisma`);
   redirect(`/tartisma/${threadId}`);
 }
 

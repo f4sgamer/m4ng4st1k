@@ -1,3 +1,4 @@
+import { cleanChatMedia } from "./chat-media";
 import { ensureReleaseThreads } from "./community";
 
 const g = globalThis as unknown as { __mangastikCommunityStarted?: boolean; __mangastikCommunityTimer?: ReturnType<typeof setTimeout> };
@@ -9,6 +10,8 @@ function schedule(ms: number) {
     try {
       const n = await ensureReleaseThreads();
       if (n) console.log(`[Topluluk] ${n} çıkış günü başlığı açıldı`);
+      const m = await cleanChatMedia();
+      if (m) console.log(`[Topluluk] ${m} kullanılmayan sohbet görseli silindi`);
     } catch (e) {
       console.error("[Topluluk zamanlayıcı] hata:", e instanceof Error ? e.message : e);
     } finally {

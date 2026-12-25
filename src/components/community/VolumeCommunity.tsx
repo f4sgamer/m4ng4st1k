@@ -119,7 +119,7 @@ export async function VolumeCommunity({
                             </TalkList>
                           </div>
                         )}
-                        {!problem && <div className="mt-2"><CommentForm target="review" targetId={r.id} maxVolume={series.volumes} placeholder="Bu incelemeye cevap yaz…" compact /></div>}
+                        {!problem && <div className="mt-2"><CommentForm targetId={r.id} maxVolume={series.volumes} placeholder="Bu incelemeye cevap yaz…" /></div>}
                       </details>
                     )}
                   </li>

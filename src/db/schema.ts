@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, uniqueIndex, uuid,
+  boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, serial, text, timestamp, uniqueIndex, uuid, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 // Bütün para alanları KURUŞ cinsinden tamsayıdır.
@@ -806,15 +806,18 @@ export const reviewVotes = pgTable("review_votes", {
 
 /**
  * Seri tartışma başlıkları.
- * kind: "discussion" (kullanıcı başlığı), "release" (çıkış günü, otomatik), "question" (cilt sahiplerine soru), "club" (Ayın Serisi)
+ * kind: "discussion" (kullanıcı başlığı), "release" (çıkış günü, otomatik), "question" (cilt sahiplerine soru), "club" (Ayın Serisi), "room" (genel sohbet odası; seriye bağlı değildir)
  * userId null ise başlığı Mangastik açmıştır.
  */
 export const threads = pgTable("threads", {
   id: serial("id").primaryKey(),
-  seriesId: integer("series_id").notNull().references(() => series.id, { onDelete: "cascade" }),
+  seriesId: integer("series_id").references(() => series.id, { onDelete: "cascade" }),
   volumeId: integer("volume_id").references(() => volumes.id, { onDelete: "cascade" }),
   userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   kind: text("kind").notNull().default("discussion"),
+  /** Genel odaların sabit anahtarı ve simgesi. */
+  roomKey: text("room_key").unique("threads_room_key_uq"),
+  icon: text("icon"),
   title: text("title").notNull(),
   body: text("body"),
   spoilerUpTo: integer("spoiler_up_to"),
@@ -841,14 +844,53 @@ export const posts = pgTable("posts", {
   body: text("body").notNull(),
   spoilerUpTo: integer("spoiler_up_to"),
   hidden: boolean("hidden").notNull().default(false),
+  /** Alıntılanan mesaj */
+  replyTo: integer("reply_to").references((): AnyPgColumn => posts.id, { onDelete: "set null" }),
+  /** Görsel, GIF, çıkartma, manga kartı, anket. Bkz. lib/chat-shared Media. */
+  media: jsonb("media"),
+  editedAt: ts("edited_at"),
+  /** Yazarı silince dolar (hidden da true olur). */
+  deletedAt: ts("deleted_at"),
+  /** Düzenleme, silme ve tepkide ilerler; canlı sohbet yalnızca değişenleri bununla çeker. */
+  updatedAt: ts("updated_at").notNull().defaultNow(),
   createdAt: createdAt(),
 }, (t) => [
+  index("posts_thread_upd_idx").on(t.threadId, t.updatedAt),
+  index("posts_news_upd_idx").on(t.newsId, t.updatedAt),
+  index("posts_reply_idx").on(t.replyTo),
   index("posts_thread_idx").on(t.threadId, t.createdAt),
   index("posts_news_idx").on(t.newsId, t.createdAt),
   index("posts_review_idx").on(t.reviewId, t.createdAt),
   index("posts_user_idx").on(t.userId, t.createdAt),
   check("posts_one_target", sql`num_nonnulls(thread_id, news_id, review_id) = 1`),
 ]);
+
+/** Mesaj tepkileri. Anket oyları da burada tutulur: emoji = "oy:0", "oy:1"… */
+export const postReactions = pgTable("post_reactions", {
+  postId: integer("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  emoji: text("emoji").notNull(),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ name: "post_reactions_pk", columns: [t.postId, t.userId, t.emoji] })]);
+
+/** Kullanıcının bir sohbette en son gördüğü mesaj ve sessize alma tercihi. */
+export const threadReads = pgTable("thread_reads", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  threadId: integer("thread_id").notNull().references(() => threads.id, { onDelete: "cascade" }),
+  lastPostId: integer("last_post_id").notNull().default(0),
+  muted: boolean("muted").notNull().default(false),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ name: "thread_reads_pk", columns: [t.userId, t.threadId] }), index("thread_reads_thread_idx").on(t.threadId)]);
+
+/** Sohbete yüklenen görseller. postId boşsa henüz gönderilmemiştir; bir gün sonra silinir. */
+export const chatUploads = pgTable("chat_uploads", {
+  name: text("name").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  postId: integer("post_id").references(() => posts.id, { onDelete: "set null" }),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  createdAt: createdAt(),
+}, (t) => [index("chat_uploads_post_idx").on(t.postId)]);
 
 /** Sitenin geneli için bildirimler (pazar bildirimlerinden ayrı). */
 export const notifications = pgTable("notifications", {

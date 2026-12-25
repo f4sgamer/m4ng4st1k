@@ -47,8 +47,12 @@ export function cleanText(v: unknown, max: number): string {
   return v
     .normalize("NFC")
     .replace(/\r\n?/g, "\n")
+    // Bileşik emojilerdeki (👩‍🚀, ❤️‍🔥) görünmez birleştirici korunur; başka yerdeki görünmez karakterler atılır.
+    .replace(/\uE000/g, "")
+    .replace(/(\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]?)\u200D(?=\p{Extended_Pictographic})/gu, "$1\uE000")
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‏‪-‮⁦-⁩]/g, "")
+    .replace(/\uE000/g, "\u200D")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim()

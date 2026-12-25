@@ -522,6 +522,7 @@ function MenuSheet({
   onClose: () => void;
 }) {
   const tiles = [
+    { href: "/sohbet", label: "Sohbet", icon: I.chat },
     { href: "/kesfet", label: "Keşfet", icon: I.compass },
     { href: "/takvim", label: "Takvim", icon: I.calendar },
     { href: "/haberler", label: "Haberler", icon: I.news },
@@ -806,7 +807,7 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
   const menuOn = menuOpen || (isMenuPage && !overlayOpen);
 
   return (
-    <div data-mobile-chrome className="md:hidden">
+    <div data-mobile-chrome data-in-room={/^\/tartisma\/\d+/.test(here) ? "" : undefined} className="md:hidden">
       <SearchOverlay open={searchOpen} inputRef={searchInputRef} onClose={closeSearch} />
 
       {/* Menü çekmecesi: barın hemen üstünde, alttan kayarak açılır */}

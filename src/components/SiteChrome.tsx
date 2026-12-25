@@ -33,9 +33,11 @@ function ChromeInner({
   children,
 }: ShellProps & { pathname: string }) {
   const isHome = pathname === "/";
+  // Sohbet ekranı uygulama gibi davranır: altbilgi yok, sayfa değil mesajlar kayar.
+  const chat = /^\/tartisma\/\d+/.test(pathname) ? "mag-chat mag-chat-room" : pathname === "/sohbet" ? "mag-chat" : "";
 
   return (
-    <div className={`mag-shell ${isHome ? "mag-home" : ""}`}>
+    <div className={`mag-shell ${isHome ? "mag-home" : ""} ${chat}`}>
       <header className="mag-topbar">
         <div className="mag-in">
           <div className="mag-bar">
@@ -74,7 +76,13 @@ function ChromeInner({
               <div className={isHome ? "hidden" : "hidden md:block"}>
                 <HeaderSearch />
               </div>
-              <ThemeToggle />
+              {/* Telefonda tema düğmesi Menü çekmecesinde de var; girişliyken burada yer açılır */}
+              <span className={user ? "hidden sm:contents" : "contents"}><ThemeToggle /></span>
+              <Link href="/sohbet" className="mag-ico" aria-label="Sohbet odaları" title="Sohbet" aria-current={chat ? "page" : undefined}>
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5zM8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01" />
+                </svg>
+              </Link>
               {user && (
                 <Link
                   href="/bildirimler"
@@ -102,7 +110,7 @@ function ChromeInner({
         {children}
       </main>
 
-      <footer className="mag-ft">
+      {!chat && <footer className="mag-ft">
         <div className="mag-in">
           <nav aria-label="Alt menü">
             <Link href="/manga">Seriler</Link>
@@ -110,6 +118,7 @@ function ChromeInner({
             <Link href="/haberler">Haberler</Link>
             <Link href="/anime-fuarlari">Anime Fuarları</Link>
             <Link href="/topluluk">Topluluk</Link>
+            <Link href="/sohbet">Sohbet</Link>
             <Link href="/kesfet">Keşfet</Link>
             <Link href="/tur">Manga Türleri</Link>
             <Link href="/oneri-asistani">Öneri Asistanı</Link>
@@ -145,7 +154,7 @@ function ChromeInner({
             </span>
           </div>
         </div>
-      </footer>
+      </footer>}
     </div>
   );
 }

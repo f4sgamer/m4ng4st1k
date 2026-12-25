@@ -33,6 +33,8 @@ export default function Privacy() {
           <p>
             Cilt değerlendirmeleri, yorumlar ve tartışma başlıkları seçtiğin kullanıcı adıyla herkese açık yayımlanır. Değerlendirdiğin cilt kitaplığındaysa yanında &ldquo;Kitaplığında var&rdquo; rozeti görünür.
             Bir cilt hakkında soru sorulduğunda, o cildi kitaplığında tutan bazı kullanıcılara bildirim gider; soran kişiye kimin bildirim aldığı gösterilmez. Rafın gizliyse kullanıcı adın rafına bağlanmaz ve takip akışlarında görünmezsin.
+            Sohbete eklediğin görseller herkese açıktır; yüklenirken yeniden kodlanır, konum ve cihaz bilgileri silinir. Mesajını sildiğinde metni ve görseli de silinir.
+            Bir sohbeti açık tuttuğunda kullanıcı adın o sohbetin &ldquo;burada&rdquo; listesinde görünür; bu bilgi kaydedilmez. GIF&apos;ler nekos.best kaynağından Mangastik sunucusu üzerinden gelir, senin bilgilerin oraya gitmez.
             Şikâyet ve moderasyon kayıtları, hukuki yükümlülükler için saklanır.
           </p>
 

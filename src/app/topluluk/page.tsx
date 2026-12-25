@@ -5,6 +5,7 @@ import { Cover } from "@/components/Cover";
 import { Gated, Stars, ThreadList, UserTag } from "@/components/community/CommunityBits";
 import { PageBand, PageHero } from "@/components/PageBand";
 import { currentUser } from "@/lib/auth";
+import { roomList } from "@/lib/chat";
 import { clubThread, readMap, recentReviews, recentThreads, topContributors } from "@/lib/community";
 import { timeAgo } from "@/lib/community-shared";
 import { pageMeta } from "@/lib/seo";
@@ -23,12 +24,13 @@ const COMMUNITY_BADGES = ["ilk-inceleme", "baski-uzmani", "cok-yardimci", "sohbe
 
 export default async function CommunityPage() {
   const user = await currentUser();
-  const [club, threads, reviews, top, insights] = await Promise.all([
+  const [club, threads, reviews, top, insights, rooms] = await Promise.all([
     clubThread(),
     recentThreads(20),
     recentReviews(9),
     topContributors(20),
     user ? shelfInsights(user.id) : Promise.resolve(null),
+    roomList(user?.id ?? null),
   ]);
   const progress = user ? await readMap(user.id, reviews.map((r) => r.seriesId)) : {};
   // Henüz değerlendirme yazmamış ve faydalı oyu almamış üyeler sıralamaya girmez.
@@ -44,7 +46,8 @@ export default async function CommunityPage() {
         subtitle="Çeviri ve baskı değerlendirmeleri, çıkış günü tartışmaları ve cilt sahiplerine sorular."
         actions={
           <>
-            {user && <Link href="/akis" className="btn-primary text-xs">Takip akışım</Link>}
+            <Link href="/sohbet" className="btn-primary text-xs">Sohbete gir</Link>
+            {user && <Link href="/akis" className="glass-btn text-xs">Takip akışım</Link>}
             <Link href="/topluluk/kurallar" className="glass-btn text-xs">Kurallar</Link>
           </>
         }
@@ -86,6 +89,21 @@ export default async function CommunityPage() {
         </PageBand>
       )}
 
+      <PageBand tone="gn" ariaLabelledBy="sohbet-odalari" innerClassName="space-y-4">
+        <h2 id="sohbet-odalari" className="mag-section-h2">Sohbet odaları</h2>
+        <ul className="ch-strip">
+          {rooms.filter((r) => r.kind === "room").map((r) => (
+            <li key={r.id}>
+              <Link href={`/tartisma/${r.id}`}>
+                <span aria-hidden>{r.icon}</span>
+                <b>{r.title}{r.unread > 0 && <i>{r.unread > 99 ? "99+" : r.unread}</i>}</b>
+                <small>{r.last ? `${r.last.handle}: ${r.last.text}` : "İlk mesajı sen yaz"}</small>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </PageBand>
+
       <PageBand tone="wh" innerClassName="grid gap-10 lg:grid-cols-[1fr_20rem]">
         <section aria-labelledby="son-basliklar" className="space-y-3">
           <h2 id="son-basliklar" className="mag-section-h2">Son hareketli başlıklar</h2>
@@ -123,7 +141,7 @@ export default async function CommunityPage() {
       </PageBand>
 
       {reviews.length > 0 && (
-        <PageBand tone="gn" innerClassName="space-y-4">
+        <PageBand tone="yl" innerClassName="space-y-4">
           <h2 className="mag-section-h2">Son baskı değerlendirmeleri</h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {reviews.map((r) => (

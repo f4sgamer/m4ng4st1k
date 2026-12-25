@@ -70,6 +70,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Klavye açılınca sohbetin yazma alanı klavyenin üstünde kalır.
+  interactiveWidget: "resizes-content",
   themeColor: "#f7f7fa",
 };
 

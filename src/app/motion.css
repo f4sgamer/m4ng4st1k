@@ -7,7 +7,7 @@
    =================================================================== */
 @layer components {
   /* ---------- Düğmeler: eğik panel silmesi + basınca yaylanma ---------- */
-  .btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .talk-send, .alarm-ok {
+  .btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .alarm-ok {
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -24,15 +24,14 @@
   .mag-sf button, .alarm-ok { --wipe: var(--mag-cover-bg); --wipe-ink: #fff; }
   .mag-cov .mag-sf button { --wipe: var(--mag-yellow); --wipe-ink: #15152b; }
   .share-btn { --wipe: #15152b; --wipe-ink: #fff; }
-  .talk-send { --wipe: var(--c-accent); --wipe-ink: var(--c-on-accent); }
 
-  :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .talk-send, .alarm-ok, .tab, .chip, .mag-ico, .mag-theme-btn, .vol:not(:disabled), .lib-chip):active:not(:disabled) {
+  :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .alarm-ok, .tab, .chip, .mag-ico, .mag-theme-btn, .vol:not(:disabled), .lib-chip):active:not(:disabled) {
     transform: scale(.94);
     transition-duration: .08s;
   }
 
   @media (hover: hover) and (pointer: fine) {
-    :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .talk-send, .alarm-ok)::before {
+    :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .alarm-ok)::before {
       content: "";
       position: absolute;
       z-index: -1;
@@ -41,8 +40,8 @@
       transform: translateX(-112%) skewX(-18deg);
       transition: transform .42s var(--ease-out);
     }
-    :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .talk-send, .alarm-ok):hover:not(:disabled) { color: var(--wipe-ink); }
-    :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .talk-send, .alarm-ok):hover:not(:disabled)::before { transform: translateX(0) skewX(-18deg); }
+    :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .alarm-ok):hover:not(:disabled) { color: var(--wipe-ink); }
+    :is(.btn-primary, .glass-btn, .mag-in1, .mag-go, .mag-sf button, .share-btn, .alarm-ok):hover:not(:disabled)::before { transform: translateX(0) skewX(-18deg); }
 
     .mag-bar-brand { transition: transform .4s var(--spring); transform-origin: 0 60%; }
     .mag-bar-brand:hover { transform: rotate(-2deg) scale(1.05); }

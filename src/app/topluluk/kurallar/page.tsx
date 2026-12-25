@@ -38,6 +38,12 @@ export default function RulesPage() {
             Türkçe manga yayıncılığı, eserleri yasal yollarla alan okurlar sayesinde ayakta kalıyor.
           </p>
 
+          <H>Görsel, GIF ve etiketler</H>
+          <p>
+            Sohbete kendi çektiğin fotoğrafları (rafın, yeni aldığın cilt) ekleyebilirsin. Manga sayfası taraması, çıplaklık, şiddet ya da başkasının izinsiz fotoğrafı paylaşılamaz.
+            Görseldeki spoiler için de spoiler seçeneğini kullan. Kimseyi rahatsız etmek için üst üste etiketleme.
+          </p>
+
           <H>4. Reklam ve spam</H>
           <p>Kendi ürününün, kanalının ya da ilanının tanıtımını yapma (ikinci el satışlar için <Link href="/ikinci-el" className="underline">İkinci El</Link> bölümü var). Bir mesajda en fazla 2 bağlantı paylaşılabilir; yeni hesaplar ilk gün sınırlı sayıda mesaj yazabilir.</p>
 
@@ -52,7 +58,7 @@ export default function RulesPage() {
 
           <H>Şikâyet ve kaldırma süreci</H>
           <p>
-            Her mesajın yanında <b>Şikâyet et</b> bağlantısı vardır. Şikâyetler yönetim paneline düşer ve en kısa sürede incelenir. Kurallara ya da hukuka aykırı bulunan içerik yayından kaldırılır,
+            Her mesajın menüsünde <b>Şikâyet et</b> seçeneği vardır (telefonda mesaja basılı tut). Şikâyetler yönetim paneline düşer ve en kısa sürede incelenir. Kurallara ya da hukuka aykırı bulunan içerik yayından kaldırılır,
             yazarına bilgi verilir. Mangastik, kullanıcı içerikleri bakımından 5651 sayılı Kanun kapsamında yer sağlayıcıdır; kişilik hakkı ihlali ve diğer hukuka aykırılık bildirimleri de aynı yoldan iletilebilir.
           </p>
           <p className="mt-4">

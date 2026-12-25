@@ -5,7 +5,7 @@ import { useActionState, useEffect, useMemo, useRef, useState, useTransition } f
 import {
   addComment, deleteReview, openThread, readAllNotifications, reportContent, saveReview, startClub, toggleHelpful, type ActionState,
 } from "@/app/topluluk/actions";
-import { Avatar } from "./Avatar";
+import { EmojiButton } from "@/components/chat/EmojiButton";
 import { AXES, LIMITS, REPORT_REASONS, REVIEW_PROMPTS, type Ratings } from "@/lib/community-shared";
 
 const Msg = ({ s }: { s: ActionState }) =>
@@ -216,11 +216,11 @@ export function ReportButton({ kind, targetId, loggedIn }: { kind: "review" | "p
 
 /* ---------- Spoiler seçimi ---------- */
 
-function SpoilerSelect({ maxVolume, small = false }: { maxVolume: number | null; small?: boolean }) {
+function SpoilerSelect({ maxVolume }: { maxVolume: number | null }) {
   return (
     <label className="flex items-center gap-2 text-xs font-bold">
-      {small ? "Spoiler" : "Spoiler:"}
-      <select name="spoiler" className={small ? "rounded-xl border-2 border-current/40 bg-transparent px-2 py-1 text-xs font-bold" : "mag-select text-xs"} defaultValue="">
+      Spoiler:
+      <select name="spoiler" className="mag-select text-xs" defaultValue="">
         <option value="">Yok</option>
         <option value="genel">Var (herkese gizle)</option>
         {maxVolume !== null && maxVolume > 0 &&
@@ -234,13 +234,10 @@ function SpoilerSelect({ maxVolume, small = false }: { maxVolume: number | null;
 
 /* ---------- Yorum formu ---------- */
 
-export function CommentForm({
-  target, targetId, maxVolume = null, placeholder = "Yorumunu yaz…", compact = false, handle = null,
-}: {
-  target: "thread" | "news" | "review"; targetId: number; maxVolume?: number | null; placeholder?: string; compact?: boolean; handle?: string | null;
-}) {
+export function CommentForm({ targetId, maxVolume = null, placeholder = "Cevabını yaz…" }: { targetId: number; maxVolume?: number | null; placeholder?: string }) {
   const [state, action, pending] = useActionState(addComment, {});
   const ref = useRef<HTMLFormElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
   const router = useRouter();
   useEffect(() => {
     if (state.ok) {
@@ -248,47 +245,15 @@ export function CommentForm({
       router.refresh();
     }
   }, [state, router]);
-  if (compact) {
-    return (
-      <form ref={ref} action={action} className="space-y-2">
-        <input type="hidden" name="target" value={target} />
-        <input type="hidden" name="targetId" value={targetId} />
-        <textarea name="body" required rows={2} maxLength={LIMITS.post} placeholder={placeholder} className="mag-input w-full" />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <SpoilerSelect maxVolume={target === "news" ? null : maxVolume} />
-          <button type="submit" disabled={pending} className="btn-primary text-xs disabled:opacity-50">{pending ? "Gönderiliyor…" : "Gönder"}</button>
-        </div>
-        <Msg s={state} />
-      </form>
-    );
-  }
-  // Sohbet tarzı yazma alanı: okurun avatarından çıkan bir konuşma balonu.
   return (
-    <form ref={ref} action={action} className="talk-row talk-row-me">
-      <Avatar handle={handle} />
-      <div className="talk-bubble talk-compose space-y-2">
-        <input type="hidden" name="target" value={target} />
-        <input type="hidden" name="targetId" value={targetId} />
-        <label className="sr-only" htmlFor={`yorum-${target}-${targetId}`}>Yorumun</label>
-        <textarea
-          id={`yorum-${target}-${targetId}`}
-          name="body"
-          required
-          rows={3}
-          maxLength={LIMITS.post}
-          placeholder={placeholder}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) e.currentTarget.form?.requestSubmit();
-          }}
-        />
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-current/25 pt-2">
-          <SpoilerSelect maxVolume={target === "news" ? null : maxVolume} small />
-          <button type="submit" disabled={pending} className="talk-send">
-            {pending ? "Gönderiliyor…" : "Gönder"}
-          </button>
-        </div>
-        <Msg s={state} />
+    <form ref={ref} action={action} className="space-y-2">
+      <input type="hidden" name="targetId" value={targetId} />
+      <textarea ref={area} name="body" required rows={2} maxLength={LIMITS.post} placeholder={placeholder} className="mag-input w-full" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex items-center gap-2"><EmojiButton area={area} /><SpoilerSelect maxVolume={maxVolume} /></span>
+        <button type="submit" disabled={pending} className="btn-primary text-xs disabled:opacity-50">{pending ? "Gönderiliyor…" : "Gönder"}</button>
       </div>
+      <Msg s={state} />
     </form>
   );
 }

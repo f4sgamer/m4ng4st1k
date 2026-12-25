@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { imgUrl } from "@/lib/chat-shared";
 import { ClubForm } from "@/components/community/CommunityForms";
 import { moderateAction, threadFlagsAction } from "@/app/topluluk/actions";
 import { moderationStats, openReports, recentThreads } from "@/lib/community";
@@ -49,6 +50,12 @@ export default async function AdminCommunityPage() {
                   {r.href && <Link href={r.href} className="book-a ml-auto">Yerinde gör →</Link>}
                 </div>
                 <p className="max-h-40 overflow-auto rounded-2xl border border-line p-2 text-sm whitespace-pre-line">{r.body ?? "(içerik silinmiş)"}</p>
+                {r.images.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {r.images.map((n) => <a key={n} href={imgUrl(n)} target="_blank" rel="noopener"><img src={imgUrl(n)} alt="Bildirilen görsel" className="h-28 rounded-xl" loading="lazy" /></a>)}
+                  </div>
+                )}
                 {r.details.length > 0 && <p className="text-xs text-muted">Açıklamalar: {r.details.join(" · ")}</p>}
                 <form action={moderateAction} className="flex flex-wrap gap-2">
                   <input type="hidden" name="kind" value={r.kind} />
@@ -70,7 +77,7 @@ export default async function AdminCommunityPage() {
             {threads.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-2 py-2">
                 <Link href={`/tartisma/${t.id}`} className="min-w-0 flex-1 truncate font-bold hover:underline">{t.title}</Link>
-                <span className="text-xs text-muted">{t.seriesTitle} · {t.postCount} yorum</span>
+                <span className="text-xs text-muted">{t.seriesTitle ?? "Genel"} · {t.postCount} mesaj</span>
                 {(["pinned", "locked"] as const).map((flag) => (
                   <form key={flag} action={threadFlagsAction}>
                     <input type="hidden" name="threadId" value={t.id} />
