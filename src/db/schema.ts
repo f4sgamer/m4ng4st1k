@@ -730,6 +730,13 @@ export const aiSettings = pgTable("ai_settings", {
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
+/** Bir kez uygulanan katalog düzeltmeleri; details geri izlemek için eski kayıtları tutar. */
+export const catalogFixes = pgTable("catalog_fixes", {
+  key: text("key").primaryKey(),
+  details: jsonb("details").notNull().default(sql`'[]'::jsonb`),
+  appliedAt: ts("applied_at").notNull().defaultNow(),
+});
+
 /** Yapay zekanın yaptığı her eşleştirme, yeni sayfa açma veya gizleme kararının geri alınabilir günlüğü. */
 export const aiMatchLogs = pgTable("ai_match_logs", {
   id: serial("id").primaryKey(),

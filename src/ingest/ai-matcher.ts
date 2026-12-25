@@ -4,7 +4,7 @@ import * as s from "@/db/schema";
 import { SHELF_ORDER } from "@/lib/shelf";
 import { fold, slugify } from "@/lib/text";
 import { applyGenres } from "./genres";
-import { contains, parseTitle, publisherKey, seriesKey, similarity } from "./parse";
+import { contains, parseTitle, publisherKey, resolveKnownSeries, seriesKey, similarity } from "./parse";
 import { matchAll, removeEmpty } from "./run";
 import { applyShelves, fillTones } from "./shelves";
 import { downloadCovers } from "./covers";
@@ -1246,7 +1246,18 @@ async function applyDecision(
       targetSeries = baseSeries;
     }
   } else {
-    // create_series
+    // create_series — "Noragami 5 Başıboş Tanrı" gibi başlıklar yeni seri değil, bilinen serinin cildidir.
+    if (!decision.editionTag && !decision.volumeNumber) {
+      const known = resolveKnownSeries(
+        cleanListingTitle(item.title, item.publisherName).cleaned,
+        cat.allSeries.filter((se) => se.publisherId === item.publisherId),
+      );
+      const vol = known && (cat.volumesBySeries.get(known.series.id) ?? []).find((v) => v.number === (known.number ?? 0));
+      const base = { confidence: Math.max(0.9, decision.confidence), reason: `“${known?.series.title}” serisinin cildi (ek açıklamalı başlık)` };
+      if (vol) return applyDecision(item, { kind: "match_volume", volumeId: vol.id, ...base }, engine, cat);
+      if (known?.number)
+        return applyDecision(item, { kind: "create_volume", seriesId: known.series.id, volumeNumber: known.number, label: null, editionTag: null, ...base }, engine, cat);
+    }
     const wantedTitle = decision.editionTag && !decision.seriesTitle.includes(decision.editionTag)
       ? `${decision.seriesTitle} (${decision.editionTag})`
       : decision.seriesTitle;
