@@ -109,6 +109,30 @@ export const seriesKey = (s: string) =>
     .replace(/^the /, "")
     .replace(/ /g, "") || fold(s);
 
+/** Sayıdan sonra gelirse o sayı cilt numarası değildir: "3 Adet", "10 Yıl". */
+const UNIT = /^(adet|kitap|cilt|yil|yas|bin|gun|kisi|kisilik|parca|lu|li|in|inci|uncu)\b/;
+/**
+ * Cilt numarası ortada kalan ya da sonuna yazar adı eklenen başlıkları bilinen seriye bağlar:
+ * "Noragami 5 Başıboş Tanrı" → Noragami 5, "GYO Junji İto" → GYO. Birden çok seriye uyarsa karar vermez.
+ */
+export function resolveKnownSeries<T extends { id: number; title: string; aliases: string[]; author: string | null }>(
+  title: string,
+  pool: T[],
+): { series: T; number: number | null } | null {
+  const named = (key: string, author = false) => pool.filter((x) => [x.title, ...x.aliases].some((n) => {
+    const k = seriesKey(n);
+    return k.length > 2 && (author ? !!x.author && key === k + seriesKey(x.author) : key === k);
+  }));
+  for (const m of title.matchAll(/\s[-–:]?\s*(\d{1,3})\s+(?=[-–:]?\s*\p{L})/gu)) {
+    const left = trimSep(title.slice(0, m.index));
+    if (!left || UNIT.test(fold(title.slice(m.index + m[0].length)))) continue;
+    const hit = named(seriesKey(left));
+    if (hit.length === 1) return { series: hit[0], number: Number(m[1]) };
+  }
+  const hit = named(seriesKey(title), true);
+  return hit.length === 1 ? { series: hit[0], number: null } : null;
+}
+
 /** 0..1 benzerlik (Dice, harf ikilileri) */
 export function similarity(a: string, b: string): number {
   const x = seriesKey(a), y = seriesKey(b);

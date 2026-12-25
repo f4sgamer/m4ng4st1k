@@ -1,5 +1,5 @@
 import { fold } from "@/lib/text";
-import { contains, isBoxSet, parseBoxSet, parseTitle, seriesKey, similarity } from "./parse";
+import { contains, isBoxSet, parseBoxSet, parseTitle, resolveKnownSeries, seriesKey, similarity } from "./parse";
 
 export type CatSeries = { id: number; title: string; aliases: string[]; publisherId: number; author: string | null };
 export type CatVolume = { id: number; seriesId: number; number: number; isbn: string | null; isSet?: boolean; label?: string | null };
@@ -63,6 +63,15 @@ export class Matcher {
       return { kind: "pending", candidates: [], reason: "cilt numarası yok" };
     }
     if (exact.size > 1) return { kind: "pending", candidates: this.cands([...exact].map((id) => [id, 0.9]), number), reason: "birden çok seri" };
+
+    if (p.number === null) {
+      const known = resolveKnownSeries(i.title, [...this.series.values()].filter((x) => x.publisherId === i.publisherId));
+      if (known) {
+        const v = this.vols.get(`${known.series.id}|${known.number ?? 0}`);
+        if (v) return { kind: "volume", volumeId: v, score: 0.95, reason: "seri+cilt (ek açıklamalı başlık)" };
+        if (known.number) return { kind: "newVolume", seriesId: known.series.id, number: known.number, label: null, score: 0.95, reason: "seri+cilt (ek açıklamalı başlık)" };
+      }
+    }
 
     const near: [number, number][] = [];
     for (const s of this.series.values()) {

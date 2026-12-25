@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { mergeRedirects } from "./src/ingest/series-merges";
 
 const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "postgres"],
@@ -13,6 +14,7 @@ const config: NextConfig = {
       { source: "/fuar-takvimi", destination: "/anime-fuarlari", permanent: true },
       // www alt alan adı tek adrese (kök alan adı) kalıcı yönlenir; kopya içerik oluşmaz.
       { source: "/:path*", has: [{ type: "host", value: "www.mangastik.com" }], destination: "https://mangastik.com/:path*", permanent: true },
+      ...mergeRedirects(),
     ];
   },
   images: {

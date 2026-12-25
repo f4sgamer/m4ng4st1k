@@ -110,6 +110,21 @@ describe("eşleştirme", () => {
     expect(m.decide({ ...inp, title: "Death Note Sert Kapaklı Kutulu Set" })).toMatchObject({ kind: "newVolume", isSet: true });
     expect(m.decide(inp)).toMatchObject({ kind: "volume", volumeId: 10 });
   });
+  it("numarası ortada kalan başlık yeni seri açmaz", () => {
+    const m = make();
+    m.addSeries({ id: 2, title: "Noragami", aliases: ["Başıboş Tanrı Noragami"], publisherId: 1, author: "Adaçitoka" });
+    m.addSeries({ id: 3, title: "GYO", aliases: [], publisherId: 1, author: "Junji İto" });
+    m.addSeries({ id: 4, title: "Kuroko'nun Basketbolu", aliases: [], publisherId: 1, author: null });
+    m.addVolume({ id: 25, seriesId: 2, number: 5, isbn: null });
+    m.addVolume({ id: 30, seriesId: 3, number: 0, isbn: null });
+    expect(m.decide({ ...inp, title: "Noragami 5 Başıboş Tanrı" })).toMatchObject({ kind: "volume", volumeId: 25 });
+    expect(m.decide({ ...inp, title: "Başıboş Tanrı Noragami 9 Adaçitoka" })).toMatchObject({ kind: "newVolume", seriesId: 2, number: 9 });
+    expect(m.decide({ ...inp, title: "Noragami - 6 Adaçitoka" })).toMatchObject({ kind: "newVolume", seriesId: 2, number: 6 });
+    expect(m.decide({ ...inp, title: "Kurokonun Basketbolu 7 Tadatoşi Fujimaki" })).toMatchObject({ kind: "newVolume", seriesId: 4, number: 7 });
+    expect(m.decide({ ...inp, title: "GYO Junji İto" })).toMatchObject({ kind: "volume", volumeId: 30 });
+    expect(m.decide({ ...inp, title: "Noragami 5 Başıboş Tanrı", publisherId: 2 })).toMatchObject({ kind: "newSeries" });
+    for (const t of ["Noragami 3 Adet Ayraç", "Cyberpunk 2077 Tesadüfe Yer Yok"]) expect(m.decide({ ...inp, title: t }).kind).not.toBe("newVolume");
+  });
   it("katalog dışı mağazada kutulu set seri açmaz", () => expect(make().decide({ ...inp, title: "JoJo Kutulu Set", publisherId: 3, catalogOnly: true })).toMatchObject({ kind: "pending" }));
   it("kutu set adı ve gösterimi", () => {
     expect(parseBoxSet("JoJo Part 1 + Part 2 Bunkobon Sert Kapaklı Kutulu Set")).toEqual({ series: "JoJo", label: "Part 1 + Part 2 Bunkobon Sert Kapaklı Kutulu Set", number: 1 });
