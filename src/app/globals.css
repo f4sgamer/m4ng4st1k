@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./library.css";
 @import "./motion.css";
+@import "./home.css";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
@@ -457,7 +458,6 @@
   /* Arama önerileri panonun dışına taşabilsin */
   section.mag-cov:focus-within { overflow: visible; }
   section.mag-cov .mag-panels { border-radius: 0 0 var(--r-xl) var(--r-xl); }
-  .mag-cov-date { padding-top: 22px; font-size: 14px; font-weight: 700; opacity: .9; }
   .mag-mast {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -830,7 +830,6 @@
     section.mag-cov { margin-top: 8px; width: calc(100% - 16px); border-radius: 22px; }
     section.mag-cov .mag-panels { border-radius: 0 0 22px 22px; }
     .mag-sec.mag-pk, section.mag-bot:not(.mag-subhero, .mag-band) { width: calc(100% - 16px); border-radius: 22px; }
-    .mag-cov-date { padding-top: 16px; font-size: 13px; }
     .mag-mast { padding-bottom: 16px; }
     .mag-panels { height: 400px; }
     .mag-pn { top: auto; bottom: auto; }

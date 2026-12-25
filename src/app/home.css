@@ -1,0 +1,94 @@
+/* ===================================================================
+   Ana sayfa: çizgi roman dergisi. Tam genişlik kırmızı kapak, renkli kâğıt bantlar,
+   köşeli kapaklar ve kalın bölüm çizgileri. Yalnızca ana sayfada (.mag-home) geçerlidir;
+   düzen ve hareketler globals.css / motion.css'ten gelir.
+   =================================================================== */
+.mag-home {
+  /* Dergide yuvarlak köşe yok */
+  --r-sm: 0px; --r-md: 0px; --r-lg: 0px; --r-xl: 0px;
+  --mag-pk-bg: #f3c9ca; --mag-pk-ink: #56101f; --mag-pk-tag-bg: #56101f;
+  --mag-yl-bg: #f3de8c; --mag-yl-ink: #2a2233;
+  --mag-bu-bg: #c4d8e2; --mag-bu-ink: #10284a;
+  --mag-gn-bg: #cbdec9; --mag-gn-ink: #143821;
+  --rule: color-mix(in srgb, currentColor 38%, transparent);
+}
+:root[data-theme="dark"] .mag-home {
+  --mag-pk-bg: #2a0f1a; --mag-pk-ink: #ffd2de; --mag-pk-tag-bg: #e1002d;
+  --mag-yl-bg: #25200f; --mag-yl-ink: #ffe78f;
+  --mag-bu-bg: #0e1f38; --mag-bu-ink: #bce1fc;
+  --mag-gn-bg: #0f291c; --mag-gn-ink: #b9f0cb;
+  --mag-ft-bg: #8f001d;
+}
+
+@layer components {
+  /* Üst çubuk kapağın parçasıdır: aynı kırmızı, sayfayla birlikte kayar */
+  .mag-shell.mag-home .mag-topbar { position: relative; background: var(--mag-cover-bg); color: var(--mag-cover-ink); border-bottom: 0; backdrop-filter: none; }
+  .mag-bar-date { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .mag-shell.mag-home .mag-bar { justify-content: space-between; }
+  .mag-shell.mag-home .mag-bar nav { margin-inline: auto; }
+  .mag-shell.mag-home .mag-bar nav a { color: var(--mag-cover-ink); }
+  .mag-shell.mag-home .mag-bar nav a::after { background: var(--mag-yellow); }
+  .mag-shell.mag-home :is(.mag-in1, .mag-ico) { background: var(--mag-in1-bg); color: var(--mag-in1-ink); border-color: var(--mag-in1-border); --wipe: var(--mag-yellow); --wipe-ink: #15152b; }
+  .mag-shell.mag-home .mag-theme-btn { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); }
+  .mag-shell.mag-home :is(.mag-theme-btn, .mag-ico):hover { background: var(--mag-yellow); color: #15152b; border-color: #15152b; }
+  .mag-shell.mag-home .mag-ico-n { background: var(--mag-yellow); color: #15152b; }
+
+  /* Kapak: kenardan kenara */
+  .mag-shell.mag-home section.mag-cov { width: 100%; margin: 0; border-radius: 0; }
+  .mag-shell.mag-home section.mag-cov .mag-panels { border-radius: 0; }
+  .mag-shell.mag-home .mag-mast { padding: 2px 0 22px; }
+  .mag-shell.mag-home .mag-logo { line-height: .98; }
+  .mag-shell.mag-home .mag-sf { padding: 0; border: 3px solid var(--mag-sf-border); }
+  .mag-shell.mag-home .mag-sf input { height: 50px; }
+  .mag-shell.mag-home .mag-bl, .mag-shell.mag-home .mag-bl::after { border-width: 3px; }
+
+  /* Kâğıt bantlar */
+  .mag-shell.mag-home .mag-sec { width: 100%; margin: 0; padding: 56px 0 60px; border-radius: 0; }
+  .mag-shell.mag-home .mag-sec.mag-pk { background: var(--mag-pk-bg); color: var(--mag-pk-ink); }
+  .mag-shell.mag-home .mag-sec.mag-yl { background: var(--mag-yl-bg); color: var(--mag-yl-ink); }
+  .mag-shell.mag-home .mag-sec.mag-bu { background: var(--mag-bu-bg); color: var(--mag-bu-ink); }
+  .mag-shell.mag-home .mag-sec.mag-gn { background: var(--mag-gn-bg); color: var(--mag-gn-ink); }
+  .mag-shell.mag-home .mag-sec.mag-wh { background: var(--mag-wh-bg); color: var(--mag-wh-ink); }
+  .mag-shell.mag-home .mag-sec.mag-wh + .mag-sec.mag-wh { border-top: 1px solid var(--glass-border); }
+
+  .mag-shell.mag-home .mag-hd h2 { font-size: clamp(26px, 3.6cqw, 46px); }
+  .mag-shell.mag-home .mag-hd h2::before { display: none; }
+
+  .mag-shell.mag-home .mag-cv { box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 55%, transparent); }
+  .mag-shell.mag-home .mag-tag { right: 0; top: 0; padding: 9px 13px; border-radius: 0; background: var(--mag-pk-tag-bg); color: var(--mag-pk-tag-ink); font-size: 21px; }
+
+  /* Listeler: üstte kalın mürekkep çizgisi, aralarda ince */
+  .mag-shell.mag-home .mag-toc li { border-top: 1px solid var(--rule); }
+  .mag-shell.mag-home .mag-toc:not(.mag-toc-grid) li:first-child, .mag-shell.mag-home .mag-toc-grid { border-top: 3px solid currentColor; }
+  .mag-shell.mag-home .mag-toc-grid li:nth-child(-n + 2) { border-top: 0; }
+  .mag-shell.mag-home :is(.mag-toc .mag-th, .mag-sets .mag-top) { border-radius: 0; }
+
+  /* Lacivert şerit ve kırmızı altbilgi */
+  .mag-shell.mag-home section.mag-bot { width: 100%; margin: 0; border-radius: 0; }
+  .mag-shell.mag-home .mag-ft { border-top: 0; background: var(--mag-ft-bg); color: var(--mag-ft-ink); }
+  .mag-shell.mag-home .mag-ft :is(p, a, button, .mag-ft-sub) { color: inherit; }
+  .mag-shell.mag-home .mag-ft nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .mag-shell.mag-home .mag-ft-sub { border-color: rgba(255, 255, 255, .25); color: rgba(255, 255, 255, .9); }
+
+  /* Dar masaüstünde menü sığsın diye tarih gizlenir (telefonda menü yok, tarih durur) */
+  @container (min-width: 768px) and (max-width: 1200px) {
+    .mag-shell.mag-home .mag-bar-date { display: none; }
+    .mag-shell.mag-home .mag-bar { gap: 12px; }
+    .mag-shell.mag-home .mag-bar nav { margin-left: -9px; min-width: 0; }
+    .mag-shell.mag-home .mag-bar nav a { padding: 0 9px; }
+    .mag-shell.mag-home .mag-bar nav a::after { left: 9px; right: 9px; }
+  }
+  @container (max-width: 1000px) {
+    .mag-shell.mag-home .mag-toc-grid li:nth-child(2) { border-top: 1px solid var(--rule); }
+    .mag-shell.mag-home .mag-sets a { border-top: 1px solid var(--rule); }
+    .mag-shell.mag-home .mag-sets a:first-child { border-top: 3px solid currentColor; }
+  }
+  @container (max-width: 640px) {
+    .mag-bar-date { font-size: 13px; }
+    .mag-shell.mag-home .mag-mast { padding-bottom: 16px; }
+    .mag-shell.mag-home .mag-sec { padding: 38px 0 42px; }
+    .mag-shell.mag-home .mag-tag { font-size: 17px; padding: 7px 10px; }
+    .mag-shell.mag-home .mag-sf input { height: 46px; }
+    .mag-shell.mag-home :is(.mag-b3, .mag-b4, .mag-b5) { border-width: 2px; }
+  }
+}

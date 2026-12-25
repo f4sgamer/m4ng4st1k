@@ -35,13 +35,17 @@ function ChromeInner({
   const isHome = pathname === "/";
 
   return (
-    <div className="mag-shell">
+    <div className={`mag-shell ${isHome ? "mag-home" : ""}`}>
       <header className="mag-topbar">
         <div className="mag-in">
           <div className="mag-bar">
-            <Link href="/" className="mag-bar-brand">
-              Mangastik
-            </Link>
+            {isHome ? (
+              <span className="mag-bar-date">{dateLabel}</span>
+            ) : (
+              <Link href="/" className="mag-bar-brand">
+                Mangastik
+              </Link>
+            )}
 
             <nav aria-label="Ana menü">
               {NAV_LINKS.map((item) => {
