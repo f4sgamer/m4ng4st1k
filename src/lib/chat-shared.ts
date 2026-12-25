@@ -20,7 +20,7 @@ export const ROOMS = [
   { key: "ne-okusam", icon: "pusula", title: "Ne okusam?", body: "Sevdiğin iki seriyi yaz, sıradakini birlikte bulalım." },
   { key: "firsatlar", icon: "indirim", title: "İndirim avcıları", body: "Yakaladığın indirimi, kargo müjdesini ve cüzdan yasını buraya bırak." },
   { key: "raflar", icon: "raf", title: "Rafını göster", body: "Raf, vitrin, yeni gelen kutu, ayraç… Fotoğrafını at, övelim." },
-  { key: "anime", icon: "ekran", title: "Anime köşesi", body: "Sezon animeleri, uyarlamalar, açılış şarkıları. Spoiler verirken ||gizle|| ya da spoiler düğmesini kullan." },
+  { key: "anime", icon: "ekran", title: "Anime köşesi", body: "Sezon animeleri, uyarlamalar, açılış şarkıları. Spoiler verirken artı menüsündeki Spoiler seçeneğini kullan." },
 ] as const;
 
 /* ---------- Mesaj ekleri ---------- */
@@ -86,6 +86,9 @@ export type RoomItem = {
   id: number; kind: string; icon: string | null; title: string; series: string | null; cover: string | null;
   last: { handle: string; text: string } | null; at: number; unread: number; muted: boolean; joined: boolean; pinned: boolean; locked: boolean; posts: number;
 };
+
+/** Sitenin açtığı sohbetlerde ilk mesajın yazarı. Kullanıcı adları küçük harfli olduğundan kimseyle çakışmaz. */
+export const SITE_NAME = "Mangastik";
 
 /** Bir ekin tek satırlık karşılığı (alıntı, oda listesi, bildirim). */
 export function mediaLabel(m: Media[] | null | undefined): string {

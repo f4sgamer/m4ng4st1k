@@ -7,7 +7,7 @@ import { reportContent, threadFlagsAction } from "@/app/topluluk/actions";
 import { Avatar } from "@/components/community/Avatar";
 import { CannotPost } from "@/components/community/CommunityForms";
 import {
-  QUICK, clock, dayKey, dayLabel, imgUrl, jumbo, mergeMsgs, plain, sameGroup, type ChatMsg, type MediaInput, type MsgPage,
+  QUICK, SITE_NAME, clock, dayKey, dayLabel, imgUrl, jumbo, mergeMsgs, plain, sameGroup, type ChatMsg, type MediaInput, type MsgPage,
 } from "@/lib/chat-shared";
 import { REPORT_REASONS } from "@/lib/community-shared";
 import { Composer, newId, type ComposerRef, type Draft } from "./Composer";
@@ -331,6 +331,12 @@ export function ChatRoom(p: Props) {
     return [...seen].map(([handle, pub]) => ({ handle, pub, here: here.people.includes(handle) })).sort((a, b) => Number(b.here) - Number(a.here));
   }, [msgs, p.people, here, me?.handle]);
   const all: { m: ChatMsg; state?: Pending["state"] }[] = [...msgs.map((m) => ({ m })), ...pend.map((x) => ({ m: x.m, state: x.state }))];
+  // Sohbeti açan yazı, en eski mesajların başında ilk mesaj olarak görünür (kaydı mesaj değil başlıktır; tepki ve alıntı almaz).
+  const intro = more ? null : info.intro;
+  if (intro?.text) {
+    const by = intro.by ?? SITE_NAME;
+    all.unshift({ m: { id: 0, handle: by, pub: false, staff: false, mine: by === me?.handle, body: intro.text, sp: null, at: intro.at, edited: false, del: false, media: [], re: null, rx: [], own: 0 } });
+  }
   const writing = Object.keys(typers).filter((h) => h !== me?.handle);
   const status = writing.length
     ? <span className="ch-typing">{writing.length > 2 ? "Birkaç kişi" : writing.join(" ve ")} yazıyor<i /><i /><i /></span>
@@ -361,12 +367,11 @@ export function ChatRoom(p: Props) {
       >
         <div className="ch-list">
           <div ref={top} className="ch-top">{more && <span className="ch-spin" aria-label="Eski mesajlar yükleniyor" />}</div>
-          {!more && info.intro && (
+          {intro && (
             <div className="ch-intro">
               <RoomFace icon={info.icon} cover={info.cover} kind={info.kind} big />
               <b>{info.title}</b>
-              {info.intro.text && <p>{info.intro.text}</p>}
-              {info.kind !== "room" && <small>{info.intro.by ? `@${info.intro.by}` : "Mangastik"} açtı · {dayLabel(info.intro.at, now)} {clock(info.intro.at)}</small>}
+              {!intro.text && info.kind !== "room" && <small>{intro.by ? `@${intro.by}` : SITE_NAME} açtı · {dayLabel(intro.at, now)} {clock(intro.at)}</small>}
               {info.link && <Link href={info.link.href} className="glass-btn text-xs">{info.link.label}</Link>}
             </div>
           )}
@@ -385,7 +390,7 @@ export function ChatRoom(p: Props) {
               </Fragment>
             );
           })}
-          {!all.length && canPost && (
+          {!msgs.length && !pend.length && canPost && (
             <div className="ch-empty">
               <p>{info.kind === "question" ? "Bu cilt sende varsa ilk cevabı sen yaz!" : "Buralar sessiz… Buzu sen kır!"}</p>
               <div>{["Selam!", "Şu an ne okuyorsunuz?", "Bunu bekliyordum!"].map((s) => <button key={s} type="button" className="chip" onClick={() => comp.current?.insert(s)}>{s}</button>)}</div>

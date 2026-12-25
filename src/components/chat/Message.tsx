@@ -3,7 +3,7 @@ import { ChartColumn, Check, Clapperboard, Clock, Ellipsis, EyeOff, LibraryBig, 
 import Link from "next/link";
 import { memo, useRef, useState } from "react";
 import { Avatar } from "@/components/community/Avatar";
-import { clock, gifUrl, imgUrl, jumbo, type ChatMsg, type Media } from "@/lib/chat-shared";
+import { clock, gifUrl, imgUrl, jumbo, SITE_NAME, type ChatMsg, type Media } from "@/lib/chat-shared";
 import { spoilerHidden, spoilerLabel } from "@/lib/community-shared";
 import { Mini } from "./Mini";
 import { RichText } from "./RichText";
@@ -158,7 +158,7 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
       <span className="ch-swipe" aria-hidden><Reply /></span>
       {!m.mine && (
         <span className="ch-av">
-          {first && <button type="button" onClick={() => on("etiket", m)} aria-label={`@${m.handle} kişisini etiketle`} tabIndex={-1}><Avatar handle={m.handle} size="sm" /></button>}
+          {first && (m.handle === SITE_NAME ? <Avatar handle={null} size="sm" /> : <button type="button" onClick={() => on("etiket", m)} aria-label={`@${m.handle} kişisini etiketle`} tabIndex={-1}><Avatar handle={m.handle} size="sm" /></button>)}
         </span>
       )}
       <div className="ch-col">
