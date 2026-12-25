@@ -56,6 +56,12 @@ export default function RulesPage() {
             Yayınevi, mağaza ya da rakip adına yönlendirilmiş, ücret karşılığı veya sahte değerlendirme yasaktır.
           </p>
 
+          <H>Yazdıklarından sen sorumlusun</H>
+          <p>
+            Sohbette, yorumlarda ve değerlendirmelerde paylaştığın her şeyin sorumluluğu sana aittir; bunlar Mangastik&apos;in görüşü değildir.
+            Ayrıntılar <Link href="/gizlilik#sohbet-sorumluluk" className="underline">sohbet sorumluluk reddinde</Link>.
+          </p>
+
           <H>Şikâyet ve kaldırma süreci</H>
           <p>
             Her mesajın menüsünde <b>Şikâyet et</b> seçeneği vardır (telefonda mesaja basılı tut). Şikâyetler yönetim paneline düşer ve en kısa sürede incelenir. Kurallara ya da hukuka aykırı bulunan içerik yayından kaldırılır,
