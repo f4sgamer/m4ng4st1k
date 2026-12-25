@@ -87,7 +87,8 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
   const [show, setShow] = useState(false);
   const row = useRef<HTMLDivElement>(null);
   const touch = useRef({ x: 0, y: 0, dx: 0, mode: "" as "" | "kaydir" | "iptal", timer: 0, tap: 0, held: false });
-  const veil = !show && spoilerHidden(m.sp, readUpTo, m.mine);
+  // Kapalı mesaj her okurun kendi ekranında, dokununca açılır; gönderen de dahil. Seçilen cilde kadar okumuş olana açık gelir.
+  const veil = !show && spoilerHidden(m.sp, readUpTo);
   const big = !m.media.length && !m.re && m.sp === null ? jumbo(m.body) : 0;
   const naked = big > 0 || m.media[0]?.t === "stk";
   const chips = m.rx.filter((r) => !r.e.startsWith("oy:"));
@@ -101,6 +102,9 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
       </div>
     );
   }
+
+  const content = <Attachments m={m} on={on} locked={!canPost || !real} />;
+  const words = m.body && <RichText text={m.body} me={me} shelves={shelves} />;
 
   // Dokunmatik: sağa kaydır = alıntıla, basılı tut = menü, çift dokun = ❤️
   const start = (e: React.TouchEvent) => {
@@ -141,7 +145,7 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
       row.current?.toggleAttribute("data-swipe", false);
       row.current?.style.setProperty("--dx", "0px");
       if (t.dx >= 52) on("alinti", m);
-    } else if (!t.mode && canPost && real && !(e.target as Element).closest("a,button")) {
+    } else if (!t.mode && canPost && real && !(e.target as Element).closest("a,button,[role=button]")) {
       if (e.timeStamp - t.tap < 300) { on("tepki", m, { emoji: "❤️" }); t.tap = 0; } else t.tap = e.timeStamp;
     }
     t.mode = "iptal";
@@ -175,19 +179,22 @@ export const Message = memo(function Message({ m, first, last, me, canPost, read
               <b>{m.re.mine ? "Sen" : m.re.handle}</b><span>{m.re.text}</span>
             </button>
           )}
-          {m.sp !== null && !veil && <span className="ch-splabel"><EyeOff /> {spoilerLabel(m.sp)}</span>}
+          {m.sp !== null && <span className="ch-splabel"><EyeOff /> {spoilerLabel(m.sp)}{veil && " · görmek için dokun"}</span>}
           {veil ? (
-            <button type="button" className="ch-veil" onClick={() => setShow(true)}>
-              <span aria-hidden><EyeOff /></span><b>{spoilerLabel(m.sp)}</b><small>Görmek için dokun</small>
-            </button>
+            <div
+              role="button" tabIndex={0} className="ch-veil" aria-label={`${spoilerLabel(m.sp)}, görmek için dokun`} onClick={() => setShow(true)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setShow(true); } }}
+            >
+              <div aria-hidden inert>
+                {m.media.length > 0 && <div className="ch-veil-m">{content}</div>}
+                {words && <p className="ch-text"><span className="ch-sp ch-sp-shut"><span>{words}</span></span></p>}
+              </div>
+              {m.media.length > 0 && <b aria-hidden>Spoiler</b>}
+            </div>
           ) : (
             <>
-              <Attachments m={m} on={on} locked={!canPost || !real} />
-              {m.body && (
-                <p className={`ch-text ${big ? `ch-big-${big}` : ""}`}>
-                  <RichText text={m.body} me={me} shelves={shelves} />
-                </p>
-              )}
+              {content}
+              {words && <p className={`ch-text ${big ? `ch-big-${big}` : ""}`}>{words}</p>}
             </>
           )}
           <span className="ch-time">

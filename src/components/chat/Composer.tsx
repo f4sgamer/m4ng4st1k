@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Avatar } from "@/components/community/Avatar";
-import { CHAT, snippet, type ChatMsg, type Media, type MediaInput } from "@/lib/chat-shared";
+import { CHAT, looksSpoiler, snippet, type ChatMsg, type Media, type MediaInput } from "@/lib/chat-shared";
 import type { MangaPick, PickTab } from "./Pickers";
 import { Overlay } from "./Overlay";
 
@@ -41,7 +41,11 @@ export function Composer({ ref, room, me, people, maxVolume, reply, edit, placeh
   onSend: (d: Draft) => void; onEdit: (body: string) => void; onCancel: () => void; onEditLast: () => void; onTyping: () => void;
 }) {
   const [text, setText] = useState("");
-  const [spoiler, setSpoiler] = useState("");
+  const [picked, setSpoiler] = useState("");
+  // Spoiler gibi duran mesaj kendiliğinden kapatılır; yazan ✕ ile kaldırırsa o mesajda bir daha önerilmez.
+  const [noAuto, setNoAuto] = useState(false);
+  const auto = !picked && !noAuto && !edit && looksSpoiler(text);
+  const spoiler = picked || (auto ? "genel" : "");
   const [ups, setUps] = useState<Up[]>([]);
   const [manga, setManga] = useState<MangaPick | null>(null);
   const [panel, setPanel] = useState<PickTab | null>(null);
@@ -134,12 +138,13 @@ export function Composer({ ref, room, me, people, maxVolume, reply, edit, placeh
   const can = !busy && (Boolean(text.trim()) || okUps.length > 0 || manga !== null || Boolean(edit?.media.length));
 
   const finish = (d: Omit<Draft, "reply" | "spoiler">, keepText = false) => {
-    onSend({ ...d, reply, spoiler });
+    onSend({ ...d, reply, spoiler: d.body ? spoiler : picked });
     if (!keepText) setText("");
     ups.forEach((u) => URL.revokeObjectURL(u.url));
     setUps([]);
     setManga(null);
     setSpoiler("");
+    if (!keepText) setNoAuto(false);
     setSug(null);
     typed.current = 0;
   };
@@ -227,10 +232,10 @@ export function Composer({ ref, room, me, people, maxVolume, reply, edit, placeh
           {spoiler && (
             <span className="ch-tag"><EyeOff />
               <select value={spoiler} onChange={(e) => setSpoiler(e.target.value)} aria-label="Spoiler düzeyi">
-                <option value="genel">Spoiler: herkese gizle</option>
+                <option value="genel">{auto ? "Spoiler algılandı" : "Spoiler: kapalı gönder"}</option>
                 {Array.from({ length: Math.min(maxVolume, 150) }, (_, i) => <option key={i} value={i + 1}>{i + 1}. cilde kadar spoiler</option>)}
               </select>
-              <button type="button" onClick={() => setSpoiler("")} aria-label="Spoiler işaretini kaldır"><X /></button>
+              <button type="button" onClick={() => { setSpoiler(""); setNoAuto(true); }} aria-label="Spoiler işaretini kaldır"><X /></button>
             </span>
           )}
         </div>

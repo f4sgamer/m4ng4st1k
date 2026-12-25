@@ -182,6 +182,18 @@ export function mentions(text: string): string[] {
   return [...found].slice(0, CHAT.mentions);
 }
 
+/* ---------- Spoiler tahmini ---------- */
+
+const SP_NOTICE = /^[^\p{L}]*(?:(?:dikkat|uyari|ufak|küçük|büyük|ağir|hafif|mini)[\s,:!.-]*)*spo(?:iler|yler|i)(?:\s+(?:uyarisi|alarmi|alert|içerir|içeriyor|var|geliyor|olabilir))?\s*(?:[:!)\]\n–—-]|\.{2,})(?=[\s\S]*\p{L})/u;
+const SP_EVENT = /(?<!\p{L})(?:ölüyor?|öldü|ölmüş|ölecek|öldürüyor?|öldürdü|öldürmüş|öldürülüyor|öldürüldü|diriliyor|dirildi|(?:ihanet|intihar|kurban) (?:ediyor|etti|etmiş|edecek)|hayatini kaybe(?:diyor|tti)|(?:hain|katil|kötü|babasi|annesi|kardeşi|abisi|oğlu|kizi) çik(?:iyor|ti|miş)|final(?:in)?de|son (?:bölüm|cilt)(?:de|te|ünde))(?!\p{L})(?!\s+m[iuü](?!\p{L}))/u;
+const SP_IDIOM = /(?<!\p{L})(?:(?:gülmekten|açliktan|sikintidan|sicaktan|soğuktan|meraktan|heyecandan)\s+öl|(?:telefon|şarj|bilgisayar|site|piyasa|cüzdan)\p{L}*\s+(?:öl|ihanet))/u;
+
+/** Mesaj spoiler gibi mi duruyor? Kesin bilgi değil, kelimelere dayalı tahmindir; yazan kişi işareti kaldırabilir. ||gizli|| parçalar sayılmaz. */
+export function looksSpoiler(body: string): boolean {
+  const s = body.replace(/\|\|[\s\S]+?\|\|/g, " ").toLocaleLowerCase("tr").replace(/ı/g, "i");
+  return SP_NOTICE.test(s) || (SP_EVENT.test(s) && !SP_IDIOM.test(s));
+}
+
 /* ---------- Emoji ---------- */
 
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji_Modifier}|[\u200d\ufe0f\u20e3]|[0-9#*]\ufe0f?\u20e3)+$/u;

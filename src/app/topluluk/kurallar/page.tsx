@@ -29,7 +29,7 @@ export default function RulesPage() {
           <H>2. Spoiler&apos;ı işaretle</H>
           <p>
             Hikâyeden bahsediyorsan spoiler seçeneğini kullan ve mümkünse <b>kaçıncı cilde kadar</b> spoiler içerdiğini seç. Mangastik, okurların okundu işaretlediği ciltlere bakarak
-            daha ilerisini anlatan yorumları otomatik bulanıklaştırır (spoiler kalkanı). İşaretlenmemiş spoiler şikâyet edilebilir.
+            daha ilerisini anlatan yorumları otomatik bulanıklaştırır (spoiler kalkanı). Sohbette spoiler gibi duran mesajların üstü kendiliğinden kapanır ve dokununca açılır; bu bir tahmindir, her spoiler&apos;ı yakalamaz. İşaretlenmemiş spoiler şikâyet edilebilir.
           </p>
 
           <H>3. Korsan bağlantı yok</H>

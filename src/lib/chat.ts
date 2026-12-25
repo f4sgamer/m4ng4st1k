@@ -5,7 +5,7 @@ import { allow, type User } from "./auth";
 import { isHere, publish } from "./chat-bus";
 import { dropUploads, gifSize } from "./chat-media";
 import {
-  CHAT, ROOMS, isEmoji, mentions, snippet, type ChatMsg, type Media, type MediaInput, type MsgPage, type RoomItem,
+  CHAT, ROOMS, isEmoji, looksSpoiler, mentions, snippet, type ChatMsg, type Media, type MediaInput, type MsgPage, type RoomItem,
 } from "./chat-shared";
 import { MODERATION_MESSAGE, cleanText, moderate } from "./community-shared";
 import { postingProblem } from "./community";
@@ -315,9 +315,9 @@ async function fanout(me: { id: string; handle: string }, t: Target, state: Targ
   for (const o of others) if (!muted.has(o.id)) await tell(o.id, t.kind === "t" ? "reply_thread" : "reply_news", `Yazdığın "${state.title}" sohbetinde yeni mesaj var`, state.href);
 }
 
-type Owned = { id: number; userId: string; threadId: number | null; newsId: number | null; media: Media[] | null; fresh: boolean; locked: boolean | null };
+type Owned = { id: number; body: string; sp: number | null; userId: string; threadId: number | null; newsId: number | null; media: Media[] | null; fresh: boolean; locked: boolean | null };
 const getOwned = async (id: number) => (await rows<Owned>(sql`
-  SELECT p.id, p.user_id AS "userId", p.thread_id AS "threadId", p.news_id AS "newsId", p.media, p.created_at > now() - ${`${CHAT.editHours} hours`}::interval AS fresh, t.locked
+  SELECT p.id, p.body, p.spoiler_up_to AS sp, p.user_id AS "userId", p.thread_id AS "threadId", p.news_id AS "newsId", p.media, p.created_at > now() - ${`${CHAT.editHours} hours`}::interval AS fresh, t.locked
   FROM posts p LEFT JOIN threads t ON t.id = p.thread_id
   WHERE p.id = ${id} AND NOT p.hidden AND p.review_id IS NULL AND coalesce(NOT t.hidden, true)`))[0] ?? null;
 const keyOf = (p: { threadId: number | null; newsId: number | null }) => (p.threadId ? `t${p.threadId}` : `n${p.newsId}`);
@@ -332,7 +332,9 @@ export async function editMsg(user: User, id: number, raw: unknown): Promise<{ o
   if (!body && !p.media?.length) return fail(MODERATION_MESSAGE.empty);
   const issue = body ? moderate(body) : null;
   if (issue) return fail(MODERATION_MESSAGE[issue]);
-  await rows(sql`UPDATE posts SET body = ${body}, edited_at = now(), updated_at = now() WHERE id = ${id} RETURNING id`);
+  // Sonradan spoiler eklenen mesajın üstü de kapanır; yazanın bilerek açık bıraktığı mesaja dokunulmaz.
+  const sp = p.sp ?? (looksSpoiler(body) && !looksSpoiler(p.body) ? 0 : null);
+  await rows(sql`UPDATE posts SET body = ${body}, spoiler_up_to = ${sp}, edited_at = now(), updated_at = now() WHERE id = ${id} RETURNING id`);
   publish(keyOf(p));
   return { ok: true };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STICKERS, isEmoji, jumbo, mentions, mergeMsgs, parseMedia, rich, snippet, type ChatMsg } from "./chat-shared";
+import { STICKERS, isEmoji, jumbo, looksSpoiler, mentions, mergeMsgs, parseMedia, rich, snippet, type ChatMsg } from "./chat-shared";
 import { parseTarget } from "./chat";
 import { cleanText } from "./community-shared";
 
@@ -36,6 +36,17 @@ describe("sohbet metni", () => {
   it("önizleme gizli metni göstermez", () => {
     expect(snippet("bak ||Griffith ölüyor||", null, null)).not.toContain("Griffith");
     expect(snippet("Griffith ölüyor", null, 5)).not.toContain("Griffith");
+  });
+});
+
+describe("spoiler tahmini", () => {
+  it("spoiler gibi duran mesajı yakalar", () => {
+    for (const t of ["SPOILER: Ace gidiyor", "[Spoiler] son sahne", "dikkat spoiler! Levi", "Büyük spoiler uyarısı: kaçıyorlar", "Ace ölüyor", "Griffith ihanet etti ya", "meğer babası çıktı adamın", "Finalde herkes barışıyor", "son bölümde tahta geçti"])
+      expect(looksSpoiler(t), t).toBe(true);
+  });
+  it("sıradan sohbeti kapatmaz", () => {
+    for (const t of ["selam", "spoiler verme lütfen", "spoiler var mı?", "spoiler", "Ace öldü mü?", "gülmekten öldüm", "telefonum öldü", "finali çok iyiydi", "sonunda kargo geldi", "indirim ne zaman bitiyor", "||Ace ölüyor|| okudunuz mu"])
+      expect(looksSpoiler(t), t).toBe(false);
   });
 });
 

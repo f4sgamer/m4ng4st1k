@@ -109,13 +109,15 @@
   .ch-at { padding: 0 4px; border-radius: 6px; background: color-mix(in srgb, var(--tone-bu) 20%, transparent); font-weight: 700; text-decoration: none !important; }
   .ch-at-me { background: var(--mag-yellow); color: #15152b; }
   .ch-sp { border-radius: 6px; }
-  button.ch-sp { background: var(--c-text); cursor: pointer; }
-  button.ch-sp span { opacity: 0; }
+  .ch-sp-shut { background: var(--c-text); -webkit-box-decoration-break: clone; box-decoration-break: clone; cursor: pointer; }
+  .ch-sp-shut > span { opacity: 0; }
   .ch-sp-open { background: color-mix(in srgb, currentColor 12%, transparent); }
   .ch-splabel { display: block; font-size: 11.5px; font-weight: 700; opacity: .75; }
-  .ch-veil { display: grid; justify-items: center; gap: 2px; min-width: 190px; padding: 14px 18px; border-radius: 12px; background: repeating-linear-gradient(-45deg, color-mix(in srgb, currentColor 9%, transparent) 0 7px, transparent 7px 14px); cursor: pointer; }
-  .ch-veil span { font-size: 24px; }
-  .ch-veil small { font-size: 12px; opacity: .75; }
+  .ch-veil { position: relative; cursor: pointer; }
+  .ch-veil-m { overflow: hidden; border-radius: 12px; }
+  .ch-veil-m > * { filter: blur(26px) saturate(1.2); }
+  .ch-veil > b { position: absolute; top: 50%; left: 50%; padding: 6px 14px; border-radius: 99px; background: rgba(8, 8, 18, .78); color: #fff; font-size: 13px; transform: translate(-50%, -50%); }
+  .ch-veil:focus-visible, .ch-sp-shut:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   .ch-gone { padding: 6px 12px; border: 1.5px dashed var(--c-line); border-radius: 15px; font-size: 13px; font-style: italic; color: var(--c-muted); }
   .ch-quote { --name: hsl(var(--h, 0) 62% 34%); display: block; width: 100%; margin: 3px 0 5px; padding: 5px 9px; border-left: 4px solid var(--name); border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); text-align: left; font-size: 13px; line-height: 1.35; cursor: pointer; }
   .ch-quote b { display: block; color: var(--name); }

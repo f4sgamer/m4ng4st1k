@@ -8,9 +8,13 @@ function Hidden({ children }: { children: React.ReactNode }) {
   return open ? (
     <span className="ch-sp ch-sp-open">{children}</span>
   ) : (
-    <button type="button" className="ch-sp" onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label="Spoiler, görmek için dokun">
+    <span
+      role="button" tabIndex={0} className="ch-sp ch-sp-shut" aria-label="Spoiler, görmek için dokun"
+      onClick={(e) => { e.stopPropagation(); setOpen(true); }}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(true); } }}
+    >
       <span aria-hidden inert>{children}</span>
-    </button>
+    </span>
   );
 }
 
