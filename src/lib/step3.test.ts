@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { completeSeries } from "./complete";
 import { filterUrl, parseFilters } from "./filters";
-import { dailySeries, lowest, priceLog } from "./history";
+import { dailySeries, lowest, priceLog, storeTrend } from "./history";
 
 const DAY = 86_400_000;
 
@@ -33,8 +33,23 @@ describe("fiyat geçmişi", () => {
     expect(at(98).s1).toBe(100);
     expect(at(98).s2).toBe(150);
     expect(at(100).s2).toBeNull();
-    expect(lowest(r)).toEqual({ price: 100, t: 98 * DAY });
+    expect(lowest(r)).toEqual({ price: 100, t: 98 * DAY, storeIds: [1] });
   });
+  it("mağaza eğilimi: dönem başına göre fark, stoksuz günler atlanır", () => {
+    const rows = [
+      { t: 1, s1: 200, s2: null, s3: 100, s4: 90 },
+      { t: 2, s1: 220, s2: 150, s3: 80, s4: 90 },
+      { t: 3, s1: 170, s2: 150, s3: 100, s4: null },
+    ];
+    expect(storeTrend(rows, 1)).toEqual({ id: 1, price: 170, last: 170, diff: -30, moved: true });
+    expect(storeTrend(rows, 2)).toEqual({ id: 2, price: 150, last: 150, diff: 0, moved: false });
+    // Oynayıp eski fiyatına dönen mağaza "değişmedi" sayılmaz.
+    expect(storeTrend(rows, 3)).toMatchObject({ diff: 0, moved: true });
+    expect(storeTrend(rows, 4)).toMatchObject({ price: null, last: 90, moved: false });
+    expect(storeTrend(rows, 9)).toEqual({ id: 9, price: null, last: null, diff: 0, moved: false });
+  });
+  it("en düşük fiyatı aynı gün paylaşan mağazaların hepsi döner", () =>
+    expect(lowest([{ t: 1, s1: 90, s2: 90 }, { t: 2, s1: 90, s2: 95 }])).toEqual({ price: 90, t: 1, storeIds: [1, 2] }));
   it("pencere öncesi kayıt ilk güne taşınır", () => expect(dailySeries([p(1, 1, 10, 50)], 30, now)).toHaveLength(30));
   it("boş", () => expect(dailySeries([], 30, now)).toEqual([]));
   it("tablo: yalnızca değişen günler, en yeni üstte, en ucuz işaretli", () => {
