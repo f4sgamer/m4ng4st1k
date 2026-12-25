@@ -62,7 +62,7 @@ export function MarketplaceLinks({
         </p>
       </div>
 
-      <ul className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+      <ul className="mt-3.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,15.5rem),1fr))] gap-2.5">
         {ordered.map((item) => {
           const isAmazon = item.slug === "amazon-tr";
           return (
@@ -81,28 +81,16 @@ export function MarketplaceLinks({
                   isAmazon ? "store-best-glow" : ""
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
                   <StoreLogo slug={item.slug} name={item.name} size="md" variant="full" />
-                  <span
-                    aria-hidden
-                    className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold ${
-                      isAmazon
-                        ? "border-[var(--c-drop)] bg-[var(--c-drop)] text-white dark:text-[#0b1f12]"
-                        : "border-[var(--mag-border)] bg-bg text-accent2"
-                    }`}
-                  >
-                    {item.directProduct ? "Ürüne git" : "Gör"}
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="min-w-0">
                     <p className="truncate text-sm font-extrabold text-ink">{item.name}</p>
-                    {isAmazon && <span className="mag-badge mag-badge-ok">Avantajlı Fiyat</span>}
+                    <p className="truncate text-xs font-semibold text-muted">{isAmazon ? "Prime ile hızlı teslimat" : item.badge}</p>
                   </div>
-                  <p className="truncate text-[11px] font-semibold text-muted">
-                    {isAmazon ? "Prime ile hızlı teslimat" : item.badge}
-                  </p>
                 </div>
+                <span aria-hidden className="store-go">
+                  <span className="truncate">{item.name} {item.directProduct ? "fiyatına git" : "fiyatını gör"}</span>
+                </span>
               </a>
             </li>
           );

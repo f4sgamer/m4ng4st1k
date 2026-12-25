@@ -39,17 +39,69 @@ export type VolumeSeriesInfo = {
 
 const PER_PAGE = 28;
 
-// Mağaza satırı: mobilde iki katman (üstte logo + ad/rozetler, altta fiyat + Git), sm ve üstünde tek satır.
-// Dar ekranda tek satıra sıkıştırmak mağaza adını "Ki…" diye kesiyor, rozetleri fiyatın üstüne bindiriyordu.
-const STORE_ROW = "flex flex-col gap-2.5 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4";
-const STORE_LEFT = "flex min-w-0 items-center gap-3 sm:flex-1";
-const STORE_RIGHT =
-  "flex items-center justify-between gap-3 border-t border-dashed border-[var(--mag-border)] pt-2.5 sm:ml-auto sm:shrink-0 sm:justify-end sm:border-t-0 sm:pt-0";
-
 function shippingLabel(n: number | null): { text: string; free: boolean } {
   if (n === 0) return { text: "Kargo dahil (Ücretsiz)", free: true };
-  if (n !== null && n > 0) return { text: `Kargo hariç (+${formatPrice(n)})`, free: false };
+  if (n !== null && n > 0) return { text: `Kargo hariç (+\u2060${formatPrice(n)})`, free: false };
   return { text: "Kargo hariç", free: false };
+}
+
+/** Düğmede kısa mağaza adı: "Athica (Destek Dükkan)" → "Athica mağazasına git", "Amazon.com.tr" → "Amazon mağazasına git" */
+const goLabel = (store: string) => `${store.replace(/\s*\(.*?\)\s*$/, "").replace(/\.com(\.tr)?$/i, "")} mağazasına git`;
+
+/**
+ * Mağaza kartı. Her mağaza kendi çerçevesindedir; fiyat adın hemen yanında durur ve düğmede mağazanın adı yazar.
+ * Telefonda düğme kartın altında tam genişliktir, geniş ekranda aynı satırın sonundadır.
+ */
+function StoreCard({
+  href,
+  slug,
+  name,
+  label,
+  price,
+  listPrice,
+  note,
+  noteGood = false,
+  badges,
+  highlight = false,
+  out = false,
+  onClick,
+}: {
+  href: string;
+  slug: string;
+  name: string;
+  /** Ekran okuyucu için kartın tamamını anlatan metin */
+  label: string;
+  price: React.ReactNode;
+  listPrice?: number | null;
+  note: string;
+  noteGood?: boolean;
+  badges?: React.ReactNode;
+  highlight?: boolean;
+  out?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <li className={`${highlight ? "store-best-glow" : ""} ${out ? "out" : ""}`}>
+      <a href={href} target="_blank" rel="sponsored nofollow noopener" onClick={onClick} aria-label={label} className="store-card">
+        <StoreLogo slug={slug} name={name} size="md" variant={slug === "amazon-tr" ? "full" : undefined} />
+        <span className="store-id">
+          <b>{name.replace(/\.com(\.tr)?$/i, "")}</b>
+          <span className={noteGood ? "text-drop" : "text-muted"}>{note}</span>
+        </span>
+        <span className="store-price">
+          <span className={`mag-price block ${highlight ? "text-drop" : "text-ink"}`}>{price}</span>
+          {listPrice ? <s className="block text-xs font-semibold text-muted">{formatPrice(listPrice)}</s> : null}
+        </span>
+        {badges && <span className="store-badges">{badges}</span>}
+        <span aria-hidden className="store-go">
+          <span className="truncate">{goLabel(name)}</span>
+          <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 5H5v14h14v-4M13 5h6v6M19 5l-9 9" />
+          </svg>
+        </span>
+      </a>
+    </li>
+  );
 }
 
 /**
@@ -483,7 +535,7 @@ export function VolumeDetailView({
                       rel="sponsored nofollow noopener"
                       className={`${amazonOffer || amazonLink ? "glass-btn" : "btn-primary"} w-full px-6 text-sm sm:w-auto`}
                     >
-                      Mağazaya git
+                      {goLabel(best.store)}
                     </a>
                   </div>
                 )
@@ -521,88 +573,37 @@ export function VolumeDetailView({
               <ul className="stores">
                 {/* 1. SIRA: AMAZON.COM.TR — FİYATI NE OLURSA OLSUN EN ÜSTTE */}
                 {amazonOffer ? (
-                  <li key={`amazon-offer-${amazonOffer.id}`} className="store-best-glow">
-                    <a
-                      href={`/git/${amazonOffer.id}`}
-                      target="_blank"
-                      rel="sponsored nofollow noopener"
-                      aria-label={`Amazon.com.tr: Avantajlı fiyat ${formatPrice(amazonOffer.price)}. Mağazaya git`}
-                      className={STORE_ROW}
-                    >
-                      <div className={STORE_LEFT}>
-                        <StoreLogo slug="amazon-tr" name={amazonOffer.store} size="md" variant="full" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="mag-badge mag-badge-ok">Avantajlı Fiyat</span>
-                            {amazonOffer.isPreorder && <span className="mag-badge mag-badge-preorder">Ön sipariş</span>}
-                          </div>
-                          <p
-                            className={`mt-0.5 text-xs font-semibold ${
-                              amazonShip?.free ? "text-drop" : "text-muted"
-                            }`}
-                          >
-                            {amazonShip?.text ?? "Prime ile hızlı teslimat"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className={STORE_RIGHT}>
-                        <div className="sm:text-right">
-                          <span className="mag-price block text-lg text-drop sm:text-xl">
-                            {formatPrice(amazonOffer.price)}
-                          </span>
-                          {amazonOffer.pct > 0 && amazonOffer.listPrice && (
-                            <span className="block text-[11px] font-semibold text-muted">
-                              <s>{formatPrice(amazonOffer.listPrice)}</s>
-                            </span>
-                          )}
-                        </div>
-                        <span
-                          aria-hidden
-                          className="inline-flex min-h-9 items-center bg-[var(--c-drop)] px-3 text-xs font-bold text-white dark:text-[#0b1f12]"
-                        >
-                          Git
-                        </span>
-                      </div>
-                    </a>
-                  </li>
+                  <StoreCard
+                    key={`amazon-offer-${amazonOffer.id}`}
+                    href={`/git/${amazonOffer.id}`}
+                    slug="amazon-tr"
+                    name={amazonOffer.store}
+                    label={`Amazon.com.tr: Avantajlı fiyat ${formatPrice(amazonOffer.price)}. Mağazaya git`}
+                    price={formatPrice(amazonOffer.price)}
+                    listPrice={amazonOffer.pct > 0 ? amazonOffer.listPrice : null}
+                    note={amazonShip?.text ?? "Prime ile hızlı teslimat"}
+                    noteGood={amazonShip?.free}
+                    highlight
+                    badges={
+                      <>
+                        <span className="mag-badge mag-badge-ok">Avantajlı Fiyat</span>
+                        {amazonOffer.isPreorder && <span className="mag-badge mag-badge-preorder">Ön sipariş</span>}
+                      </>
+                    }
+                  />
                 ) : amazonLink ? (
-                  <li key="amazon-tr-top" className="store-best-glow">
-                    <a
-                      href={amazonLink.href}
-                      target="_blank"
-                      rel="sponsored nofollow noopener"
-                      onClick={() => trackDirectClick(amazonLink)}
-                      aria-label={`Amazon.com.tr üzerinde ${subjectName} avantajlı fiyatını gör`}
-                      className={STORE_ROW}
-                    >
-                      <div className={STORE_LEFT}>
-                        <StoreLogo slug="amazon-tr" name={amazonLink.name} size="md" variant="full" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="mag-badge mag-badge-ok">Avantajlı Fiyat</span>
-                          </div>
-                          <p className="mt-0.5 text-xs font-semibold text-drop">
-                            Prime ile hızlı &amp; ücretsiz teslimat
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className={STORE_RIGHT}>
-                        <div className="sm:text-right">
-                          <span className="mag-price block text-base text-drop sm:text-lg">
-                            Avantajlı Fiyat
-                          </span>
-                        </div>
-                        <span
-                          aria-hidden
-                          className="inline-flex min-h-9 items-center bg-[var(--c-drop)] px-3 text-xs font-bold text-white dark:text-[#0b1f12]"
-                        >
-                          {amazonLink.directProduct ? "Ürüne git" : "Git"}
-                        </span>
-                      </div>
-                    </a>
-                  </li>
+                  <StoreCard
+                    key="amazon-tr-top"
+                    href={amazonLink.href}
+                    slug="amazon-tr"
+                    name={amazonLink.name}
+                    label={`Amazon.com.tr üzerinde ${subjectName} avantajlı fiyatını gör`}
+                    price={<span className="block text-base leading-tight">Avantajlı<br />Fiyat</span>}
+                    note="Prime ile hızlı & ücretsiz teslimat"
+                    noteGood
+                    highlight
+                    onClick={() => trackDirectClick(amazonLink)}
+                  />
                 ) : null}
 
                 {/* DİĞER MAĞAZALAR */}
@@ -610,58 +611,28 @@ export function VolumeDetailView({
                   const isBest = Boolean(best && o.id === best.id && o.inStock);
                   const ship = shippingLabel(o.shipping);
                   return (
-                    <li
+                    <StoreCard
                       key={o.id}
-                      className={`${!o.inStock ? "out" : ""} ${isBest && !amazonOffer && !amazonLink ? "store-best-glow" : ""}`}
-                    >
-                      <a
-                        href={`/git/${o.id}`}
-                        target="_blank"
-                        rel="sponsored nofollow noopener"
-                        aria-label={`${o.store}: ${formatPrice(o.price)}${o.inStock ? `, ${ship.text}` : ", stokta yok"}. Mağazaya git`}
-                        className={STORE_ROW}
-                      >
-                        <div className={STORE_LEFT}>
-                          <StoreLogo slug={o.storeSlug} name={o.store} size="md" />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="break-words text-sm font-extrabold text-ink sm:text-[0.95rem]">
-                                {o.store}
-                              </span>
-                              {isBest && <span className="mag-badge mag-badge-ok">En ucuz</span>}
-                              {o.isPreorder && <span className="mag-badge mag-badge-preorder">Ön sipariş</span>}
-                              {o.sponsored && <span className="mag-badge mag-badge-yl">Sponsorlu</span>}
-                            </div>
-                            <p
-                              className={`mt-0.5 text-xs font-semibold ${
-                                !o.inStock ? "text-muted" : ship.free ? "text-drop" : "text-muted"
-                              }`}
-                            >
-                              {!o.inStock ? "Stokta yok" : ship.text}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className={STORE_RIGHT}>
-                          <div className="sm:text-right">
-                            <span className={`mag-price block text-lg sm:text-xl ${isBest ? "text-drop" : "text-ink"}`}>
-                              {formatPrice(o.price)}
-                            </span>
-                            {o.inStock && o.pct > 0 && o.listPrice && (
-                              <span className="block text-[11px] font-semibold text-muted">
-                                <s>{formatPrice(o.listPrice)}</s>
-                              </span>
-                            )}
-                          </div>
-                          <span
-                            aria-hidden
-                            className="inline-flex min-h-9 items-center rounded-lg border border-[var(--glass-border)] bg-bg px-3 text-xs font-extrabold text-ink"
-                          >
-                            Git
-                          </span>
-                        </div>
-                      </a>
-                    </li>
+                      href={`/git/${o.id}`}
+                      slug={o.storeSlug}
+                      name={o.store}
+                      label={`${o.store}: ${formatPrice(o.price)}${o.inStock ? `, ${ship.text}` : ", stokta yok"}. Mağazaya git`}
+                      price={formatPrice(o.price)}
+                      listPrice={o.inStock && o.pct > 0 ? o.listPrice : null}
+                      note={o.inStock ? ship.text : "Stokta yok"}
+                      noteGood={o.inStock && ship.free}
+                      highlight={isBest}
+                      out={!o.inStock}
+                      badges={
+                        isBest || o.isPreorder || o.sponsored ? (
+                          <>
+                            {isBest && <span className="mag-badge mag-badge-ok">En ucuz</span>}
+                            {o.isPreorder && <span className="mag-badge mag-badge-preorder">Ön sipariş</span>}
+                            {o.sponsored && <span className="mag-badge mag-badge-yl">Sponsorlu</span>}
+                          </>
+                        ) : undefined
+                      }
+                    />
                   );
                 })}
                 {!otherOffers.length && !amazonOffer && !amazonLink && (
