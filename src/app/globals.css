@@ -86,7 +86,9 @@
   --top: #e1002d;
   --top-ink: #ffffff;
   --tag: #fdf1c4;
-  --chart-1: #e1002d; --chart-2: #0e2350; --chart-3: #0f7a3a; --chart-4: #b45309;
+  /* Fiyat grafiği: 8 renk de renk körlüğünde birbirinden ayrılır; tek tek değiştirmeyin. */
+  --chart-1: #0e54e1; --chart-2: #c36d00; --chart-3: #009a60; --chart-4: #ff4591;
+  --chart-5: #9a80de; --chart-6: #706300; --chart-7: #129db1; --chart-8: #af1371;
 
   /* Bileşen yüzey değişkenleri */
   --pill-bg: #ffffff;
@@ -214,7 +216,8 @@
   --top: #a80022;
   --top-ink: #ffffff;
   --tag: #2c2614;
-  --chart-1: #ff607d; --chart-2: #60a5fa; --chart-3: #4ade80; --chart-4: #ffd400;
+  --chart-1: #3ea0fc; --chart-2: #a14325; --chart-3: #62b642; --chart-4: #fc549a;
+  --chart-5: #5b50bb; --chart-6: #a37e16; --chart-7: #0cb2bd; --chart-8: #b15397;
 
   --pill-bg: #15152a;
   --pill-border: rgba(244, 242, 236, 0.2);

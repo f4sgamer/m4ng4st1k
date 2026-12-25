@@ -28,11 +28,31 @@ export function dailySeries(points: HistoryPoint[], days: number, now: number): 
   return out;
 }
 
-export function lowest(rows: ChartRow[]): { price: number; t: number } | null {
-  let best: { price: number; t: number } | null = null;
-  for (const r of rows) for (const [k, v] of Object.entries(r))
-    if (k !== "t" && v !== null && (!best || v < best.price)) best = { price: v, t: r.t };
+export function lowest(rows: ChartRow[]): { price: number; t: number; storeIds: number[] } | null {
+  let best: { price: number; t: number; storeIds: number[] } | null = null;
+  for (const r of rows) for (const [k, v] of Object.entries(r)) {
+    if (k === "t" || v === null) continue;
+    const id = Number(k.slice(1));
+    if (!best || v < best.price) best = { price: v, t: r.t, storeIds: [id] };
+    else if (v === best.price && r.t === best.t) best.storeIds.push(id);
+  }
   return best;
+}
+
+/** `price`: bugünkü fiyat (stokta yoksa null); `last`: görülen son fiyat; `diff`: dönemin ilk fiyatına göre fark; `moved`: dönemde fiyat hiç oynadı mı. */
+export type StoreTrend = { id: number; price: number | null; last: number | null; diff: number; moved: boolean };
+
+/** Bir mağazanın dönem başından bugüne fiyat değişimi; stokta olmadığı günler atlanır. */
+export function storeTrend(rows: ChartRow[], id: number): StoreTrend {
+  const seen = rows.map((r) => r[`s${id}`] ?? null).filter((x): x is number => x !== null);
+  const last = seen.at(-1) ?? null;
+  return {
+    id,
+    price: rows.at(-1)?.[`s${id}`] ?? null,
+    last,
+    diff: last === null ? 0 : last - seen[0],
+    moved: seen.some((x) => x !== seen[0]),
+  };
 }
 
 export type LogCell = { id: number; price: number | null; prev: number | null; changed: boolean };
