@@ -2,7 +2,7 @@
 @layer components {
   /* ---------- Çerçeve: sayfa değil mesajlar kayar ---------- */
   body:has(.mag-chat) { display: flex; flex-direction: column; height: 100dvh; min-height: 0; overflow: hidden; }
-  .mag-shell.mag-chat { flex: 1; min-height: 0; padding-bottom: 0; container-type: normal; }
+  .mag-shell.mag-chat { flex: 1; min-height: 0; padding-bottom: 0; }
   .mag-chat > main { min-height: 0; }
   .mag-chat > main > div { height: 100%; }
   .ch-shell { position: relative; display: grid; grid-template-columns: 21rem minmax(0, 1fr); height: 100%; background: var(--c-bg); color: var(--c-text); }
@@ -332,6 +332,7 @@
     .ch-shell { display: block; }
     .ch-side { height: 100%; border-right: 0; padding-bottom: calc(3.75rem + env(safe-area-inset-bottom)); }
     .ch-shell:not([data-room]) .ch-main { display: none; }
+    .mag-shell.mag-chat-room { container-type: normal; }
     .mag-chat-room .mag-topbar, [data-mobile-chrome][data-in-room] { display: none; }
     .ch-shell[data-room] { position: fixed; inset: 0 0 auto; z-index: 45; height: var(--vvh, 100dvh); transform: translateY(var(--vvt, 0)); }
     .ch-shell[data-room] .ch-main { height: 100%; }
