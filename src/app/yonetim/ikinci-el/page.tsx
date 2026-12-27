@@ -2,6 +2,7 @@ import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { rows } from "@/db/client";
 import { AdminForm } from "@/components/AdminForm";
+import { AdminTabs, pickTab, Stats } from "@/components/AdminTabs";
 import { requireAdmin } from "@/lib/auth";
 import { adminOrders } from "@/lib/market-orders";
 import { listCoupons, pendingTopups, revenueReport } from "@/lib/market-revenue";
@@ -14,8 +15,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminMarketPage({ searchParams }: { searchParams: Promise<{ gun?: string }> }) {
+export default async function AdminMarketPage({ searchParams }: { searchParams: Promise<{ gun?: string; sekme?: string }> }) {
   await requireAdmin();
+  const tab = pickTab((await searchParams).sekme, ["bekleyen", "gelir", "siparisler", "ilanlar", "kampanya"] as const);
   const days = [7, 30, 90, 365].includes(Number((await searchParams).gun)) ? Number((await searchParams).gun) : 30;
   const [rev, topups, orders, reports, coupons, listings] = await Promise.all([
     revenueReport(days),
@@ -42,31 +44,27 @@ export default async function AdminMarketPage({ searchParams }: { searchParams: 
   ];
 
   return (
-    <div className="space-y-8">
-      <section className="mag-panel space-y-4 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="mag-section-h2">İkinci El Gelir Panosu</h2>
-          <nav className="mag-tabs">
-            {[7, 30, 90, 365].map((d) => <Link key={d} href={`?gun=${d}`} className={`tab text-xs ${d === days ? "tab-on" : ""}`}>{d} gün</Link>)}
-          </nav>
-        </div>
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {tiles.map(([k, v, sub]) => (
-            <div key={k} className="rounded-2xl border border-line p-3">
-              <dt className="text-xs font-bold text-muted">{k}</dt>
-              <dd className="mt-0.5 font-display text-xl text-ink">{v}</dd>
-              {sub && <dd className="text-[11px] text-muted">{sub}</dd>}
-            </div>
-          ))}
-        </dl>
-        <p className="text-xs text-muted">Açık sipariş: {rev.open} · İncelemede: {rev.disputed}. Satış kazançları cüzdana yazılmaz; bakiye yalnızca onaylı yükleme, kupon ve yönetici tanımıyla artar.</p>
-        <AdminForm action={runMarketSweepNow} submit="Bakımı şimdi çalıştır (süresi dolan teklif/ilan, otomatik onay/iptal, Pro yenileme)" variant="secondary" />
-      </section>
+    <div className="space-y-4">
+      <AdminTabs base="/yonetim/ikinci-el" active={tab} tabs={[
+        { key: "bekleyen", label: "Bekleyenler", count: topups.length + disputes.length + reports.length }, { key: "gelir", label: "Gelir" },
+        { key: "siparisler", label: "Siparişler" }, { key: "ilanlar", label: "İlanlar" }, { key: "kampanya", label: "Kupon ve bakiye" },
+      ]} />
 
-      <section className="space-y-3">
+      {tab === "gelir" && <section className="space-y-4">
+        <div className="yp-bar justify-between">
+          <nav className="yp-bar" aria-label="Dönem">
+            {[7, 30, 90, 365].map((d) => <Link key={d} href={`?sekme=gelir&gun=${d}`} aria-current={d === days ? "page" : undefined} className={`glass-btn ${d === days ? "glass-btn-active" : ""}`}>{d} gün</Link>)}
+          </nav>
+          <span title="Süresi dolan teklif ve ilanlar, otomatik onay ve iptaller, Pro yenilemeleri"><AdminForm action={runMarketSweepNow} submit="Bakımı şimdi çalıştır" variant="secondary" /></span>
+        </div>
+        <Stats items={tiles} />
+        <p className="text-xs text-muted">Açık sipariş: {rev.open}, incelemede: {rev.disputed}. Satış kazançları cüzdana yazılmaz; bakiye yalnızca onaylı yükleme, kupon ve yönetici tanımıyla artar.</p>
+      </section>}
+
+      {tab === "bekleyen" && <section className="space-y-3">
         <h2 className="mag-section-h2">Bekleyen bakiye yüklemeleri ({topups.length})</h2>
         <p className="text-xs text-muted">Banka hesabında açıklamasında referans kodu olan havaleyi gördükten sonra onayla.</p>
-        <div className="mag-panel overflow-x-auto p-4">
+        <div className="yp-table">
           <table className="adm">
             <thead><tr><th>Referans</th><th>Kullanıcı</th><th>Tutar</th><th>Bonus</th><th>Tarih</th><th /></tr></thead>
             <tbody>
@@ -77,21 +75,21 @@ export default async function AdminMarketPage({ searchParams }: { searchParams: 
                   <td>{formatPrice(t.amount)}</td>
                   <td className="text-xs">{t.bonus ? `+${formatPrice(t.bonus)}` : "–"}</td>
                   <td className="text-xs text-muted">{new Date(t.createdAt).toLocaleString("tr-TR")}</td>
-                  <td className="flex flex-wrap gap-2">
-                    <AdminForm action={decideMarketTopup} submit="Onayla" plain values={{ id: t.id, approve: "1" }} />
-                    <AdminForm action={decideMarketTopup} submit="Reddet" plain values={{ id: t.id, approve: "0" }}>
+                  <td><div className="flex flex-wrap justify-end gap-2">
+                    <AdminForm action={decideMarketTopup} submit="Onayla" confirm={`${t.user} hesabına ${formatPrice(t.amount)} tanımlansın mı?`} values={{ id: t.id, approve: "1" }} />
+                    <AdminForm action={decideMarketTopup} submit="Reddet" variant="secondary" values={{ id: t.id, approve: "0" }}>
                       <input name="note" placeholder="Sebep" className="mag-input w-32 text-xs" />
                     </AdminForm>
-                  </td>
+                  </div></td>
                 </tr>
               ))}
               {!topups.length && <tr><td colSpan={6} className="py-5 text-center text-muted">Bekleyen talep yok.</td></tr>}
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
 
-      <section className="space-y-3">
+      {tab === "bekleyen" && <section className="space-y-3">
         <h2 className="mag-section-h2">Anlaşmazlıklar ({disputes.length})</h2>
         {!disputes.length ? <p className="text-sm text-muted">İncelemede sipariş yok.</p> : disputes.map((o) => (
           <article key={o.id} className="mag-panel space-y-2 p-4 text-sm">
@@ -100,50 +98,49 @@ export default async function AdminMarketPage({ searchParams }: { searchParams: 
             {o.disputePhotos.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {o.disputePhotos.map((ph) => <a key={ph} href={ph} target="_blank" rel="noreferrer"><img src={ph} alt="Kanıt" className="h-20 w-20 rounded-2xl border border-line object-cover" /></a>)}
+                {o.disputePhotos.map((ph) => <a key={ph} href={ph} target="_blank" rel="noreferrer"><img src={ph} alt="Kanıt" className="h-20 w-20 rounded-md border border-line object-cover" /></a>)}
               </div>
             )}
             <p><b>Satıcı yanıtı:</b> {o.sellerResponse ?? <span className="text-muted">henüz yanıt yok</span>}</p>
-            {o.risk.length > 0 && <p className="flex flex-wrap gap-1">{o.risk.map((r) => <span key={r} className="mag-badge mag-badge-new text-[10px]">{r}</span>)}</p>}
+            {o.risk.length > 0 && <p className="flex flex-wrap gap-1">{o.risk.map((r) => <span key={r} className="mag-badge mag-badge-new">{r}</span>)}</p>}
             <div className="flex flex-wrap gap-3">
-              <AdminForm action={resolveMarketDispute} submit="Alıcıya %100 iade" variant="danger" values={{ id: o.id, decision: "buyer_refund" }}>
+              <AdminForm action={resolveMarketDispute} submit="Alıcıya %100 iade" variant="danger" confirm={`${o.orderCode}: ${formatPrice(o.totalPaid)} alıcıya iade edilsin mi?`} values={{ id: o.id, decision: "buyer_refund" }}>
                 <input name="note" placeholder="Karar notu" className="mag-input w-48 text-xs" />
               </AdminForm>
-              <AdminForm action={resolveMarketDispute} submit="Satıcıya serbest bırak" variant="secondary" values={{ id: o.id, decision: "seller_release" }}>
+              <AdminForm action={resolveMarketDispute} submit="Satıcıya serbest bırak" variant="secondary" confirm={`${o.orderCode}: ödeme satıcıya bırakılsın mı?`} values={{ id: o.id, decision: "seller_release" }}>
                 <input name="note" placeholder="Karar notu" className="mag-input w-48 text-xs" />
               </AdminForm>
             </div>
           </article>
         ))}
-      </section>
+      </section>}
 
-      <section className="space-y-3">
+      {tab === "bekleyen" && <section className="space-y-3">
         <h2 className="mag-section-h2">Şikayet edilen ilanlar ({reports.length})</h2>
-        <div className="mag-panel overflow-x-auto p-4">
+        <div className="yp-table">
           <table className="adm">
             <thead><tr><th>İlan</th><th>Satıcı</th><th>Şikayet</th><th>Detay</th><th /></tr></thead>
             <tbody>
               {reports.map((r) => (
                 <tr key={r.listingId}>
-                  <td><Link href={`/ikinci-el/${r.slug}`} className="font-bold underline">{r.title}</Link>{r.flagged && <span className="mag-badge mag-badge-new ml-2 text-[10px]">Otomatik gizlendi</span>}</td>
+                  <td><Link href={`/ikinci-el/${r.slug}`} className="font-bold underline">{r.title}</Link>{r.flagged && <span className="mag-badge mag-badge-new ml-2">Otomatik gizlendi</span>}</td>
                   <td className="text-xs">{r.seller}</td>
                   <td className="text-xs">{r.count}× {r.reasons.map((x) => REPORT_REASONS[x as keyof typeof REPORT_REASONS] ?? x).join(", ")}</td>
                   <td className="max-w-64 text-xs text-muted">{r.details.slice(0, 3).join(" · ")}</td>
-                  <td className="flex flex-wrap gap-2">
-                    <AdminForm action={closeMarketReports} submit="Uygun, yayında kalsın" plain values={{ id: r.listingId, action: "keep" }} />
-                    <AdminForm action={closeMarketReports} submit="Kaldır" plain values={{ id: r.listingId, action: "remove" }} />
-                  </td>
+                  <td><div className="flex flex-wrap justify-end gap-2">
+                    <AdminForm action={closeMarketReports} submit="Yayında kalsın" variant="secondary" values={{ id: r.listingId, action: "keep" }} />
+                    <AdminForm action={closeMarketReports} submit="Kaldır" variant="danger" confirm={`${r.title} yayından kaldırılsın mı?`} values={{ id: r.listingId, action: "remove" }} />
+                  </div></td>
                 </tr>
               ))}
               {!reports.length && <tr><td colSpan={5} className="py-5 text-center text-muted">Açık şikayet yok.</td></tr>}
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
 
-      <section className="space-y-3">
-        <h2 className="mag-section-h2">Siparişler</h2>
-        <div className="mag-panel overflow-x-auto p-4">
+      {tab === "siparisler" && <section className="space-y-3">
+        <div className="yp-table">
           <table className="adm">
             <thead><tr><th>Kod</th><th>İlan</th><th>Alıcı / Satıcı</th><th>Ödenen</th><th>Durum</th><th>Risk</th></tr></thead>
             <tbody>
@@ -161,13 +158,13 @@ export default async function AdminMarketPage({ searchParams }: { searchParams: 
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="mag-panel space-y-3 p-5">
+      {tab === "kampanya" && <section className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="mag-panel space-y-3 p-4">
           <h2 className="mag-section-h2">Kupon oluştur</h2>
           <p className="text-xs text-muted">“Bakiye” kuponu cüzdana TL ekler (kazanım kampanyası). “Güvence” kuponu siparişte alıcı güvence bedelinden yüzde düşer.</p>
-          <AdminForm action={createMarketCoupon} submit="Oluştur" className="grid gap-2 sm:grid-cols-2">
+          <AdminForm action={createMarketCoupon} submit="Oluştur" reset className="grid gap-2 sm:grid-cols-2">
             <input name="code" required placeholder="KOD (ör. HOSGELDIN)" className="mag-input text-xs" />
             <select name="kind" className="mag-select text-xs"><option value="bakiye">Bakiye (TL)</option><option value="guvence">Güvence indirimi (%)</option></select>
             <input name="value" required placeholder="Değer (TL veya %)" className="mag-input text-xs" />
@@ -184,20 +181,19 @@ export default async function AdminMarketPage({ searchParams }: { searchParams: 
             ))}
           </ul>
         </div>
-        <div className="mag-panel space-y-3 p-5">
+        <div className="mag-panel space-y-3 p-4">
           <h2 className="mag-section-h2">Bakiye tanımla</h2>
           <p className="text-xs text-muted">Telafi, kampanya veya kartla manuel ödeme için.</p>
-          <AdminForm action={grantMarketBalance} submit="Tanımla" className="grid gap-2">
+          <AdminForm action={grantMarketBalance} submit="Tanımla" reset className="grid gap-2">
             <input name="user" required placeholder="Kullanıcı adı veya e-posta" className="mag-input text-xs" />
             <input name="amount" required placeholder="Tutar (TL)" className="mag-input text-xs" />
             <input name="note" placeholder="Not (kullanıcı görür)" className="mag-input text-xs" />
           </AdminForm>
         </div>
-      </section>
+      </section>}
 
-      <section className="space-y-3">
-        <h2 className="mag-section-h2">Son ilanlar</h2>
-        <div className="mag-panel overflow-x-auto p-4">
+      {tab === "ilanlar" && <section className="space-y-3">
+        <div className="yp-table">
           <table className="adm">
             <thead><tr><th>İlan</th><th>Satıcı</th><th>Durum</th><th>Fiyat</th><th /></tr></thead>
             <tbody>
@@ -206,13 +202,13 @@ export default async function AdminMarketPage({ searchParams }: { searchParams: 
                   <td>
                     <Link href={`/ikinci-el/${l.slug}`} className="font-bold underline underline-offset-2 hover:text-accent2">{l.title}</Link>
                     <span className="ml-2 text-xs text-muted">{CONDITIONS[l.condition as MarketCondition]?.short} · {l.city}</span>
-                    {l.promoted && <span className="mag-badge mag-badge-yl ml-2 text-[10px]">Öne çıkan</span>}
+                    {l.promoted && <span className="mag-badge mag-badge-yl ml-2">Öne çıkan</span>}
                   </td>
                   <td className="text-xs text-muted">{l.seller}</td>
                   <td><span className={`mag-badge ${l.status === "active" ? "mag-badge-ok" : "mag-badge-muted"}`}>{l.status}</span></td>
                   <td className="mag-price text-sm text-price">{formatPrice(l.price)}</td>
                   <td>
-                    <AdminForm action={removeMarketListing} submit="Kaldır" plain values={{ id: l.id }}>
+                    <AdminForm action={removeMarketListing} submit="Kaldır" variant="danger" confirm={`${l.title} yayından kaldırılsın mı?`} values={{ id: l.id }}>
                       <input name="reason" placeholder="Sebep" className="mag-input w-28 text-xs" />
                     </AdminForm>
                   </td>
@@ -222,7 +218,7 @@ export default async function AdminMarketPage({ searchParams }: { searchParams: 
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

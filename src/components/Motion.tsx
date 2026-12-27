@@ -32,7 +32,7 @@ export function Motion() {
       root.dataset.touched = "";
       if (e.button !== 0 || !(e.target instanceof Element)) return;
       const el = e.target.closest<HTMLElement>(BURST);
-      if (!el || el.matches(":disabled")) return;
+      if (!el || el.matches(":disabled") || el.closest(".yp")) return;
       const fx = document.createElement("i");
       fx.className = "fx-burst";
       fx.style.left = `${e.clientX}px`;

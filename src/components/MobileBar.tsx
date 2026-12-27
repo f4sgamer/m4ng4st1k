@@ -6,6 +6,7 @@ import { logout } from "@/app/hesap-islemleri";
 import type { SearchSuggestion } from "@/db/queries";
 import { cleanIsbn13, formatPrice, volumeName } from "@/lib/text";
 import { SHELF_ADDED_EVENT } from "./Motion";
+import { isAdminPanel } from "./SiteChrome";
 import { ThemeToggle } from "./ThemeToggle";
 
 type MobileUser = { email: string; handle: string | null; role: string } | null;
@@ -885,7 +886,9 @@ function Bar({ here, user, showSecondhand }: { here: string; user: MobileUser; s
 }
 
 function Here({ user, showSecondhand }: { user: MobileUser; showSecondhand: boolean }) {
-  return <Bar here={usePathname()} user={user} showSecondhand={showSecondhand} />;
+  const here = usePathname();
+  if (isAdminPanel(here, user?.role)) return null;
+  return <Bar here={here} user={user} showSecondhand={showSecondhand} />;
 }
 
 export const MobileBar = ({ user, showSecondhand = false }: { user: MobileUser; showSecondhand?: boolean }) => (

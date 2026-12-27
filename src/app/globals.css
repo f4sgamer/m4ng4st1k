@@ -5,6 +5,7 @@
 @import "./discover.css";
 @import "./chat.css";
 @import "./season.css";
+@import "./admin.css";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {

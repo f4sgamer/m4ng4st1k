@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { sql } from "drizzle-orm";
 import { rows } from "@/db/client";
 import { AutoRefresh } from "@/components/AutoRefresh";
+import { Stats } from "@/components/AdminTabs";
 import { requireAdmin } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Trafik" };
@@ -63,26 +64,16 @@ export default async function Page() {
   ];
 
   return (
-    <div className="min-w-0 space-y-8">
+    <div className="min-w-0 space-y-4">
       <AutoRefresh seconds={30} />
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 [&>div]:min-w-0">
-        {cells.map(([k, v], i) => (
-          <div key={k} className={`mag-panel p-4 ${i === 0 ? "border-l-4 border-l-accent2" : ""}`}>
-            <dt className="text-xs font-bold text-muted">
-              {i === 0 && <span className="mr-1.5 inline-block size-2 animate-pulse rounded-full bg-green-500 align-middle" />}
-              {k}
-            </dt>
-            <dd className="mt-1 font-display text-xl text-ink sm:text-2xl">{fmt(v)}</dd>
-          </div>
-        ))}
-      </dl>
+      <Stats items={cells.map(([k, v]) => [k, fmt(v)])} />
       <p className="text-xs text-muted">
         Sayfa her 30 saniyede bir kendini yeniler. Botlar ve yönetim sayfaları sayılmaz. Çerez veya IP saklanmaz; ziyaretçi her gün
         bir kez sayılır, bu yüzden "Son 7 gün ziyaretçi" günlük tekil ziyaretçilerin toplamıdır.
       </p>
 
       <section className="mag-panel min-w-0 p-4">
-        <h2 className="font-display text-lg text-ink">Son 30 gün</h2>
+        <h2 className="mag-section-h2">Son 30 gün</h2>
         <div className="mt-4 flex h-40 items-end gap-1" role="img" aria-label="Son 30 günün günlük sayfa görüntüleme grafiği">
           {days.map((d) => (
             <div key={d.day} className="flex h-full flex-1 flex-col justify-end" title={`${d.day}: ${d.v} ziyaretçi, ${d.pv} görüntüleme`}>
@@ -97,8 +88,9 @@ export default async function Page() {
           <span>Koyu: ziyaretçi · Açık: görüntüleme</span>
           <span>Bugün</span>
         </div>
-        <div className="mt-4 max-h-72 overflow-auto">
-          <table className="w-full text-sm">
+        <details className="mt-3">
+          <summary className="cursor-pointer text-muted">Gün gün tablo</summary>
+          <table className="mt-2 w-full max-w-xl text-sm">
             <thead className="text-left text-xs text-muted">
               <tr><th className="py-1">Gün</th><th className="py-1 text-right">Ziyaretçi</th><th className="py-1 text-right">Görüntüleme</th></tr>
             </thead>
@@ -112,10 +104,10 @@ export default async function Page() {
               ))}
             </tbody>
           </table>
-        </div>
+        </details>
       </section>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <List title="Şu an görüntülenen sayfalar" unit="kişi" items={live} empty="Son 5 dakikada ziyaret yok." link />
         <List title="En çok görüntülenen sayfalar (7 gün)" unit="görüntüleme" items={pages} empty="Henüz kayıt yok." link />
         <List title="Nereden geliyorlar (7 gün)" unit="ziyaretçi" items={refs} empty="Henüz kayıt yok." />
@@ -129,7 +121,7 @@ function List({ title, unit, items, empty, link }: { title: string; unit: string
   const top = Math.max(1, ...items.map((i) => i.n));
   return (
     <section className="mag-panel min-w-0 p-4">
-      <h2 className="font-display text-base text-ink">{title}</h2>
+      <h2 className="mag-section-h2">{title}</h2>
       {items.length === 0 ? (
         <p className="mt-2 text-sm text-muted">{empty}</p>
       ) : (

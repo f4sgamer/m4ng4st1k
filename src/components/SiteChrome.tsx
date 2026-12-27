@@ -169,6 +169,9 @@ function ChromeInner({
   );
 }
 
+/** Yönetim panelinin kendi kabuğu var (AdminShell). Yetkisiz ziyaretçi 404'ü sitenin kabuğunda görür. */
+export const isAdminPanel = (pathname: string, role?: string) => role === "admin" && /^\/yonetim(\/|$)/.test(pathname);
+
 /**
  * Yapışkan üst çubuk, sayfa gövdesi ve altbilgi.
  * Not: Burada Suspense sarmalayıcı KULLANILMAZ. Eskiden fallback olarak aynı ağaç (children dahil) bir kez
@@ -177,5 +180,6 @@ function ChromeInner({
  */
 export function SiteChrome(props: ShellProps) {
   const pathname = usePathname() || "/";
+  if (isAdminPanel(pathname, props.user?.role)) return <>{props.children}</>;
   return <ChromeInner {...props} pathname={pathname} />;
 }

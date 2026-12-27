@@ -21,9 +21,9 @@ export default async function AiAssistantAdminPage() {
           : "Tanımlı değil";
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {/* Özet Durum Kartı */}
-      <div className="mag-panel p-5">
+      <div className="mag-panel p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -67,7 +67,7 @@ export default async function AiAssistantAdminPage() {
       </div>
 
       {/* Ayar Formu */}
-      <section className="mag-panel p-5 space-y-4">
+      <section className="mag-panel p-4 space-y-4">
         <h3 className="mag-section-h2">Sağlayıcı ve API Anahtarı Ayarları</h3>
         <AiSettingsForm
           initial={{
@@ -88,7 +88,7 @@ export default async function AiAssistantAdminPage() {
       </section>
 
       {/* Canlı Bağlantı Testi */}
-      <section className="mag-panel p-5 space-y-3">
+      <section className="mag-panel p-4 space-y-3">
         <h3 className="mag-section-h2">Canlı Bağlantı Testi</h3>
         <p className="text-sm text-muted">
           Ayarları kaydettikten sonra seçili sağlayıcı ve modele ufak bir test isteği gönderip anahtarın ve modelin sorunsuz
@@ -98,7 +98,7 @@ export default async function AiAssistantAdminPage() {
       </section>
 
       {/* Sunucu Env Rehberi */}
-      <section className="mag-panel p-5 space-y-3">
+      <section className="mag-panel p-4 space-y-3">
         <h3 className="mag-section-h2">Alternatif: Sunucu Ortam Değişkeni</h3>
         <p className="text-sm text-muted">
           API anahtarını veritabanında saklamak istemezsen doğrudan sunucudaki <code>/etc/mangastik.env</code> dosyasına

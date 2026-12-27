@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminForm } from "@/components/AdminForm";
+import { AdminTabs, pickTab, Stats } from "@/components/AdminTabs";
 import { StoreLogo } from "@/components/StoreLogo";
 import { adminAffiliatePartners, adminAmazonDirectLinks, adminStores } from "@/db/admin";
 import { buildAdsTxt, getAdSettings } from "@/lib/ads";
@@ -32,8 +33,9 @@ const PARTNER_GUIDES: Record<
   },
 };
 
-export default async function AffiliateAdminPage() {
+export default async function AffiliateAdminPage({ searchParams }: { searchParams: Promise<{ sekme?: string }> }) {
   await requireAdmin();
+  const tab = pickTab((await searchParams).sekme, ["pazaryerleri", "amazon", "kitapcilar", "reklam"] as const);
   const [partners, stores, ads, amazonLinks] = await Promise.all([
     adminAffiliatePartners(),
     adminStores(),
@@ -52,39 +54,18 @@ export default async function AffiliateAdminPage() {
   const totalChannels = partners.filter((p) => p.active).length + stores.filter((s) => s.active).length;
 
   return (
-    <div className="space-y-8">
-      <div className="mag-panel p-5">
-        <h2 className="mag-section-h2">Satış Ortaklığı (Affiliate) Merkezi</h2>
-        <p className="mt-1.5 max-w-3xl text-sm text-muted">
-          Amazon.com.tr, Trendyol ve Hepsiburada ortaklık kodlarını buradan tanımladığın anda tüm cilt ve seri sayfalarındaki
-          bağlantılar otomatik olarak senin gelir ortaklığı kodunla çalışır; kod değişikliği veya yeniden yayınlama gerekmez.
-        </p>
+    <div className="space-y-4">
+      <Stats items={[
+        ["Pazaryeri tıklama", partnerClicks30, `son 30 gün, son 7 günde ${partnerClicks7}`],
+        ["Kitapçı tıklama", storeClicks30, "son 30 gün"],
+        ["Kod tanımlı kanal", `${activeCoded} / ${totalChannels}`],
+        ["Amazon'a bağlı cilt", `${amazonLinks.totalLinked} / ${amazonLinks.totalVolumes}`],
+      ]} />
+      <AdminTabs base="/yonetim/ortaklik" active={tab} tabs={[
+        { key: "pazaryerleri", label: "Pazaryerleri" }, { key: "amazon", label: "Amazon ürün linkleri" }, { key: "kitapcilar", label: "Kitapçılar" }, { key: "reklam", label: "Reklamlar" },
+      ]} />
 
-        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-4">
-          <div>
-            <dt className="text-xs font-bold text-muted">Pazaryeri tıklama (7 gün)</dt>
-            <dd className="mt-0.5 font-display text-2xl text-ink">{partnerClicks7}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold text-muted">Pazaryeri tıklama (30 gün)</dt>
-            <dd className="mt-0.5 font-display text-2xl text-ink">{partnerClicks30}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold text-muted">Kitapçı tıklama (30 gün)</dt>
-            <dd className="mt-0.5 font-display text-2xl text-ink">{storeClicks30}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold text-muted">Kod tanımlı kanal</dt>
-            <dd className="mt-0.5 font-display text-2xl text-ink">
-              {activeCoded} / {totalChannels}
-            </dd>
-          </div>
-        </dl>
-      </div>
-
-      {/* Pazaryerleri */}
-      <section className="space-y-4">
-        <h3 className="mag-section-h2">Pazaryeri Ortaklıkları</h3>
+      {tab === "pazaryerleri" && <section className="space-y-4">
         <ul className="space-y-4">
           {partners.map((p) => {
             const configured = hasConfiguredAffiliate(p);
@@ -93,7 +74,7 @@ export default async function AffiliateAdminPage() {
               p.slug === "amazon-tr" ? buildAmazonProductUrl(p, "6257586496") : null;
             const guide = PARTNER_GUIDES[p.slug];
             return (
-              <li key={p.id} className="mag-panel p-5">
+              <li key={p.id} className="mag-panel p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <StoreLogo slug={p.slug} name={p.name} size="lg" />
@@ -122,7 +103,7 @@ export default async function AffiliateAdminPage() {
                       href={guide.signupUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="glass-btn px-3 py-1.5 text-xs"
+                      className="glass-btn"
                     >
                       {guide.signupLabel} ↗
                     </a>
@@ -184,7 +165,7 @@ export default async function AffiliateAdminPage() {
                 </AdminForm>
 
                 {sampleUrl && (
-                  <div className="mt-3 space-y-1 rounded-2xl border border-line bg-bg/50 px-3 py-2 text-xs">
+                  <div className="mt-3 space-y-1 rounded-md border border-line bg-bg/50 px-3 py-2 text-xs">
                     <div>
                       <span className="font-bold text-muted">Örnek arama linki (“Berserk 1. Cilt”): </span>
                       <a
@@ -215,10 +196,9 @@ export default async function AffiliateAdminPage() {
             );
           })}
         </ul>
-      </section>
+      </section>}
 
-      {/* Amazon Doğrudan Ürün Linki / ASIN Toplu Ekleme */}
-      <section className="mag-panel space-y-4 p-5">
+      {tab === "amazon" && <section className="mag-panel space-y-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -300,24 +280,23 @@ export default async function AffiliateAdminPage() {
             </table>
           </div>
         )}
-      </section>
+      </section>}
 
-      {/* Mevcut Kitapçı Mağazaları Özeti */}
-      <section className="space-y-3">
+      {tab === "kitapcilar" && <section className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="mag-section-h2">Takip Edilen Kitapçıların Ortaklık Durumu</h3>
           <Link href="/yonetim/magazalar" className="book-a text-sm">
             Şablonları düzenle →
           </Link>
         </div>
-        <div className="mag-panel overflow-x-auto p-4">
+        <div className="yp-table">
           <table className="adm">
             <thead>
               <tr>
                 <th>Mağaza</th>
                 <th>Durum</th>
                 <th>Ortaklık Şablonu</th>
-                <th>30 gün tıklama</th>
+                <th className="num">Tıklama (30 gün)</th>
               </tr>
             </thead>
             <tbody>
@@ -339,16 +318,15 @@ export default async function AffiliateAdminPage() {
                     )}
                   </td>
                   <td className="max-w-xs truncate font-mono text-xs text-muted">{st.tpl ?? "—"}</td>
-                  <td className="font-bold">{st.clicks}</td>
+                  <td className="num">{st.clicks}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
 
-      {/* Google AdSense & Rahatsız Etmeyen Reklam Alanları */}
-      <section className="mag-panel space-y-4 p-5">
+      {tab === "reklam" && <section className="mag-panel space-y-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -372,7 +350,7 @@ export default async function AffiliateAdminPage() {
             href="https://adsense.google.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="glass-btn px-3 py-1.5 text-xs"
+            className="glass-btn"
           >
             Google AdSense ↗
           </a>
@@ -441,7 +419,7 @@ export default async function AffiliateAdminPage() {
         </AdminForm>
 
         {adsTxtPreview && (
-          <div className="rounded-2xl border border-line bg-bg/50 px-3 py-2 text-xs">
+          <div className="rounded-md border border-line bg-bg/50 px-3 py-2 text-xs">
             <span className="font-bold text-muted">Otomatik </span>
             <a href="/ads.txt" target="_blank" rel="noopener noreferrer" className="font-mono text-accent2 underline">
               /ads.txt
@@ -450,7 +428,7 @@ export default async function AffiliateAdminPage() {
             <code className="break-all font-mono">{adsTxtPreview.trim()}</code>
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 }

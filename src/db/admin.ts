@@ -84,7 +84,7 @@ export const adminPublishers = () => rows<{ id: number; name: string; slug: stri
     (SELECT count(*)::int FROM listings l WHERE l.publisher_id = p.id AND l.volume_id IS NULL AND l.match_status = 'pending') AS waiting
   FROM publishers p ORDER BY p.allowed DESC, series DESC, p.name`);
 
-export const adminSeries = (q: string, page: number) => rows<{
+export const adminSeries = (q: string, page: number, all = false) => rows<{
   id: number; slug: string; title: string; publisher: string; shelf: string | null; status: string; description: string | null;
   jpStatus: string | null; jpVolumes: number | null; animeNote: string | null; animeResumeVolume: number | null; total: number;
 }>(sql`
@@ -92,7 +92,7 @@ export const adminSeries = (q: string, page: number) => rows<{
          s.jp_status::text AS "jpStatus", s.jp_volumes AS "jpVolumes", s.anime_note AS "animeNote", s.anime_resume_volume AS "animeResumeVolume",
          count(*) OVER ()::int AS total
   FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed
-  WHERE ${q ? sql`s.title ILIKE ${`%${q.replace(/[%_\\]/g, "\\$&")}%`}` : sql`(s.description IS NULL OR s.shelf = 'Diğer')`}
+  WHERE ${q ? sql`s.title ILIKE ${`%${q.replace(/[%_\\]/g, "\\$&")}%`}` : all ? sql`true` : sql`(s.description IS NULL OR s.shelf = 'Diğer')`}
   ORDER BY s.popularity DESC, s.id LIMIT ${PER} OFFSET ${(page - 1) * PER}`);
 
 export const adminSponsoredSlots = () => rows<{
@@ -174,3 +174,16 @@ export async function adminAmazonDirectLinks(limit = 60): Promise<{
     items,
   };
 }
+
+/** Yönetim menüsündeki bekleyen iş sayaçları. */
+export type AdminCounts = { matches: number; series: number; messages: number; community: number; market: number; stores: number; mails: number };
+export const adminCounts = async (): Promise<AdminCounts> => (await rows<AdminCounts>(sql`
+  SELECT
+    (SELECT count(*)::int FROM listings l JOIN publishers p ON p.id = l.publisher_id AND p.allowed WHERE l.match_status = 'pending' AND l.volume_id IS NULL) AS matches,
+    (SELECT count(*)::int FROM series s JOIN publishers p ON p.id = s.publisher_id AND p.allowed WHERE s.description IS NULL OR s.shelf = 'Diğer') AS series,
+    (SELECT count(*)::int FROM contact_messages WHERE handled_at IS NULL) AS messages,
+    (SELECT count(DISTINCT (target_kind, target_id))::int FROM content_reports WHERE status = 'open') AS community,
+    ((SELECT count(*) FROM market_topups WHERE status = 'pending') + (SELECT count(*) FROM market_orders WHERE status = 'disputed')
+      + (SELECT count(DISTINCT listing_id) FROM market_reports WHERE status = 'open'))::int AS market,
+    (SELECT count(*)::int FROM stores st WHERE st.active AND (SELECT r.status::text FROM scraper_runs r WHERE r.store_id = st.id ORDER BY r.started_at DESC LIMIT 1) = 'failed') AS stores,
+    (SELECT count(*)::int FROM mail_outbox WHERE status = 'failed') AS mails`))[0];

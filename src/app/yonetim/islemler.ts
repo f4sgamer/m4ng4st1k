@@ -93,6 +93,35 @@ export async function reject(_: Result, f: FormData): Promise<Result> {
   return { ok: "Reddedildi." };
 }
 
+/** Listeden seçilen ürünlere toplu işlem. Seçim "ilan:cilt" biçiminde gelir; cilt, ekranda görünen öneridir. */
+export async function bulkMatches(_: Result, f: FormData): Promise<Result> {
+  const u = await requireAdmin();
+  const op = str(f, "islem");
+  const picks = f.getAll("secim").slice(0, 100).flatMap((x) => {
+    const m = /^(\d{1,9}):(\d{0,9})$/.exec(String(x));
+    return m ? [{ l: Number(m[1]), v: Number(m[2]) || null }] : [];
+  });
+  if (!picks.length) return { error: "Önce ürün seç." };
+  let done = 0, verb = "";
+  if (op === "bagla") {
+    verb = "bağlandı";
+    for (const p of picks) if (p.v && (await link(p.l, p.v, u.id)).ok) done++;
+  } else if (op === "sayfa") {
+    verb = "için sayfa açıldı";
+    for (const p of picks) if (!(await createDedicatedPageForListing(p.l)).error) done++;
+  } else if (op === "gizle") {
+    verb = "gizlendi";
+    const db = await getDb();
+    const hit = (await db.update(s.listings).set({ matchStatus: "rejected" })
+      .where(and(inArray(s.listings.id, picks.map((p) => p.l)), eq(s.listings.matchStatus, "pending"))).returning({ id: s.listings.id })).map((h) => h.id);
+    done = hit.length;
+    if (done) await db.update(s.matchCandidates).set({ status: "rejected", reviewedBy: u.id, reviewedAt: new Date() }).where(inArray(s.matchCandidates.listingId, hit));
+  } else return { error: "Geçersiz işlem." };
+  revalidatePath("/", "layout");
+  const left = picks.length - done;
+  return done ? { ok: `${done} ürün ${verb}${left ? `, ${left} ürün atlandı` : ""}.` } : { error: "Seçilen ürünlerin hiçbiri işlenemedi." };
+}
+
 export async function setPublisher(_: Result, f: FormData): Promise<Result> {
   await requireAdmin();
   const id = num(f, "id"), on = f.get("acik") === "1";

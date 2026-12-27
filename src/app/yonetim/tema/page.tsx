@@ -20,19 +20,19 @@ export default async function Page() {
   ];
 
   return (
-    <div className="space-y-8">
-      <p className="mag-panel border-l-4 border-l-accent2 p-4 text-sm">
+    <div className="space-y-4">
+      <p className="mag-panel p-4">
         Şu an sitede: <b>{live ? SEASONS[live.key].label : "Tema yok"}</b> ({mode === "auto" ? "otomatik" : "elle seçildi"}
         {mode !== "auto" && settings.until ? `, son gün ${formatFairDates(settings.until, settings.until)}` : ""}).
       </p>
 
-      <section className="mag-panel space-y-5 p-5">
+      <section className="mag-panel space-y-4 p-4">
         <h2 className="mag-section-h2">Tema seçimi</h2>
         <AdminForm action={saveSeason} submit="Kaydet ve yayınla" className="space-y-5">
           <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <legend className="sr-only">Sitede gösterilecek tema</legend>
             {options.map((o) => (
-              <label key={o.value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 has-checked:border-accent2 has-checked:ring-2 has-checked:ring-accent2">
+              <label key={o.value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 has-checked:border-accent2 has-checked:bg-[var(--yp-on)]">
                 <input type="radio" name="mod" value={o.value} defaultChecked={mode === o.value} className="mt-1 size-4 shrink-0 accent-accent2" />
                 <span className="min-w-0 flex-1">
                   <b className="block text-sm">{o.label}</b>
@@ -68,7 +68,7 @@ export default async function Page() {
         </AdminForm>
       </section>
 
-      <section className="mag-panel space-y-4 p-5">
+      <section className="mag-panel space-y-3 p-4">
         <h2 className="mag-section-h2">Önizleme</h2>
         <p className="text-sm text-muted">Ana sayfayı seçtiğin temayla açar. Ziyaretçiler görmez, yayındaki tema değişmez.</p>
         <div className="flex flex-wrap gap-3">
@@ -76,7 +76,7 @@ export default async function Page() {
         </div>
       </section>
 
-      <section className="mag-panel space-y-4 p-5">
+      <section className="mag-panel space-y-3 p-4">
         <h2 className="mag-section-h2">Otomatik takvim (önümüzdeki 12 ay)</h2>
         <ul className="divide-y divide-line text-sm">
           {upcomingSeasons(today, settings.disabled).map((p) => (
