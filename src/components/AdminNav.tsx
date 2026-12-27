@@ -14,6 +14,7 @@ const TABS = [
   ["/yonetim/ikinci-el", "İkinci El"],
   ["/yonetim/topluluk", "Topluluk"],
   ["/yonetim/fuarlar", "Fuarlar"],
+  ["/yonetim/tema", "Tema"],
 ] as const;
 
 export function AdminNav() {

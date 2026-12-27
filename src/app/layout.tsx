@@ -9,6 +9,9 @@ import { VisitTracker } from "@/components/VisitTracker";
 import { getAdSettings } from "@/lib/ads";
 import { currentUser } from "@/lib/auth";
 import { unreadCount } from "@/lib/notify";
+import { endSeasonPreview } from "@/app/yonetim/islemler";
+import { SEASONS } from "@/lib/season";
+import { getSeason } from "@/lib/season-server";
 import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { DEFAULT_OG_IMAGES } from "@/lib/seo";
 import "./globals.css";
@@ -88,7 +91,7 @@ function formatTodayTr(date: Date): string {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [user, ads] = await Promise.all([currentUser(), getAdSettings()]);
+  const [user, ads, { season, preview }] = await Promise.all([currentUser(), getAdSettings(), getSeason()]);
   const unread = user ? await unreadCount(user.id).catch(() => 0) : 0;
   const userBrief = user ? { email: user.email, handle: user.handle, role: user.role, unread } : null;
   const dateLabel = formatTodayTr(new Date());
@@ -139,7 +142,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("tema")==="dark"){document.documentElement.dataset.theme="dark";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0c0c17");}}catch(e){}`,
+            __html: `try{if(localStorage.getItem("tema")==="dark"){document.documentElement.dataset.theme="dark";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#0c0c17");}if(localStorage.getItem("susler")==="kapali")document.documentElement.dataset.susler="kapali";}catch(e){}`,
           }}
         />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteLd).replace(/</g, "\\u003c") }} />
@@ -150,9 +153,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             Örnek veri: fiyatlar, stoklar ve yayınevi eşleşmeleri gerçek değildir.
           </p>
         )}
-        <SiteChrome user={userBrief} showSecondhand={SHOW_SECONDHAND} dateLabel={dateLabel}>
+        <SiteChrome user={userBrief} showSecondhand={SHOW_SECONDHAND} dateLabel={dateLabel} season={season}>
           {children}
         </SiteChrome>
+        {preview && season && (
+          <form action={endSeasonPreview} className="season-preview">
+            <span>Önizleme: <b>{SEASONS[season.key].label}</b> (yalnızca sen görüyorsun)</span>
+            <button className="cursor-pointer font-bold underline underline-offset-4">Bitir</button>
+          </form>
+        )}
         <MobileBar user={userBrief} showSecondhand={SHOW_SECONDHAND} />
         <Suspense fallback={null}>
           <Motion />

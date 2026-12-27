@@ -1,0 +1,63 @@
+/* ===================================================================
+   Mevsim ve özel gün süsleri (bkz. lib/season.ts, components/Season.tsx).
+   Marka kırmızısı ve fiyat renkleri değişmez; yalnızca vurgu, üst çubuk ve süsler.
+   Ziyaretçi süsleri kapatınca (:root[data-susler="kapali"]) hiçbiri uygulanmaz.
+   =================================================================== */
+:root:not([data-susler="kapali"]) .mag-shell {
+  &[data-mevsim="yilbasi"] { --season-sky: #8f0a1f; --orn: url(/mevsim/yilbasi-sus.svg); --string: url(/mevsim/yilbasi-dizi.svg); }
+  &[data-mevsim="kis"] { --season-sky: #1d5c94; --mag-yellow: #bfe6ff; --orn: url(/mevsim/kis-sus.svg); --string: url(/mevsim/kis-dizi.svg); }
+  &[data-mevsim="ramazan"] { --season-sky: #101a4a; --mag-yellow: #ffcf5c; --orn: url(/mevsim/ramazan-sus.svg); --string: url(/mevsim/ramazan-dizi.svg); }
+  &[data-mevsim="bayram"] { --season-sky: #b3003f; --orn: url(/mevsim/bayram-sus.svg); --string: url(/mevsim/bayram-dizi.svg); }
+  &[data-mevsim="sakura"] { --season-sky: #a81b57; --mag-yellow: #ffc9dc; --orn: url(/mevsim/sakura-sus.svg); --string: url(/mevsim/sakura-dizi.svg); }
+  &[data-mevsim="cadilar"] { --season-sky: #2b0f45; --mag-yellow: #ffa02e; --orn: url(/mevsim/cadilar-sus.svg); --string: url(/mevsim/cadilar-dizi.svg); }
+}
+
+@layer components {
+  .season, .season-msg { display: none; }
+  :root:not([data-susler="kapali"]) .mag-shell[data-mevsim] {
+    main { position: relative; }
+    .season { display: block; position: absolute; inset: 0 0 auto; height: 250px; overflow: hidden; pointer-events: none; }
+    /* İçerik süslerin üstünde kalsın */
+    :where(main > .season ~ div > :not(.mag-cov, .mag-subhero, :has(.mag-cov, .mag-subhero)), .mag-subhero ~ *), .mag-mast, .mag-subhero > .mag-in { position: relative; }
+    .mag-mast { padding-top: 44px; }
+    .mag-subhero { padding-top: 40px; }
+
+    &.mag-home .mag-topbar { background: linear-gradient(var(--season-sky), var(--mag-cover-bg)); }
+
+    .mag-logo, .mag-bar-brand { position: relative; }
+    .mag-logo::before, .mag-bar-brand::before {
+      content: ""; position: absolute; z-index: 1; left: -.1em; top: -.17em; width: .46em; height: .46em; rotate: -8deg;
+      background: var(--orn) center / contain no-repeat; pointer-events: none;
+    }
+
+    .season-msg {
+      display: block; width: fit-content; padding: 5px 12px; rotate: -1.2deg;
+      background: var(--mag-yellow); color: #15152b; border: 2px solid #15152b;
+      font-weight: 800; font-size: 15px; line-height: 1.3; font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .season-string { position: absolute; inset: 0 0 auto; height: 32px; background: var(--string) 50% 0 / 240px 32px repeat-x; }
+  .season-piece {
+    position: absolute; top: -20px; aspect-ratio: 1; background: center / contain no-repeat;
+    filter: hue-rotate(var(--hue)); animation: season-fall 12s linear infinite;
+  }
+  @keyframes season-fall {
+    0% { transform: translate3d(0, 0, 0); opacity: 0; }
+    12% { opacity: 1; }
+    50% { transform: translate3d(var(--sway), 135px, 0) rotate(170deg); }
+    75% { opacity: .9; }
+    100% { transform: translate3d(0, 265px, 0) rotate(340deg); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .season-piece { display: none; } }
+
+  .season-preview {
+    position: fixed; z-index: 60; left: 50%; translate: -50% 0; bottom: calc(84px + env(safe-area-inset-bottom));
+    display: flex; gap: 12px; width: max-content; max-width: calc(100% - 24px); padding: 10px 16px;
+    background: #15152b; color: #fff; border: 2px solid #ffd400; border-radius: 12px; font-size: 13px;
+  }
+}
+@layer components {
+  /* Alt sayfalarda okunacak yazı çok: parçaların yarısı yeter */
+  .mag-shell:not(.mag-home) .season-piece:nth-child(even) { display: none; }
+}

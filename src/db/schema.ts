@@ -710,6 +710,18 @@ export const adSettings = pgTable("ad_settings", {
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
+/* ---------- Mevsim ve özel gün temaları (bkz. lib/season.ts) ---------- */
+export const seasonSettings = pgTable("season_settings", {
+  id: integer("id").primaryKey().default(1),
+  /** "auto" | "off" | tema anahtarı */
+  mode: text("mode").notNull().default("auto"),
+  until: date("until"),
+  effects: boolean("effects").notNull().default(true),
+  /** Otomatik takvimde atlanan temalar, virgülle ayrılmış */
+  disabled: text("disabled").notNull().default(""),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
 /* ---------- Yapay Zeka Otomatik Eşleştirme ve Sayfa Açma ---------- */
 export const aiSettings = pgTable("ai_settings", {
   id: integer("id").primaryKey().default(1),

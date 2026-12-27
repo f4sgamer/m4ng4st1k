@@ -13,6 +13,8 @@ import { cachedBestDiscounts, cachedDiscoverCatalog, cachedHeroFeatured, cachedN
 import { AdBanner } from "@/components/AdBanner";
 import { Cover } from "@/components/Cover";
 import { SearchForm } from "@/components/SearchForm";
+import { SeasonMessage } from "@/components/Season";
+import { getSeason } from "@/lib/season-server";
 import { StoreLogo } from "@/components/StoreLogo";
 import { getAdSettings } from "@/lib/ads";
 import { SHOW_SECONDHAND } from "@/lib/config";
@@ -81,6 +83,7 @@ export default async function Home() {
     // İkinci el ilanlar ana sayfada YALNIZCA "Ana Sayfa Vitrini" paketi alınmışsa görünür.
     SHOW_SECONDHAND ? homeShowcase(8) : Promise.resolve([]),
   ]);
+  const { season } = await getSeason();
   const fairToday = todayTr();
   const homeFairs = (await publicFairs())
     .filter((f) => { const st = fairStatus(f, fairToday); return st === "ongoing" || st === "upcoming"; })
@@ -122,6 +125,7 @@ export default async function Home() {
               Mangastik<span className="sr-only"> — Türkçe manga fiyat karşılaştırma ve en ucuz manga</span>
             </h1>
             <div className="mag-find">
+              {season?.message && <SeasonMessage season={season} />}
               <p className="mag-find-sub">
                 {stats.series} seri, {stats.stores} mağaza, en ucuz fiyat
               </p>

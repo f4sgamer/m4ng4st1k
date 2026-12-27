@@ -1,5 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
 import * as s from "@/db/schema";
@@ -19,7 +21,9 @@ import {
 } from "@/ingest/ai-matcher";
 import { matchAll } from "@/ingest/run";
 import { slugify } from "@/lib/text";
-import { isFairKind } from "@/lib/fairs";
+import { isFairKind, todayTr } from "@/lib/fairs";
+import { isSeasonKey, SEASON_KEYS } from "@/lib/season";
+import { SEASON_PREVIEW_COOKIE } from "@/lib/season-server";
 import { runMarketSweep } from "@/lib/market-jobs";
 import { resolveDispute } from "@/lib/market-orders";
 import { adminGrantBalance, adminRemoveListing, createCoupon, decideTopup } from "@/lib/market-revenue";
@@ -705,4 +709,43 @@ export async function deleteFair(_: Result, f: FormData): Promise<Result> {
   revalidatePath("/anime-fuarlari");
   revalidatePath("/yonetim/fuarlar");
   return { ok: "Silindi." };
+}
+
+/* ---------- Mevsim teması ---------- */
+
+export async function saveSeason(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const mode = str(f, "mod"), untilRaw = str(f, "bitis");
+  if (mode !== "auto" && mode !== "off" && !isSeasonKey(mode)) return { error: "Tema seçimi geçersiz." };
+  const until = mode === "auto" ? null : untilRaw || null;
+  if (until && (!/^\d{4}-\d{2}-\d{2}$/.test(until) || Number.isNaN(Date.parse(until)))) return { error: "Bitiş tarihi geçersiz." };
+  if (until && until < todayTr()) return { error: "Bitiş tarihi bugünden önce olamaz." };
+  const onlar = new Set(f.getAll("otomatik"));
+  const set = {
+    mode, until,
+    effects: f.get("efekt") === "1",
+    disabled: SEASON_KEYS.filter((k) => !onlar.has(k)).join(","),
+    updatedAt: new Date(),
+  };
+  await (await getDb()).insert(s.seasonSettings).values({ id: 1, ...set }).onConflictDoUpdate({ target: s.seasonSettings.id, set });
+  (await cookies()).delete(SEASON_PREVIEW_COOKIE);
+  revalidatePath("/", "layout");
+  return { ok: "Kaydedildi, sitede hemen geçerli." };
+}
+
+/** Temayı yalnızca bu yöneticinin tarayıcısında gösterir. */
+export async function previewSeason(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const key = str(f, "tema");
+  if (!isSeasonKey(key)) return { error: "Tema bulunamadı." };
+  (await cookies()).set(SEASON_PREVIEW_COOKIE, key, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 3600 });
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
+export async function endSeasonPreview() {
+  await requireAdmin();
+  (await cookies()).delete(SEASON_PREVIEW_COOKIE);
+  revalidatePath("/", "layout");
+  redirect("/yonetim/tema");
 }

@@ -4,7 +4,9 @@ import { usePathname } from "next/navigation";
 import { AccountMenu } from "./AccountMenu";
 import { HeaderSearch } from "./HeaderSearch";
 import { InstallAppButton } from "./PwaSupport";
+import { SeasonLayer, SeasonToggle } from "./Season";
 import { ThemeToggle } from "./ThemeToggle";
+import { seasonAllowed, type Season } from "@/lib/season";
 
 type UserBrief = { email: string; handle: string | null; role: string; unread?: number } | null;
 
@@ -12,6 +14,7 @@ type ShellProps = {
   user: UserBrief;
   showSecondhand: boolean;
   dateLabel: string;
+  season: Season | null;
   children: React.ReactNode;
 };
 
@@ -30,14 +33,17 @@ function ChromeInner({
   user,
   showSecondhand,
   dateLabel,
+  season: current,
   children,
 }: ShellProps & { pathname: string }) {
   const isHome = pathname === "/";
   // Sohbet ekranı uygulama gibi davranır: altbilgi yok, sayfa değil mesajlar kayar.
   const chat = /^\/tartisma\/\d+/.test(pathname) ? "mag-chat mag-chat-room" : pathname === "/sohbet" ? "mag-chat" : "";
 
+  const season = seasonAllowed(pathname) ? current : null;
+
   return (
-    <div className={`mag-shell ${isHome ? "mag-home" : ""} ${chat}`}>
+    <div className={`mag-shell ${isHome ? "mag-home" : ""} ${chat}`} data-mevsim={season?.key}>
       <header className="mag-topbar">
         <div className="mag-in">
           <div className="mag-bar">
@@ -107,6 +113,7 @@ function ChromeInner({
       </header>
 
       <main className="flex-1">
+        {season && <SeasonLayer season={season} />}
         {children}
       </main>
 
@@ -141,6 +148,7 @@ function ChromeInner({
             >
               Çerez Tercihleri
             </Link>
+            {season && <SeasonToggle />}
             <span>
               <a
                 href="https://oyapar.com"

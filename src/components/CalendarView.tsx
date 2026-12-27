@@ -245,7 +245,7 @@ export function CalendarView({
   );
 
   return (
-    <div className="relative">
+    <div>
       {isPending && <div className="fixed inset-x-0 top-0 z-50 h-1 bg-[var(--mag-yellow)]" aria-hidden />}
 
       {/* ÜST MAVİ KÂĞIT BANDI — sade başlık + sekmeler tek satırda */}

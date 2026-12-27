@@ -3,6 +3,7 @@
 @import "./motion.css";
 @import "./home.css";
 @import "./chat.css";
+@import "./season.css";
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
