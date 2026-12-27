@@ -29,6 +29,11 @@ const PANEL_CLASSES = ["mag-p1", "mag-p2", "mag-p3", "mag-p4", "mag-p5"] as cons
 const BUBBLE_CLASSES = ["mag-b1", "mag-b2", "mag-b3", "mag-b4", "mag-b5"] as const;
 const PANEL_POS = ["50% 100%", "50% 0%", "50% 34%", "50% 70%", "50% 45%"] as const;
 
+/** Konuşma balonu ve bağırma balonu: kuyruk gövdeyle tek çizgidir. */
+const BALLOON = "M63.3 88.5A80 43 0 1 0 38.1 82.2Q39 100 24 115Q53 108 63.3 88.5Z";
+const SHOUT =
+  "M84.0 2.0L96.1 12.7L111.3 9.1L118.5 18.0L135.9 17.3L136.3 27.9L154.5 30.6L147.1 41.1L164.0 47.5L149.3 55.7L162.9 65.7L142.7 69.8L144.2 79.7L128.2 81.6L124.6 92.0L107.7 89.3L98.5 99.2L84.0 92.0L69.2 100.2L60.3 89.3L40.8 94.5L39.8 81.6L23.8 79.7L25.3 69.8L9.9 64.9L18.7 55.7L5.6 47.6L20.9 41.1L12.1 30.2L31.7 27.9L28.8 15.0L49.5 18.0L56.7 9.1L71.9 12.7Z";
+
 /** Kısa Türkçe gün + ay biçimi ("1 Aralık"). */
 function shortDayMonth(iso: string | null): string | null {
   if (!iso) return null;
@@ -76,7 +81,7 @@ export default async function Home() {
     cachedNewest(8),
     calendarVolumes(year, month),
     preorderVolumes(12),
-    listNews({ limit: 5 }),
+    listNews({ limit: 6 }),
     cachedDiscoverCatalog(),
     activeSponsored("home"),
     getAdSettings(),
@@ -163,6 +168,9 @@ export default async function Home() {
                 tabIndex={-1}
                 aria-hidden
               >
+                <svg viewBox="0 0 168 118" preserveAspectRatio="none">
+                  <path d={i === 2 ? SHOUT : BALLOON} vectorEffect="non-scaling-stroke" />
+                </svg>
                 <b>{v.price !== null ? formatPrice(v.price) : "Stok yok"}</b>
                 <span>{bubbleLabel(v)}</span>
               </Link>
@@ -200,8 +208,8 @@ export default async function Home() {
                         borrowed={v.borrowed}
                         sizes={isBig ? "(max-width: 640px) 48vw, 460px" : "(max-width: 640px) 48vw, 220px"}
                       />
-                      {discount && <span className="mag-tag">%{discount.pct}</span>}
                     </div>
+                    {discount && <span className="mag-tag">%{discount.pct}</span>}
                     <h3>{volumeName(v.seriesTitle, v.number, v.label)}</h3>
                     <span className="mag-pr">{v.price !== null ? formatPrice(v.price) : "Stok yok"}</span>
                     <span className="mag-sm flex flex-col items-start gap-0.5">
@@ -253,16 +261,11 @@ export default async function Home() {
                         borrowed={v.borrowed}
                         sizes="(max-width: 640px) 44vw, 180px"
                       />
+                      {dayMonth && <span className="mag-cap">{dayMonth}</span>}
                     </div>
                     <h3>{volumeName(v.seriesTitle, v.number, v.label)}</h3>
                     <span className="mag-pr">{v.price !== null ? formatPrice(v.price) : v.isPreorder ? "Yakında" : "Stok yok"}</span>
                     <span className="mag-sm">
-                      {dayMonth ? (
-                        <>
-                          {dayMonth}
-                          <br />
-                        </>
-                      ) : null}
                       {v.store ? (
                         <span className="mt-0.5 inline-flex max-w-full items-center gap-1 align-middle">
                           <StoreLogo slug={v.storeSlug} name={v.store} size="xs" />
@@ -344,7 +347,7 @@ export default async function Home() {
                             {f.city}, {f.venue}
                           </span>
                           {(ongoing || left <= 30) && (
-                            <span className="mag-sm block font-bold">{ongoing ? "Şu an açık" : left === 1 ? "Yarın başlıyor" : `${left} gün kaldı`}</span>
+                            <span className="mag-left">{ongoing ? "Şu an açık" : left === 1 ? "Yarın başlıyor" : `${left} gün kaldı`}</span>
                           )}
                         </span>
                       </Link>
@@ -371,10 +374,12 @@ export default async function Home() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={leadNews.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />
                 )}
-                <h3>{leadNews.title}</h3>
-                {leadNews.summary && <p className="line-clamp-3">{leadNews.summary}</p>}
-                <span className="mag-sm">
-                  {[shortDayMonth(leadNews.publishedAt), leadNews.source].filter(Boolean).join(", ")}
+                <span className="mag-lead-tx">
+                  <h3>{leadNews.title}</h3>
+                  {leadNews.summary && <p className="line-clamp-3">{leadNews.summary}</p>}
+                  <span className="mag-sm">
+                    {[shortDayMonth(leadNews.publishedAt), leadNews.source].filter(Boolean).join(", ")}
+                  </span>
                 </span>
               </Link>
               <ul className="mag-toc mag-nw">
@@ -397,7 +402,7 @@ export default async function Home() {
 
       {/* Sponsorlu mağaza bloğu (aktifse) */}
       {sponsored.length > 0 && (
-        <section className="mag-sec mag-wh pb-0" aria-label="Öne çıkan mağaza">
+        <section className="mag-sec mag-wh" aria-label="Öne çıkan mağaza">
           <div className="mag-in">
             <div className="glass flex flex-wrap items-center justify-between gap-4 p-5">
               <div className="flex flex-wrap items-center gap-4">
@@ -427,7 +432,7 @@ export default async function Home() {
       )}
 
       {ads.enabled && ads.adsenseClient && ads.slotHome && (
-        <div className="mag-wh px-4 pt-6">
+        <div className="mag-wh mag-ad px-4 pt-6">
           <div className="mag-in">
             <AdBanner client={ads.adsenseClient} slot={ads.slotHome} />
           </div>
@@ -451,7 +456,7 @@ export default async function Home() {
                       url={s.coverUrl}
                       fillContainer
                       objectPosition="50% 40%"
-                      sizes="(max-width: 1000px) 104px, 240px"
+                      sizes="(max-width: 1000px) 104px, 230px"
                     />
                   </span>
                   <span className="mag-tx">
@@ -485,7 +490,7 @@ export default async function Home() {
       {/* LACİVERT ŞERİT: Öneri Asistanı çağrısı */}
       <section className="mag-bot" aria-label="Öneri Asistanı">
         <div className="mag-in">
-          <h2>Ne okuyacağını seçemedin mi?</h2>
+          <h2 className="mag-say">Ne okuyacağını seçemedin mi?</h2>
           <div className="flex flex-wrap gap-3">
             <Link className="mag-go" href="/oneri-asistani">
               Asistana sor
