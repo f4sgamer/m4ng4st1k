@@ -33,6 +33,8 @@ export type MineOp =
   | { op: "own"; volumeId: number; on: boolean }
   | { op: "read"; volumeId: number; on: boolean }
   | { op: "wish"; volumeId: number; on: boolean }
+  /** Raftaki cilt için ödenen tutar (kuruş); null siler. Yıl özetindeki harcama bunu kullanır. */
+  | { op: "paid"; volumeId: number; price: number | null }
   | { op: "favorite"; seriesId: number; on: boolean }
   /** Bir serinin 1..upTo ciltlerini (upTo yoksa hepsini) tek seferde rafa ekler. */
   | { op: "ownSeries"; slug: string; upTo: number | null }
@@ -52,6 +54,9 @@ export function parseOp(x: unknown): MineOp | null {
   if (o.op === "own" && id(o.volumeId) && typeof o.on === "boolean") return { op: "own", volumeId: o.volumeId, on: o.on };
   if (o.op === "read" && id(o.volumeId) && typeof o.on === "boolean") return { op: "read", volumeId: o.volumeId, on: o.on };
   if (o.op === "wish" && id(o.volumeId) && typeof o.on === "boolean") return { op: "wish", volumeId: o.volumeId, on: o.on };
+  if (o.op === "paid" && id(o.volumeId) && (o.price === null || (Number.isInteger(o.price) && (o.price as number) >= 0 && (o.price as number) <= 10_000_000))) {
+    return { op: "paid", volumeId: o.volumeId, price: o.price as number | null };
+  }
   if (o.op === "favorite" && id(o.seriesId) && typeof o.on === "boolean") return { op: "favorite", seriesId: o.seriesId, on: o.on };
   if (o.op === "ownSeries" && typeof o.slug === "string" && /^[a-z0-9-]{1,120}$/.test(o.slug)) {
     if (o.upTo === null || o.upTo === undefined) return { op: "ownSeries", slug: o.slug, upTo: null };
@@ -122,6 +127,11 @@ export async function applyOp(userId: string, o: MineOp): Promise<string | null>
       .onConflictDoUpdate({ target: [s.bookNotes.userId, s.bookNotes.seriesId], set: { rating: o.rating } });
     return null;
   }
+  if (o.op === "paid") {
+    const done = await db.update(s.collectionItems).set({ paidPrice: o.price })
+      .where(and(eq(s.collectionItems.userId, userId), eq(s.collectionItems.volumeId, o.volumeId))).returning({ id: s.collectionItems.volumeId });
+    return done.length ? null : "Önce cildi rafına ekle.";
+  }
   if (o.op === "alert" && o.target === null) {
     await db.delete(s.priceAlerts).where(and(eq(s.priceAlerts.userId, userId), eq(s.priceAlerts.volumeId, o.volumeId)));
     return null;
@@ -175,11 +185,13 @@ export async function applyOp(userId: string, o: MineOp): Promise<string | null>
 export type SeriesVolume = {
   id: number; slug: string; number: number; label: string | null; cover: string | null;
   owned: boolean; read: boolean; wish: boolean; price: number | null; store: string | null;
+  /** Kullanıcının bu cilde ödediği tutar (kuruş) */
+  paid: number | null;
 };
 /** Kitaplık panelindeki cilt ızgarası: serinin bütün ciltleri ve kullanıcının her birindeki durumu. */
 export const mySeriesVolumes = (userId: string, seriesId: number) => rows<SeriesVolume>(sql`
   SELECT v.id, v.slug, v.number, v.label, ${COVER} AS cover,
-    c.volume_id IS NOT NULL AS owned, coalesce(c.read, false) AS read, w.volume_id IS NOT NULL AS wish, b.price, b.store
+    c.volume_id IS NOT NULL AS owned, coalesce(c.read, false) AS read, w.volume_id IS NOT NULL AS wish, b.price, b.store, c.paid_price AS paid
   FROM volumes v
   LEFT JOIN collection_items c ON c.volume_id = v.id AND c.user_id = ${userId}
   LEFT JOIN wishlist_items w ON w.volume_id = v.id AND w.user_id = ${userId}

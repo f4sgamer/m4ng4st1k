@@ -6,6 +6,7 @@
 import { refresh } from "next/cache";
 import { after } from "next/server";
 import { allow, currentUser, type User } from "@/lib/auth";
+import { SHOW_SECONDHAND } from "@/lib/config";
 import {
   bulkReprice,
   createBulkListings,
@@ -60,13 +61,22 @@ async function guard(key: string, max: number, minutes: number): Promise<User | 
   if (!allow(`${key}:${u.id}`, max, minutes)) return fail("Çok sık işlem yapıyorsun, biraz bekle.");
   return u;
 }
+/**
+ * Yeni ilan, teklif, sipariş, bakiye gibi başlatan işlemler. Pazar kapalıyken yalnızca yönetici deneyebilir;
+ * önceden açılmış siparişler guard() ile sonuçlandırılmaya devam eder.
+ */
+async function guardOpen(key: string, max: number, minutes: number): Promise<User | Fail> {
+  const u = await guard(key, max, minutes);
+  if (isUser(u) && !SHOW_SECONDHAND && u.role !== "admin") return fail("İkinci el pazarı henüz açık değil.");
+  return u;
+}
 const isUser = (x: User | Fail): x is User => "id" in x;
 const int = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : 0);
 
 /* ---------- İlanlar ---------- */
 
 export async function createListingAction(input: CreateListingInput): Promise<ActionResult<{ slug: string }>> {
-  const u = await guard("ilan", 30, 10);
+  const u = await guardOpen("ilan", 30, 10);
   if (!isUser(u)) return u;
   const res = await createMarketListing(u.id, input);
   if (!res.ok) return res;
@@ -75,7 +85,7 @@ export async function createListingAction(input: CreateListingInput): Promise<Ac
 }
 
 export async function bulkCreateAction(items: BulkItem[], common: BulkCommon): Promise<ActionResult<{ created: number; errors: string[] }>> {
-  const u = await guard("toplu-ilan", 5, 10);
+  const u = await guardOpen("toplu-ilan", 5, 10);
   if (!isUser(u)) return u;
   if (!Array.isArray(items)) return fail("Geçersiz veri.");
   const res = await createBulkListings(u.id, items, common);
@@ -111,7 +121,7 @@ export async function bulkRepriceAction(pct: number): Promise<ActionResult<{ cha
 }
 
 export async function specialOfferAction(listingId: number, priceTl: number): Promise<ActionResult<{ sent: number }>> {
-  const u = await guard("ozel-teklif", 10, 60);
+  const u = await guardOpen("ozel-teklif", 10, 60);
   if (!isUser(u)) return u;
   const res = await sendSpecialOfferToFans(u.id, int(listingId), Number(priceTl));
   if (res.ok) refresh();
@@ -121,7 +131,7 @@ export async function specialOfferAction(listingId: number, priceTl: number): Pr
 /* ---------- Gelir: öne çıkarma, cüzdan, Pro ---------- */
 
 export async function buyPromotionAction(listingId: number, packageKey: string): Promise<ActionResult<{ free?: boolean }>> {
-  const u = await guard("doping", 20, 10);
+  const u = await guardOpen("doping", 20, 10);
   if (!isUser(u)) return u;
   const res = await buyPromotion(u.id, int(listingId), String(packageKey));
   if (res.ok) refresh();
@@ -129,7 +139,7 @@ export async function buyPromotionAction(listingId: number, packageKey: string):
 }
 
 export async function createTopupAction(amountTl: number): Promise<ActionResult<{ reference: string; bonus: number }>> {
-  const u = await guard("bakiye", 5, 60);
+  const u = await guardOpen("bakiye", 5, 60);
   if (!isUser(u)) return u;
   const res = await createTopup(u.id, Math.round(Number(amountTl) * 100));
   if (res.ok) refresh();
@@ -145,7 +155,7 @@ export async function cancelTopupAction(topupId: number): Promise<ActionResult> 
 }
 
 export async function redeemCouponAction(code: string): Promise<ActionResult<{ amount: number }>> {
-  const u = await guard("kupon", 10, 30);
+  const u = await guardOpen("kupon", 10, 30);
   if (!isUser(u)) return u;
   const res = await redeemBalanceCoupon(u.id, String(code ?? ""));
   if (res.ok) refresh();
@@ -153,7 +163,7 @@ export async function redeemCouponAction(code: string): Promise<ActionResult<{ a
 }
 
 export async function subscribeProAction(plan: string): Promise<ActionResult> {
-  const u = await guard("pro", 5, 10);
+  const u = await guardOpen("pro", 5, 10);
   if (!isUser(u)) return u;
   if (!Object.hasOwn(PRO_PLANS, plan)) return fail("Geçersiz plan.");
   const res = await subscribePro(u.id, plan as ProPlan);
@@ -176,7 +186,7 @@ export async function saveSellerSettingsAction(input: {
 export async function createOfferAction(input: {
   listingId: number; kind?: "fiyat" | "takas"; offerPriceTl?: number; message?: string; swapListingId?: number | null; swapText?: string;
 }): Promise<ActionResult> {
-  const u = await guard("teklif", 20, 10);
+  const u = await guardOpen("teklif", 20, 10);
   if (!isUser(u)) return u;
   const res = await createMarketOffer(u.id, { ...input, listingId: int(input?.listingId) });
   if (res.ok) refresh();
@@ -195,7 +205,7 @@ export async function respondOfferAction(offerId: number, decision: OfferDecisio
 /* ---------- Siparişler ---------- */
 
 export async function createOrderAction(input: CreateOrderInput): Promise<ActionResult<{ orderCode: string }>> {
-  const u = await guard("siparis", 10, 10);
+  const u = await guardOpen("siparis", 10, 10);
   if (!isUser(u)) return u;
   const res = await createMarketOrder(u.id, { ...input, listingId: int(input?.listingId) });
   if (res.ok) refresh();
@@ -266,7 +276,7 @@ export async function reportAction(listingId: number, reason: string, details?: 
 
 /** İlan sayfasındaki "Satıcıya mesaj gönder": konuşmayı açar (istemci konuşma sayfasına geçer). */
 export async function openThreadAction(listingId: number): Promise<ActionResult<{ threadId: number }>> {
-  const u = await guard("mesaj-ac", 30, 10);
+  const u = await guardOpen("mesaj-ac", 30, 10);
   if (!isUser(u)) return u;
   return openThread(u.id, int(listingId));
 }

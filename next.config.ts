@@ -7,7 +7,19 @@ const config: NextConfig = {
   // Fuar takvimi "Anime Fuarları" sayfasında
   // Service worker her ziyarette yeniden kontrol edilsin ki güncellemeler hemen ulaşsın.
   async headers() {
-    return [{ source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] }];
+    return [
+      // nosniff, X-Frame-Options ve Referrer-Policy sunucuda (nginx) eklenir; burada yalnızca eksik olanlar var.
+      // Betik kaynağı kısıtlanmaz: satır içi betikler ve reklam betikleri bozulur.
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
+          { key: "Content-Security-Policy", value: "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" },
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+        ],
+      },
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
+    ];
   },
   async redirects() {
     return [

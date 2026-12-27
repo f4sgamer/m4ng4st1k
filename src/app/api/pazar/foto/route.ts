@@ -3,32 +3,30 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { allow, currentUser } from "@/lib/auth";
-import { COVER_DIR } from "@/lib/covers";
+import { json, sameOrigin } from "@/lib/api";
+import { PHOTO_DIR } from "@/lib/market-photos";
 
-const json = (body: unknown, status = 200) =>
-  Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
-
-const PHOTO_DIR = path.join(/*turbopackIgnore: true*/ COVER_DIR, "ilan");
+const MAX_BYTES = 6 * 1024 * 1024;
 
 export async function POST(req: Request) {
-  const origin = req.headers.get("origin");
-  if (!origin || URL.parse(origin)?.host !== req.headers.get("host")) {
-    return json({ error: "Geçersiz istek." }, 403);
-  }
+  if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
   const u = await currentUser();
   if (!u) return json({ error: "Fotoğraf yüklemek için giriş yapmalısın." }, 401);
   if (!allow(`foto:${u.id}`, 300, 15)) return json({ error: "Çok sık fotoğraf yüklüyorsun, biraz bekle." }, 429);
+  if (!allow(`foto-gun:${u.id}`, 600, 24 * 60)) return json({ error: "Bugünlük fotoğraf sınırına ulaştın." }, 429);
+  // Gövde belleğe alınmadan önce boyutuna bakılır.
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BYTES + 100_000) return json({ error: "Görsel 6 MB'dan küçük olmalı." }, 413);
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) return json({ error: "Görsel dosyası bulunamadı." }, 400);
-  if (file.size === 0 || file.size > 6 * 1024 * 1024) {
+  if (file.size === 0 || file.size > MAX_BYTES) {
     return json({ error: "Görsel 6 MB'dan küçük olmalı." }, 413);
   }
 
   try {
     const raw = Buffer.from(await file.arrayBuffer());
-    const webp = await sharp(raw)
+    const webp = await sharp(raw, { limitInputPixels: 50_000_000 })
       .rotate()
       .resize({ width: 1200, height: 1200, fit: "inside", withoutEnlargement: true })
       .webp({ quality: 80 })

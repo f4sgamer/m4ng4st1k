@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
 import * as s from "@/db/schema";
+import { deleteUserData } from "@/lib/account";
 import {
   allow, checkPassword, cleanEmail, clientIp, currentUser, endAllSessions, endSession, hashPassword, makeToken, markVerified, passwordProblem, safeBack, startSession, useToken as takeToken,
 } from "@/lib/auth";
@@ -154,10 +155,9 @@ export async function deleteAccount(_: FormState, f: FormData): Promise<FormStat
   const [row] = await db.select({ h: s.users.passwordHash }).from(s.users).where(eq(s.users.id, u.id));
   if (!(await checkPassword(text(f, "parola"), row?.h ?? null))) return { error: "Parolan yanlış." };
   if (u.role === "admin" && (await rows(sql`SELECT 1 FROM users WHERE role = 'admin' AND id <> ${u.id}`)).length === 0) return { error: "Tek yönetici hesabı silinemez." };
-  await db.delete(s.mailOutbox).where(and(eq(s.mailOutbox.recipient, u.email)));
-  await db.update(s.matchCandidates).set({ reviewedBy: null }).where(eq(s.matchCandidates.reviewedBy, u.id));
+  const err = await deleteUserData(u.id, u.email);
+  if (err) return { error: err };
   await endSession();
-  await db.delete(s.users).where(eq(s.users.id, u.id));
   revalidatePath("/", "layout");
   redirect("/");
 }

@@ -18,7 +18,7 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
 /** Dokunuşun bir cildin durumuna etkisi (sunucudaki applyOp ile aynı kurallar). */
 export function tapVolume(v: SeriesVolume, mode: Mode): SeriesVolume {
   if (mode === "read") return v.read ? { ...v, read: false } : { ...v, read: true, owned: true, wish: false };
-  if (mode === "own") return v.owned ? { ...v, owned: false, read: false } : { ...v, owned: true, wish: false };
+  if (mode === "own") return v.owned ? { ...v, owned: false, read: false, paid: null } : { ...v, owned: true, wish: false };
   return v.owned ? v : { ...v, wish: !v.wish };
 }
 
@@ -84,7 +84,7 @@ export function SeriesSheet({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return void close();
       if (e.key !== "Tab" || !boxRef.current) return;
-      const f = [...boxRef.current.querySelectorAll<HTMLElement>("a[href], button:not(:disabled), input")];
+      const f = [...boxRef.current.querySelectorAll<HTMLElement>("a[href], button:not(:disabled), input, select")];
       if (!f.length) return;
       const at = document.activeElement;
       if (e.shiftKey && (at === f[0] || at === boxRef.current)) (e.preventDefault(), f.at(-1)!.focus());
@@ -235,6 +235,10 @@ export function SeriesSheet({
             />
           )}
 
+          {vols && own.length > 0 && (
+            <PaidPrice own={own} onSave={(v, price) => run({ op: "paid", volumeId: v.id, price }, vols.map((x) => (x.id === v.id ? { ...x, paid: price } : x)))} />
+          )}
+
           {vols && missing.length > 0 && (
             <div className="mt-5 rounded-2xl bg-bg p-4">
               <p className="text-sm font-extrabold">{missing.length} cildin eksik</p>
@@ -301,6 +305,54 @@ function VolMark({ v }: { v: SeriesVolume }) {
     <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={d} />
     </svg>
+  );
+}
+
+/** "249,90" gibi yazılan TL tutarını kuruşa çevirir; boş alan null (tutarı sil), geçersiz yazım undefined döner. */
+export function parsePaid(text: string): number | null | undefined {
+  const t = text.trim().replace(",", ".");
+  if (!t) return null;
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return undefined;
+  const k = Math.round(Number(t) * 100);
+  return k <= 10_000_000 ? k : undefined;
+}
+const paidText = (k: number | null) => (k === null ? "" : String(k / 100).replace(".", ","));
+
+/** Ciltlere ödenen tutar: yıl özetindeki harcama, girilen ciltlerde tahmin yerine bunu kullanır. */
+function PaidPrice({ own, onSave }: { own: SeriesVolume[]; onSave: (v: SeriesVolume, price: number | null) => Promise<string | null> }) {
+  const [id, setId] = useState(own[0].id);
+  const v = own.find((x) => x.id === id) ?? own[0];
+  const [text, setText] = useState(paidText(v.paid));
+  const [msg, setMsg] = useState<string | null>(null);
+  const paid = own.filter((x) => x.paid !== null);
+  const pick = (next: SeriesVolume) => {
+    setId(next.id);
+    setText(paidText(next.paid));
+  };
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const price = parsePaid(text);
+    if (price === undefined) return setMsg("Tutarı 249,90 biçiminde yaz.");
+    setMsg(null);
+    if ((await onSave(v, price)) === null) setMsg(`${volumeShort(v.number, v.label)} ${price === null ? "tutarı silindi" : "kaydedildi"}.`);
+  };
+  return (
+    <form onSubmit={(e) => void save(e)} className="mt-5 rounded-2xl bg-bg p-4">
+      <p className="text-sm font-extrabold">Ne kadar ödedin?</p>
+      <p className="mt-0.5 text-xs font-semibold text-muted">
+        {paid.length
+          ? `${paid.length} ciltte girdiğin toplam ${formatPrice(paid.reduce((a, x) => a + x.paid!, 0))}`
+          : "Girersen yıl özetinde tahmin yerine gerçek harcaman görünür. Yalnızca sen görürsün."}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <select aria-label="Cilt" value={v.id} onChange={(e) => { setMsg(null); pick(own.find((x) => x.id === Number(e.target.value))!); }} className="mag-input min-w-0 flex-1 text-sm">
+          {own.map((x) => <option key={x.id} value={x.id}>{volumeShort(x.number, x.label)}{x.paid !== null ? ` · ${formatPrice(x.paid)}` : ""}</option>)}
+        </select>
+        <input aria-label="Ödediğin tutar (TL)" inputMode="decimal" placeholder="TL" value={text} onChange={(e) => setText(e.target.value)} maxLength={9} className="mag-input w-24 text-sm" />
+        <button type="submit" className="glass-btn text-xs">Kaydet</button>
+      </div>
+      {msg && <p role="status" className="mt-2 text-xs font-bold">{msg}</p>}
+    </form>
   );
 }
 

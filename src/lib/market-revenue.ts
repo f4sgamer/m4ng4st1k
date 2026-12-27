@@ -172,11 +172,16 @@ export async function isProSeller(userId: string): Promise<boolean> {
   return Boolean(r?.pro);
 }
 
+/** Kendiliğinden yenilenecek üyelikler: bitişine 12 saatten az kalmış veya son 3 günde bitmiş. */
+const RENEW_DUE = sql`pro_auto_renew AND pro_until IS NOT NULL AND pro_until < now() + interval '12 hours' AND pro_until > now() - interval '3 days'`;
+
 export async function subscribePro(userId: string, plan: ProPlan, auto = false): Promise<Res> {
   const p = PRO_PLANS[plan];
   if (!p) return { ok: false, error: "Geçersiz plan." };
   const db = await getDb();
   const ok = await db.transaction(async (tx) => {
+    // Zamanlayıcı ile yöneticinin elle taraması çakışırsa ikincisi kilitten sonra yenilenmiş kaydı görür; iki kez tahsil edilmez.
+    if (auto && !(await rowsOn(tx, sql`SELECT 1 FROM market_sellers WHERE user_id = ${userId} AND ${RENEW_DUE} FOR UPDATE`)).length) return null;
     const paid = await debit(tx, userId, p.priceKurus, "subscription", `${p.label}${auto ? " (otomatik yenileme)" : ""}`);
     if (!paid) return false;
     await rowsOn(tx, sql`
@@ -191,6 +196,7 @@ export async function subscribePro(userId: string, plan: ProPlan, auto = false):
       RETURNING user_id`);
     return true;
   });
+  if (ok === null) return { ok: true };
   if (!ok) return { ok: false, error: `Bakiyen yetersiz. ${p.label} için ${formatPrice(p.priceKurus)} gerekli.` };
   await notifyUser(userId, `${p.label} aktif! Dükkan sayfanı ve Pro araçlarını kullanmaya başlayabilirsin.`, "/ikinci-el/ayarlar");
   return { ok: true };
@@ -318,30 +324,30 @@ export async function redeemBalanceCoupon(userId: string, rawCode: string): Prom
   const db = await getDb();
   return db.transaction(async (tx): Promise<Res<{ amount: number }>> => {
     const [c] = await rowsOn<{ id: number; kind: string; value: number }>(tx, sql`
-      UPDATE market_coupons SET used_count = used_count + 1
+      SELECT id, kind, value FROM market_coupons
       WHERE code = ${code} AND active AND used_count < max_uses AND (expires_at IS NULL OR expires_at > now())
-      RETURNING id, kind, value`);
+      FOR UPDATE`);
     if (!c) return { ok: false, error: "Kupon geçersiz, süresi dolmuş veya kullanım hakkı bitmiş." };
     if (c.kind !== "bakiye") return { ok: false, error: "Bu kupon bakiye kuponu değil; sipariş verirken alıcı güvencesi indirimi olarak kullanılır." };
     const ins = await rowsOn(tx, sql`INSERT INTO market_coupon_uses (coupon_id, user_id) VALUES (${c.id}, ${userId}) ON CONFLICT DO NOTHING RETURNING coupon_id`);
-    if (!ins.length) throw new CouponUsedError();
+    if (!ins.length) return { ok: false, error: "Bu kuponu daha önce kullandın." };
+    await rowsOn(tx, sql`UPDATE market_coupons SET used_count = used_count + 1 WHERE id = ${c.id} RETURNING id`);
     await credit(tx, userId, c.value, "coupon", `Kupon ${code}`, c.id);
     return { ok: true, amount: c.value };
-  }).catch((e) => {
-    if (e instanceof CouponUsedError) return { ok: false as const, error: "Bu kuponu daha önce kullandın." };
-    throw e;
   });
 }
-class CouponUsedError extends Error {}
 
-/** Sipariş anında güvence kuponu doğrular ve kullanım hakkını düşer (işlem içinde). */
+/**
+ * Sipariş anında güvence kuponu doğrular ve kullanım hakkını düşer (işlem içinde).
+ * Çağıran hata dönünce işlemi geri almaz; bu yüzden hak yalnızca bütün koşullar sağlanınca düşülür.
+ */
 export async function consumeOrderCoupon(tx: Exec, userId: string, rawCode: string | undefined): Promise<{ id: number; pct: number } | { error: string } | null> {
   const code = rawCode?.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 32);
   if (!code) return null;
   const [c] = await rowsOn<{ id: number; kind: string; value: number; firstOrderOnly: boolean }>(tx, sql`
-    UPDATE market_coupons SET used_count = used_count + 1
+    SELECT id, kind, value, first_order_only AS "firstOrderOnly" FROM market_coupons
     WHERE code = ${code} AND active AND kind = 'guvence' AND used_count < max_uses AND (expires_at IS NULL OR expires_at > now())
-    RETURNING id, kind, value, first_order_only AS "firstOrderOnly"`);
+    FOR UPDATE`);
   if (!c) return { error: "Kupon geçersiz veya süresi dolmuş." };
   if (c.firstOrderOnly) {
     const [prev] = await rowsOn<{ n: number }>(tx, sql`SELECT count(*)::int AS n FROM market_orders WHERE buyer_id = ${userId} AND status NOT IN ('cancelled')`);
@@ -349,6 +355,7 @@ export async function consumeOrderCoupon(tx: Exec, userId: string, rawCode: stri
   }
   const ins = await rowsOn(tx, sql`INSERT INTO market_coupon_uses (coupon_id, user_id) VALUES (${c.id}, ${userId}) ON CONFLICT DO NOTHING RETURNING coupon_id`);
   if (!ins.length) return { error: "Bu kuponu daha önce kullandın." };
+  await rowsOn(tx, sql`UPDATE market_coupons SET used_count = used_count + 1 WHERE id = ${c.id} RETURNING id`);
   return { id: c.id, pct: c.value };
 }
 
@@ -371,7 +378,7 @@ export async function createCoupon(input: { code: string; kind: string; value: n
 export async function autoRenewPro(): Promise<number> {
   const due = await rows<{ userId: string; plan: ProPlan | null }>(sql`
     SELECT user_id AS "userId", pro_plan AS plan FROM market_sellers
-    WHERE pro_auto_renew AND pro_until IS NOT NULL AND pro_until < now() + interval '12 hours' AND pro_until > now() - interval '3 days'`);
+    WHERE ${RENEW_DUE}`);
   let n = 0;
   for (const d of due) {
     const plan: ProPlan = d.plan === "yillik" ? "yillik" : "aylik";

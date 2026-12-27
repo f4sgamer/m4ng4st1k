@@ -228,7 +228,7 @@ export default async function MarketListingDetailPage({ params, searchParams }: 
                   bundle={{
                     min: sellerCfg?.bundleMin ?? 0,
                     pct: sellerCfg?.bundlePct ?? 0,
-                    options: others.map((o) => ({ id: o.id, title: o.title, price: o.price, volumeCount: o.volumeCount, deliveryMode: o.deliveryMode })),
+                    options: others.map((o) => ({ id: o.id, title: o.title, price: o.price, volumeCount: o.volumeCount, deliveryMode: o.deliveryMode, shippingPayer: o.shippingPayer })),
                   }}
                   mySwapListings={mySwap}
                 />

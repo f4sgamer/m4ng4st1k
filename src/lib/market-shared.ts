@@ -103,6 +103,12 @@ export type MangastikFeeBreakdown = {
  * - Güvenli kargolu işlem: Satıcı %5 (min 7,50 TL, tavan 125 TL) + Alıcı %4,9 + 4,90 TL (tavan 79 TL)
  * - Elden teslim: %0 satıcı, %0 alıcı
  */
+/** Pakette kargo, kargosunu alıcının ödediği ilanların cilt sayısına göre alınır; hepsi satıcıdansa ücret yoktur. */
+export function bundleShipping(items: { volumeCount: number; shippingPayer: "alici" | "satici" }[]): { volumes: number; payer: "alici" | "satici" } {
+  const paid = items.filter((i) => i.shippingPayer === "alici");
+  return { volumes: (paid.length ? paid : items).reduce((a, i) => a + i.volumeCount, 0), payer: paid.length ? "alici" : "satici" };
+}
+
 export function calculateMangastikFees(
   priceKurus: number,
   volumeCount = 1,

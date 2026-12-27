@@ -3,11 +3,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { createOfferAction, createOrderAction, openThreadAction } from "@/app/ikinci-el/actions";
-import { bundleDiscountKurus, calculateMangastikFees, type DeliveryMode } from "@/lib/market-shared";
+import { bundleDiscountKurus, bundleShipping, calculateMangastikFees, type DeliveryMode } from "@/lib/market-shared";
 import { formatPrice } from "@/lib/text";
 import { Flash, useMarketAction } from "./useMarketAction";
 
-export type BundleOption = { id: number; title: string; price: number; volumeCount: number; deliveryMode: string };
+export type BundleOption = { id: number; title: string; price: number; volumeCount: number; deliveryMode: string; shippingPayer: "alici" | "satici" };
 
 /** İlan sayfası satın alma kutusu: güvenceli sipariş (paket + kupon), fiyat/takas teklifi ve satıcıya mesaj. */
 export function ListingBuyBox(props: {
@@ -46,8 +46,8 @@ export function ListingBuyBox(props: {
   const chosen = props.bundle.options.filter((o) => extras.includes(o.id) && (method === "kargo" ? o.deliveryMode !== "elden" : o.deliveryMode !== "kargo"));
   const itemsTotal = effectivePrice + chosen.reduce((a, o) => a + o.price, 0);
   const bundleDiscount = bundleDiscountKurus(itemsTotal, 1 + chosen.length, props.bundle.min, props.bundle.pct);
-  const volumes = props.volumeCount + chosen.reduce((a, o) => a + o.volumeCount, 0);
-  const fees = useMemo(() => calculateMangastikFees(itemsTotal - bundleDiscount, volumes, method, props.shippingPayer), [itemsTotal, bundleDiscount, volumes, method, props.shippingPayer]);
+  const ship = bundleShipping([props, ...chosen]);
+  const fees = useMemo(() => calculateMangastikFees(itemsTotal - bundleDiscount, ship.volumes, method, ship.payer), [itemsTotal, bundleDiscount, ship.volumes, method, ship.payer]);
 
   if (props.status !== "active") {
     return (

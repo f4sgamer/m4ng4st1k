@@ -12,6 +12,7 @@ import {
   DISPUTE_REASONS,
   MARKET_LIMITS,
   bundleDiscountKurus,
+  bundleShipping,
   calculateMangastikFees,
   couponDiscountKurus,
   type DisputeReason,
@@ -42,11 +43,11 @@ export async function createMarketOffer(
   input: { listingId: number; kind?: "fiyat" | "takas"; offerPriceTl?: number; message?: string; swapListingId?: number | null; swapText?: string },
 ): Promise<Res> {
   const kind = input.kind === "takas" ? "takas" : "fiyat";
-  const [l] = await rows<{ id: number; sellerId: string; price: number; status: string; title: string; slug: string; swapOk: boolean; vacation: boolean }>(sql`
-    SELECT m.id, m.seller_id AS "sellerId", m.price, m.status, m.title, m.slug, m.swap_ok AS "swapOk",
+  const [l] = await rows<{ id: number; sellerId: string; price: number; status: string; flagged: boolean; title: string; slug: string; swapOk: boolean; vacation: boolean }>(sql`
+    SELECT m.id, m.seller_id AS "sellerId", m.price, m.status, m.flagged, m.title, m.slug, m.swap_ok AS "swapOk",
       coalesce(ms.vacation_until > now(), false) AS vacation
     FROM market_listings m LEFT JOIN market_sellers ms ON ms.user_id = m.seller_id WHERE m.id = ${input.listingId}`);
-  if (!l || l.status !== "active") return { ok: false, error: "Bu ilan artık aktif değil." };
+  if (!l || l.status !== "active" || l.flagged) return { ok: false, error: "Bu ilan artık aktif değil." };
   if (l.sellerId === buyerId) return { ok: false, error: "Kendi ilanına teklif veremezsin." };
   if (l.vacation) return { ok: false, error: "Satıcı şu an tatil modunda; döndüğünde tekrar dene." };
   const [dup] = await rows<{ n: number }>(sql`
@@ -60,6 +61,7 @@ export async function createMarketOffer(
   if (kind === "takas") {
     if (!l.swapOk) return { ok: false, error: "Satıcı bu ilanda takas kabul etmiyor." };
     offerPrice = Math.max(0, Math.round(Number(input.offerPriceTl || 0) * 100));
+    if (!Number.isFinite(offerPrice)) return { ok: false, error: "Geçersiz tutar." };
     if (offerPrice >= l.price) return { ok: false, error: "Takas için eklenecek fark, ilan fiyatından düşük olmalı." };
     if (input.swapListingId) {
       const [own] = await rows<{ id: number }>(sql`SELECT id FROM market_listings WHERE id = ${input.swapListingId} AND seller_id = ${buyerId} AND status = 'active'`);
@@ -248,8 +250,8 @@ export async function createMarketOrder(buyerId: string, input: CreateOrderInput
     const extraTotal = ls.filter((l) => l.id !== main.id).reduce((a, l) => a + l.price, 0);
     const itemsTotal = mainPrice + extraTotal;
     const bundleDiscount = bundleDiscountKurus(itemsTotal, ls.length, main.bundleMin, main.bundlePct);
-    const volumeCount = ls.reduce((a, l) => a + l.volumeCount, 0);
-    const fees = calculateMangastikFees(itemsTotal - bundleDiscount, volumeCount, method, main.shippingPayer);
+    const ship = bundleShipping(ls);
+    const fees = calculateMangastikFees(itemsTotal - bundleDiscount, ship.volumes, method, ship.payer);
 
     let couponDiscount = 0;
     let couponId: number | null = null;
@@ -274,7 +276,7 @@ export async function createMarketOrder(buyerId: string, input: CreateOrderInput
       RETURNING id`);
 
     const orderCode = `MNG-${randomBytes(4).toString("hex").toUpperCase()}`;
-    const shippingFee = main.shippingPayer === "alici" ? fees.shippingFee : 0;
+    const shippingFee = ship.payer === "alici" ? fees.shippingFee : 0;
     const [order] = await rowsOn<{ id: number }>(tx, sql`
       INSERT INTO market_orders (
         order_code, listing_id, buyer_id, seller_id, item_price, buyer_protection_fee, seller_commission, shipping_fee,

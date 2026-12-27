@@ -2,7 +2,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb, rows } from "@/db/client";
 import { shelfFollows } from "@/db/schema";
-import { currentUser } from "@/lib/auth";
+import { sameOrigin } from "@/lib/api";
+import { allow, currentUser } from "@/lib/auth";
 import { followedShelves } from "@/db/queries";
 import { notify } from "@/lib/notify";
 
@@ -14,8 +15,11 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  if (!sameOrigin(req)) return NextResponse.json({ error: "Geçersiz istek" }, { status: 403 });
   const user = await currentUser();
   if (!user) return NextResponse.json({ error: "Takip etmek için giriş yapmalısın." }, { status: 401 });
+  // Her takip karşı tarafa bildirim gönderir; takip et / bırak döngüsüyle bildirim yağdırılamasın.
+  if (!allow(`takip:${user.id}`, 30, 10)) return NextResponse.json({ error: "Çok sık denedin, biraz bekle." }, { status: 429 });
 
   let body: { handle?: unknown; follow?: unknown };
   try {

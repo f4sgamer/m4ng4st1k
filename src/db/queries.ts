@@ -200,6 +200,10 @@ export const realDrops = (limit: number) => rows<VolumeCard>(sql`
   ${cards()} WHERE ${REAL_DROP_PCT} >= 5
   ORDER BY ${REAL_DROP_PCT} DESC, s.popularity DESC, v.id LIMIT ${limit}`);
 
+/** İstek listelerindeki stoklu ciltlerin güncel en düşük fiyatı ve gerçek indirim yüzdesi (e-posta bildirimi için). */
+export const wishlistPrices = () => rows<VolumeCard>(sql`
+  ${cards()} WHERE b.price IS NOT NULL AND v.id IN (SELECT volume_id FROM wishlist_items)`);
+
 export const allTimeLows = (limit: number) => realDrops(limit);
 
 export const recentlyRestocked = (limit: number) => rows<VolumeCard>(sql`

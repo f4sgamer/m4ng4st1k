@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const seriesId = Number(sp.get("seriesId"));
   const handle = sp.get("handle")?.trim();
-  if (!Number.isInteger(seriesId) || seriesId <= 0) return json({ error: "Geçersiz seri." }, 400);
+  if (!Number.isInteger(seriesId) || seriesId <= 0 || seriesId >= 2 ** 31) return json({ error: "Geçersiz seri." }, 400);
 
   if (handle) {
     const pub = await getPublicBookNote(handle, seriesId);
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const seriesId = Number(body?.seriesId);
-  if (!Number.isInteger(seriesId) || seriesId <= 0) return json({ error: "Geçersiz seri." }, 400);
+  if (!Number.isInteger(seriesId) || seriesId <= 0 || seriesId >= 2 ** 31) return json({ error: "Geçersiz seri." }, 400);
 
   const saved = await saveBookNote(u.id, seriesId, body);
   if (!saved) return json({ error: "Not kaydedilemedi. Öğe sayısı veya görsel boyutu sınırı aşılmış olabilir." }, 422);

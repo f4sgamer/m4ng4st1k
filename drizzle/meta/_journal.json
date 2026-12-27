@@ -204,6 +204,13 @@
       "when": 1796800012000,
       "tag": "0028_katalog_duzeltme",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796800013000,
+      "tag": "0029_istek_listesi_indirim",
+      "breakpoints": true
     }
   ]
 }

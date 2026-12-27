@@ -13,7 +13,8 @@ import { applyGenres } from "../src/ingest/genres";
 import { applyAnimeGuides } from "../src/ingest/anime-guides";
 import { applyShelves, fillTones } from "../src/ingest/shelves";
 import { checkAlerts } from "../src/lib/alerts";
-import { flushMail } from "../src/lib/mail";
+import { queueWishlistDrops } from "../src/lib/wishlist-mail";
+import { flushMail, mailReady } from "../src/lib/mail";
 import { ingestNews } from "../src/ingest/news";
 import { syncCatalogMetadata } from "../src/ingest/catalog-sync";
 import { runAiAutoMatcher } from "../src/ingest/ai-matcher";
@@ -72,6 +73,10 @@ async function main() {
   const ag = await applyAnimeGuides();
   console.log(`Anime rehberi: ${ag.matched}/${ag.total} seri eşleşti, ${ag.updated} seri güncellendi.`);
   await fillTones();
+  // E-posta ayarlı değilken çalıştırılmaz: iletiler kuyrukta eskir, ciltler ise bildirilmiş sayılırdı.
+  if (mailReady()) {
+    try { console.log(`İstek listesi: ${await queueWishlistDrops()} okura indirim e-postası hazırlandı.`); } catch (e) { console.error("İstek listesi e-postası:", e); }
+  }
   console.log(`Alarm: ${await checkAlerts()} gerçekleşti, ${await flushMail(200)} e-posta gönderildi.`);
   try {
     const n = await ingestNews();

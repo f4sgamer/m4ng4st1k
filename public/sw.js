@@ -6,7 +6,7 @@
  * - Çevrimdışı fiyat paketi sayfa tarafından "mangastik-data" önbelleğine yazılır.
  * - API, yönetim, hesap, yönlendirme ve POST istekleri hiç önbelleğe alınmaz.
  */
-const VERSION = "v3";
+const VERSION = "v4";
 const STATIC = `mangastik-static-${VERSION}`;
 const PAGES = `mangastik-pages-${VERSION}`;
 const IMAGES = `mangastik-images-${VERSION}`;
@@ -19,7 +19,7 @@ const MAX_PAGES = 60;
 const MAX_IMAGES = 300;
 
 // Kişisel veya anlık olması gereken, çevrimdışı gösterilmemesi gereken yollar.
-const NO_CACHE = /^\/(api|yonetim|hesap|giris|kayit|sifre|dogrula|git|pazaryeri-git|haber-git|bildirimler|sohbet|tartisma)(\/|$)/;
+const NO_CACHE = /^\/(api|yonetim|hesap|giris|kayit|sifre|dogrula|git|pazaryeri-git|haber-git|bildirimler|sohbet|tartisma|ikinci-el\/(panel|mesajlar|cuzdan|ayarlar|istatistik|takip|toplu|one-cikar))(\/|$)/;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

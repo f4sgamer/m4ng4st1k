@@ -42,7 +42,9 @@ export async function getPublicBookNote(handle: string, seriesId: number): Promi
   if (!/^[a-z0-9_-]{3,24}$/.test(clean)) return null;
   const [u] = await rows<{ id: string }>(sql`SELECT id FROM users WHERE handle = ${clean} AND shelf_public = true`);
   if (!u) return null;
-  return getBookNote(u.id, seriesId);
+  // Raftan kaldırılan serinin notu sahibinde durur ama artık herkese açık değildir.
+  const shown = await rows(sql`SELECT 1 FROM collection_items c JOIN volumes v ON v.id = c.volume_id WHERE c.user_id = ${u.id} AND v.series_id = ${seriesId} LIMIT 1`);
+  return shown.length ? getBookNote(u.id, seriesId) : null;
 }
 
 export async function listUserNoteSeriesIds(userId: string): Promise<number[]> {

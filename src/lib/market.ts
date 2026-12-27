@@ -570,6 +570,8 @@ export async function updateSellerListing(
   opts: { priceTl?: number; swapOk?: boolean; swapWants?: string } = {},
 ): Promise<{ ok: boolean; error?: string; priceDrop?: { from: number; to: number } }> {
   const db = await getDb();
+  // İşlemden önce okunur: işlem içinde ikinci bağlantı istemek havuzu (yerelde tek bağlantıyı) kilitleyebilir.
+  const limits = await sellerLimits(userId);
   return db.transaction(async (tx) => {
     const [cur] = await rowsOn<{ id: number; sellerId: string; status: string; price: number; title: string; slug: string }>(tx, sql`
       SELECT id, seller_id AS "sellerId", status, price, title, slug FROM market_listings WHERE id = ${listingId} FOR UPDATE`);
@@ -579,7 +581,8 @@ export async function updateSellerListing(
     }
     if (action === "price") {
       const p = Math.round(Number(opts.priceTl) * 100);
-      if (!Number.isFinite(p) || p < 2000 || p > 5_000_000) return { ok: false, error: "Geçersiz fiyat." };
+      if (!Number.isFinite(p) || p < 2000) return { ok: false, error: "Geçersiz fiyat." };
+      if (p > limits.maxPrice) return { ok: false, error: `Fiyat en fazla ${formatPrice(limits.maxPrice)} olabilir.` };
       if (cur.status === "reserved") return { ok: false, error: "Rezerve ilanın fiyatı değiştirilemez." };
       const drop = p < cur.price;
       await rowsOn(tx, sql`
@@ -600,7 +603,6 @@ export async function updateSellerListing(
     }
     if (action === "active") {
       if (cur.status !== "sold" && cur.status !== "expired") return { ok: false, error: "İlan zaten yayında." };
-      const limits = await sellerLimits(userId);
       const err = limitError(limits);
       if (err) return { ok: false, error: err };
       await rowsOn(tx, sql`
@@ -634,7 +636,7 @@ export async function bulkReprice(userId: string, pct: number): Promise<{ ok: bo
   if (!pro?.pro) return { ok: false, error: "Toplu fiyat güncelleme Pro Dükkan özelliğidir." };
   const changed = await rows<{ id: number; old: number; price: number }>(sql`
     WITH upd AS (
-      SELECT id, price AS old, greatest(2000, (round(price * (100 + ${Math.round(pct)}) / 100.0 / 100) * 100))::int AS np
+      SELECT id, price AS old, least(5000000, greatest(2000, round(price * (100 + ${Math.round(pct)}) / 100.0 / 100) * 100))::int AS np
       FROM market_listings WHERE seller_id = ${userId} AND status = 'active'
     )
     UPDATE market_listings m SET price = upd.np, previous_price = CASE WHEN upd.np < upd.old THEN upd.old ELSE NULL END, updated_at = now()

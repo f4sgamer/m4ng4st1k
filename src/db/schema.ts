@@ -240,6 +240,9 @@ export const collectionItems = pgTable("collection_items", {
 export const wishlistItems = pgTable("wishlist_items", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   volumeId: integer("volume_id").notNull().references(() => volumes.id, { onDelete: "cascade" }),
+  /** İndirim e-postasının kıyas fiyatı (kuruş): son bildirilen ya da o zamandan beri görülen en yüksek fiyat */
+  seenPrice: integer("seen_price"),
+  notifiedAt: ts("notified_at"),
   createdAt: createdAt(),
 }, (t) => [primaryKey({ columns: [t.userId, t.volumeId] }), index("wishlist_items_volume_idx").on(t.volumeId)]);
 

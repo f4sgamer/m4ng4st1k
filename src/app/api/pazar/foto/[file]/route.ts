@@ -1,8 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { COVER_DIR } from "@/lib/covers";
-
-const PHOTO_DIR = path.join(/*turbopackIgnore: true*/ COVER_DIR, "ilan");
+import { PHOTO_DIR } from "@/lib/market-photos";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ file: string }> }) {
   const { file } = await params;

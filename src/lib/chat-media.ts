@@ -52,11 +52,12 @@ export async function saveUpload(userId: string, raw: Buffer): Promise<{ name: s
   return { name, w, h };
 }
 
-/** Kaldırılan ya da silinen mesajın görseli sunulmaz; yönetici inceleme için görebilir. */
+/** Kaldırılan ya da silinen mesajın (veya gizlenen başlığın) görseli sunulmaz; yönetici inceleme için görebilir. */
 export async function readUpload(name: string, viewer: { id: string; role: string } | null): Promise<Buffer | null> {
   if (!IMG_NAME.test(name)) return null;
   const [u] = await rows<{ userId: string; postId: number | null; hidden: boolean | null }>(sql`
-    SELECT c.user_id AS "userId", c.post_id AS "postId", p.hidden FROM chat_uploads c LEFT JOIN posts p ON p.id = c.post_id WHERE c.name = ${name}`);
+    SELECT c.user_id AS "userId", c.post_id AS "postId", (p.hidden OR t.hidden) AS hidden
+    FROM chat_uploads c LEFT JOIN posts p ON p.id = c.post_id LEFT JOIN threads t ON t.id = p.thread_id WHERE c.name = ${name}`);
   if (!u) return null;
   if ((u.postId === null || u.hidden) && viewer?.role !== "admin" && viewer?.id !== u.userId) return null;
   if (u.hidden && viewer?.role !== "admin") return null;

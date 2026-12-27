@@ -1,5 +1,6 @@
 import { cleanChatMedia } from "./chat-media";
 import { ensureReleaseThreads } from "./community";
+import { cleanMarketPhotos } from "./market-photos";
 
 const g = globalThis as unknown as { __mangastikCommunityStarted?: boolean; __mangastikCommunityTimer?: ReturnType<typeof setTimeout> };
 const EVERY_MS = 60 * 60_000;
@@ -12,6 +13,8 @@ function schedule(ms: number) {
       if (n) console.log(`[Topluluk] ${n} çıkış günü başlığı açıldı`);
       const m = await cleanChatMedia();
       if (m) console.log(`[Topluluk] ${m} kullanılmayan sohbet görseli silindi`);
+      const p = await cleanMarketPhotos();
+      if (p) console.log(`[Pazar] ${p} kullanılmayan ilan fotoğrafı silindi`);
     } catch (e) {
       console.error("[Topluluk zamanlayıcı] hata:", e instanceof Error ? e.message : e);
     } finally {
