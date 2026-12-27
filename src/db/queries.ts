@@ -672,25 +672,6 @@ export async function lastCatalogSyncAt(): Promise<string | null> {
   return r?.at ?? null;
 }
 
-export async function curatedShelves() {
-  const [all, drops, lastSync] = await Promise.all([discoverCatalog(), realDrops(12), lastCatalogSyncAt()]);
-  const completedAll = all.filter((s) => s.completed);
-  const ongoingAll = all.filter((s) => !s.completed);
-  const underBudget = completedAll
-    .filter((s) => s.inStockCount === s.volumes && s.totalCost > 0 && s.totalCost <= 150_000)
-    .sort((a, b) => a.totalCost - b.totalCost)
-    .slice(0, 12);
-  const shortGems = completedAll
-    .filter((s) => s.volumes <= 4)
-    .sort((a, b) => b.popularity - a.popularity || a.totalCost - b.totalCost)
-    .slice(0, 12);
-  const budgetLong = ongoingAll
-    .filter((s) => s.volumes >= 5 && s.avgPrice > 0)
-    .sort((a, b) => a.avgPrice - b.avgPrice)
-    .slice(0, 12);
-  return { all, completedAll, ongoingAll, underBudget, shortGems, budgetLong, drops, lastSync };
-}
-
 /** Anlık arama önerileri: seri + cilt + yayınevi (yazım hatası toleranslı). */
 export type SearchSuggestion = {
   series: { slug: string; title: string; publisher: string; volumes: number; minPrice: number | null; coverUrl: string | null }[];

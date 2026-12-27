@@ -1,263 +1,386 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import type { CuratedSeries } from "@/db/queries";
+import { useSearchParams } from "next/navigation";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import {
+  applyFilters, BUDGETS, filterCount, filterQuery, genreOptions, isBrowsing, LENGTHS, NO_FILTER, PAGE, parseFilters, SORTS, STATUSES,
+  type DiscoverFilters, type DiscoverSeries, type GenreOption, type GenreTile, type Rail, type SpotlightSeries,
+} from "@/lib/discover";
 import { formatPrice } from "@/lib/text";
 import { Cover } from "./Cover";
-import { PageBand, PageHero } from "./PageBand";
 
-type StatusFilter = "all" | "completed" | "ongoing" | "oneshot";
-type SortMode = "popular" | "newest" | "total_asc" | "avg_asc" | "short" | "long";
+type Patch = (p: Partial<DiscoverFilters>) => void;
+type Panel = "tur" | "butce" | "uzunluk" | "durum";
 
-const BUDGET_PRESETS = [
-  { id: "any", label: "Tüm fiyatlar", min: null, max: null },
-  { id: "u500", label: "500 TL altı", min: null, max: 500 },
-  { id: "500-1000", label: "500 – 1.000 TL", min: 500, max: 1000 },
-  { id: "1000-2500", label: "1.000 – 2.500 TL", min: 1000, max: 2500 },
-  { id: "2500+", label: "2.500 TL+", min: 2500, max: null },
-] as const;
+const tl = (n: number) => `${n.toLocaleString("tr-TR")} TL`;
 
-const fmtSync = (iso: string | null | undefined) => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("tr-TR", {
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Istanbul",
-  }).format(d);
+const Icon = ({ d, className = "size-4" }: { d: string; className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d={d} />
+  </svg>
+);
+const D = {
+  search: "M20 20l-4.2-4.2M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0z",
+  tune: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5",
+  down: "M6 9l6 6 6-6",
+  x: "M6 6l12 12M18 6L6 18",
+  left: "M15 5l-7 7 7 7",
+  right: "M9 5l7 7-7 7",
+  shuffle: "M16 4h4v4M20 4l-6.5 6.5M4 20l5.5-5.5M16 20h4v-4M20 20L4 4",
 };
 
-/** İnteraktif Keşfet & Fiyat Aralığına Göre Seri Önerici — Sarı dergi başlık bandı + keskin kapak ızgarası. */
-export function DiscoverExplorer({ catalog, lastSync }: { catalog: CuratedSeries[]; lastSync?: string | null }) {
-  const [status, setStatus] = useState<StatusFilter>("completed");
-  const [preset, setPreset] = useState<string>("any");
-  const [minTl, setMinTl] = useState<string>("");
-  const [maxTl, setMaxTl] = useState<string>("");
-  const [genre, setGenre] = useState<string>("Tümü");
-  const [sort, setSort] = useState<SortMode>("popular");
-  const [shown, setShown] = useState(24);
-  const syncLabel = fmtSync(lastSync);
+function SeriesCard({ s, eager }: { s: DiscoverSeries; eager?: boolean }) {
+  return (
+    <Link href={`/seri/${s.slug}`} prefetch={false} className="mag-it h-full">
+      <div className="mag-cv">
+        <Cover title={s.title} url={s.coverUrl} fillContainer small eager={eager} sizes="(max-width: 640px) 46vw, 200px" />
+      </div>
+      <h3 className="line-clamp-2">{s.title}</h3>
+      <span className="mag-sm truncate">
+        {s.volumes === 1 ? "Tek cilt" : `${s.volumes} cilt`}, {s.completed ? "tamamlandı" : "sürüyor"}
+      </span>
+      <span className="mag-pr">{formatPrice(s.totalCost)}</span>
+      <span className="mag-sm text-xs">
+        {s.inStockCount < s.volumes ? `Stoktaki ${s.inStockCount} cildin toplamı` : s.volumes > 1 ? `Cilt başı ${formatPrice(s.avgPrice)}` : s.publisher}
+      </span>
+    </Link>
+  );
+}
 
-  const genres = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const s of catalog) {
-      for (const g of s.genres) counts.set(g, (counts.get(g) ?? 0) + 1);
-    }
-    return ["Tümü", ...[...counts.entries()].sort((a, b) => b[1] - a[1]).map(([g]) => g)];
-  }, [catalog]);
+/** Ne okuyacağını bilmeyene tek öneri: dergi panelleri; yandaki dar paneller sıradaki önerilerdir. */
+function Spotlight({ pool }: { pool: SpotlightSeries[] }) {
+  const [at, setAt] = useState(0);
+  if (pool.length < 3) return null;
+  const s = pool[at];
+  const next = [pool[(at + 1) % pool.length], pool[(at + 2) % pool.length]];
+  const shuffle = () => setAt((i) => (i + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length);
+  return (
+    <section className="kf-spot" aria-label="Öne çıkan seri">
+      <div className="kf-spot-tx" aria-live="polite">
+        <p className="kf-spot-g">{s.genres.slice(0, 3).join(", ")}</p>
+        <h2>{s.title}</h2>
+        <p className="kf-spot-d">{s.description}</p>
+        <p className="kf-spot-p">
+          <b>{formatPrice(s.totalCost)}</b>
+          <span>{s.volumes === 1 ? "Tek cilt" : `${s.volumes} cildin tamamı`}{s.completed ? ", seri tamamlandı" : ", seri sürüyor"}</span>
+        </p>
+        <div className="kf-spot-a">
+          <Link href={`/seri/${s.slug}`} className="mag-go">Fiyatları gör</Link>
+          <button type="button" onClick={shuffle} className="kf-ghost"><Icon d={D.shuffle} />Başka öner</button>
+        </div>
+      </div>
+      <div className="kf-panels">
+        <Link key={s.id} href={`/seri/${s.slug}`} className="kf-pn kf-pn-main" tabIndex={-1} aria-hidden>
+          <Cover title={s.title} url={s.coverUrl} fillContainer eager sizes="420px" />
+        </Link>
+        {next.map((n, i) => (
+          <button key={n.id} type="button" className="kf-pn" onClick={() => setAt((at + i + 1) % pool.length)} aria-label={`${n.title} serisini göster`}>
+            <Cover title={n.title} url={n.coverUrl} fillContainer eager sizes="220px" />
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
 
-  const counts = useMemo(() => {
-    const completed = catalog.filter((s) => s.completed).length;
-    const ongoing = catalog.filter((s) => !s.completed).length;
-    const oneshot = catalog.filter((s) => s.completed && s.volumes === 1).length;
-    return { all: catalog.length, completed, ongoing, oneshot };
-  }, [catalog]);
-
-  const applyPreset = (id: string) => {
-    setPreset(id);
-    const p = BUDGET_PRESETS.find((x) => x.id === id);
-    setMinTl(p?.min !== null && p?.min !== undefined ? String(p.min) : "");
-    setMaxTl(p?.max !== null && p?.max !== undefined ? String(p.max) : "");
-    setShown(24);
+/** Yatay raf: telefonda parmakla, masaüstünde oklarla kayar. */
+function Scroller({ label, className, children }: { label: string; className: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+  const measure = () => {
+    const el = ref.current;
+    if (!el) return;
+    const start = el.scrollLeft < 8, end = el.scrollLeft + el.clientWidth > el.scrollWidth - 8;
+    setEdge((e) => (e.start === start && e.end === end ? e : { start, end }));
   };
+  useEffect(measure, []);
+  const go = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.85, behavior: "smooth" });
+  return (
+    <div className="kf-scroll">
+      <button type="button" className="kf-arrow kf-arrow-l" disabled={edge.start} onClick={() => go(-1)} aria-label={`${label}: geri kaydır`}><Icon d={D.left} /></button>
+      <ul ref={ref} onScroll={measure} className={className}>{children}</ul>
+      <button type="button" className="kf-arrow kf-arrow-r" disabled={edge.end} onClick={() => go(1)} aria-label={`${label}: ileri kaydır`}><Icon d={D.right} /></button>
+    </div>
+  );
+}
 
-  const filtered = useMemo(() => {
-    const minKurus = minTl.trim() && Number.isFinite(Number(minTl)) ? Math.round(Number(minTl) * 100) : null;
-    const maxKurus = maxTl.trim() && Number.isFinite(Number(maxTl)) ? Math.round(Number(maxTl) * 100) : null;
+function GenreGroup({ f, patch, options }: { f: DiscoverFilters; patch: Patch; options: GenreOption[] }) {
+  return (
+    <div className="kf-opts">
+      {options.map((g) => {
+        const on = f.genres.includes(g.slug);
+        return (
+          <button
+            key={g.slug}
+            type="button"
+            aria-pressed={on}
+            disabled={!on && g.n === 0}
+            onClick={() => patch({ genres: on ? f.genres.filter((x) => x !== g.slug) : [...f.genres, g.slug] })}
+            className="kf-opt"
+          >
+            {g.name}<small>{g.n}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
-    const list = catalog.filter((s) => {
-      if (status === "completed" && !s.completed) return false;
-      if (status === "ongoing" && s.completed) return false;
-      if (status === "oneshot" && !(s.completed && s.volumes === 1)) return false;
-      if (genre !== "Tümü" && !s.genres.includes(genre)) return false;
-      if (minKurus !== null && s.totalCost < minKurus) return false;
-      if (maxKurus !== null && s.totalCost > maxKurus) return false;
-      return true;
-    });
+function OneOf<T extends string>({ value, options, onPick }: { value: T | null; options: readonly { id: T; label: string }[]; onPick: (v: T | null) => void }) {
+  return (
+    <div className="kf-opts">
+      {options.map((o) => (
+        <button key={o.id} type="button" aria-pressed={value === o.id} onClick={() => onPick(value === o.id ? null : o.id)} className="kf-opt">{o.label}</button>
+      ))}
+    </div>
+  );
+}
 
-    list.sort((a, b) => {
-      if (sort === "newest") return (b.latestAt ?? "").localeCompare(a.latestAt ?? "") || b.id - a.id;
-      if (sort === "total_asc") return a.totalCost - b.totalCost || b.popularity - a.popularity;
-      if (sort === "avg_asc") return a.avgPrice - b.avgPrice || b.popularity - a.popularity;
-      if (sort === "short") return a.volumes - b.volumes || a.totalCost - b.totalCost;
-      if (sort === "long") return b.volumes - a.volumes || b.popularity - a.popularity;
-      return b.popularity - a.popularity || a.totalCost - b.totalCost;
-    });
+function BudgetGroup({ f, patch }: { f: DiscoverFilters; patch: Patch }) {
+  const max = BUDGETS.length;
+  const i = f.budget ? (BUDGETS as readonly number[]).indexOf(f.budget) : max;
+  return (
+    <div className="kf-budget">
+      <output>{f.budget ? `En fazla ${tl(f.budget)}` : "Sınır yok"}</output>
+      <input
+        type="range" min={0} max={max} step={1} value={i}
+        style={{ "--fill": `${(i / max) * 100}%` } as React.CSSProperties}
+        aria-label="Takım için en fazla bütçe"
+        aria-valuetext={f.budget ? tl(f.budget) : "Sınır yok"}
+        onChange={(e) => patch({ budget: BUDGETS[Number(e.target.value)] ?? null })}
+      />
+      <p><span>{tl(BUDGETS[0])}</span><span>Sınır yok</span></p>
+    </div>
+  );
+}
 
-    return list;
-  }, [catalog, status, genre, minTl, maxTl, sort]);
+export function DiscoverExplorer({
+  catalog, spotlight, tiles, rails, syncLabel,
+}: {
+  catalog: DiscoverSeries[];
+  spotlight: SpotlightSeries[];
+  tiles: GenreTile[];
+  rails: Rail[];
+  syncLabel: string | null;
+}) {
+  const params = useSearchParams();
+  const urlQuery = filterQuery(parseFilters(params));
+  const [f, setF] = useState<DiscoverFilters>(() => parseFilters(params));
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const written = useRef(urlQuery);
+  const sheet = useRef<HTMLDialogElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+
+  const patch: Patch = (p) => setF((x) => ({ ...x, shown: PAGE, ...p }));
+
+  // Seçimler adres çubuğunda durur: geri tuşu ve paylaşılan bağlantı aynı listeyi açar.
+  const query = filterQuery(f);
+  useEffect(() => {
+    if (query === written.current) return;
+    const t = setTimeout(() => {
+      written.current = query;
+      window.history.replaceState(null, "", query ? `/kesfet?${query}` : "/kesfet");
+    }, 250);
+    return () => clearTimeout(t);
+  }, [query]);
+  // Adres dışarıdan değiştiyse (menüden yeniden Keşfet'e basmak gibi) seçimler ona uyar.
+  useEffect(() => {
+    if (urlQuery === written.current) return;
+    written.current = urlQuery;
+    setF(parseFilters(new URLSearchParams(urlQuery)));
+  }, [urlQuery]);
+
+  // Liste değişince kullanıcı sayfanın aşağısında kalmasın.
+  const listKey = filterQuery({ ...f, shown: PAGE });
+  const lastKey = useRef(listKey);
+  useEffect(() => {
+    if (lastKey.current === listKey) return;
+    lastKey.current = listKey;
+    const el = top.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [listKey]);
+
+  useEffect(() => {
+    if (!panel) return;
+    const down = (e: PointerEvent) => { if (!bar.current?.contains(e.target as Node)) setPanel(null); };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      bar.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
+      setPanel(null);
+    };
+    addEventListener("pointerdown", down);
+    addEventListener("keydown", key);
+    return () => { removeEventListener("pointerdown", down); removeEventListener("keydown", key); };
+  }, [panel]);
+
+  const live = useDeferredValue(f);
+  const found = useMemo(() => applyFilters(catalog, live), [catalog, live]);
+  const allGenres = useMemo(() => genreOptions(catalog), [catalog]);
+  const genres = useMemo(() => {
+    const n = new Map(genreOptions(found).map((g) => [g.slug, g.n]));
+    return allGenres.map((g) => ({ ...g, n: n.get(g.slug) ?? 0 }));
+  }, [allGenres, found]);
+
+  const browsing = isBrowsing(f);
+  const n = filterCount(f);
+  const genreName = (slug: string) => allGenres.find((g) => g.slug === slug)?.name ?? slug;
+  const lengthName = LENGTHS.find((l) => l.id === f.length)?.label;
+  const statusName = STATUSES.find((x) => x.id === f.status)?.label;
+  const clear = () => setF(NO_FILTER);
+
+  const chips: { key: string; label: string; off: Partial<DiscoverFilters> }[] = [
+    ...(f.q.trim() ? [{ key: "q", label: `“${f.q.trim()}”`, off: { q: "" } }] : []),
+    ...f.genres.map((g) => ({ key: g, label: genreName(g), off: { genres: f.genres.filter((x) => x !== g) } })),
+    ...(f.budget ? [{ key: "b", label: `En fazla ${tl(f.budget)}`, off: { budget: null } }] : []),
+    ...(lengthName ? [{ key: "l", label: lengthName, off: { length: null } }] : []),
+    ...(statusName ? [{ key: "s", label: statusName, off: { status: null } }] : []),
+  ];
+
+  const groups: Record<Panel, React.ReactNode> = {
+    tur: <GenreGroup f={f} patch={patch} options={genres} />,
+    butce: <BudgetGroup f={f} patch={patch} />,
+    uzunluk: <OneOf value={f.length} options={LENGTHS} onPick={(length) => patch({ length })} />,
+    durum: <OneOf value={f.status} options={STATUSES} onPick={(status) => patch({ status })} />,
+  };
+  const triggers: { id: Panel; label: string; on: boolean }[] = [
+    { id: "tur", label: f.genres.length === 1 ? genreName(f.genres[0]) : f.genres.length ? `${f.genres.length} tür` : "Tür", on: f.genres.length > 0 },
+    { id: "butce", label: f.budget ? `≤ ${tl(f.budget)}` : "Bütçe", on: !!f.budget },
+    { id: "uzunluk", label: lengthName ?? "Uzunluk", on: !!f.length },
+    { id: "durum", label: statusName ?? "Durum", on: !!f.status },
+  ];
+  const sortSelect = (
+    <select value={f.sort} onChange={(e) => patch({ sort: e.target.value as DiscoverFilters["sort"] })} aria-label="Sıralama" className="kf-sort">
+      {SORTS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+    </select>
+  );
 
   return (
-    <>
-      <PageHero
-        tone="yl"
-        crumbs={[{ label: "Ana sayfa", href: "/" }, { label: "Keşfet" }]}
-        title="Bütçene göre seri bul"
-        subtitle={`Türkçe serileri takımının toplam fiyatına, durumuna ve türüne göre süz.${syncLabel ? ` Fiyatlar ${syncLabel} itibarıyla.` : ""}`}
-        actions={
-          <Link href="/oneri-asistani" className="glass-btn text-sm">
-            Kararsızsan asistana sor
-          </Link>
-        }
-      >
-        {/* 1. Seri Durumu Sekmeleri */}
-        <div className="mag-tabs pt-1" role="tablist" aria-label="Seri yayın durumu">
-          {(
-            [
-              ["completed", `Tamamlanmış (${counts.completed})`],
-              ["ongoing", `Devam Eden (${counts.ongoing})`],
-              ["oneshot", `Tek Cilt (${counts.oneshot})`],
-              ["all", `Tümü (${counts.all})`],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={status === key}
-              onClick={() => { setStatus(key); setShown(24); }}
-              className={`tab text-xs sm:text-sm ${status === key ? "tab-on" : ""}`}
-            >
-              {label}
-            </button>
+    <div className="kf">
+      <div className="mag-in kf-head">
+        <h1 className="mag-page-h1">Keşfet</h1>
+        <p>
+          {catalog.length} Türkçe seri, takımının toplam fiyatıyla.{syncLabel ? ` Fiyatlar ${syncLabel} itibarıyla.` : ""}{" "}
+          <Link href="/oneri-asistani">Kararsızsan asistana sor</Link>
+        </p>
+      </div>
+
+      <div ref={top} className="kf-top" />
+      <div ref={bar} className="kf-bar">
+        <div className="mag-in kf-bar-in">
+          <label className="kf-find">
+            <Icon d={D.search} />
+            <span className="sr-only">Seri, yazar veya yayınevi ara</span>
+            <input type="search" value={f.q} maxLength={80} onChange={(e) => patch({ q: e.target.value })} placeholder="Seri, yazar, yayınevi" enterKeyHint="search" autoComplete="off" />
+          </label>
+          <button type="button" className={`kf-trig kf-only-m ${n ? "kf-trig-on" : ""}`} onClick={() => sheet.current?.showModal()}>
+            <Icon d={D.tune} />Filtrele{n ? ` (${n})` : ""}
+          </button>
+          {triggers.map((t) => (
+            <div key={t.id} className="kf-only-d kf-pop-w">
+              <button
+                type="button"
+                className={`kf-trig ${t.on ? "kf-trig-on" : ""}`}
+                aria-expanded={panel === t.id}
+                aria-controls={`kf-${t.id}`}
+                onClick={() => setPanel(panel === t.id ? null : t.id)}
+              >
+                {t.label}<Icon d={D.down} className="size-3.5" />
+              </button>
+              {panel === t.id && <div id={`kf-${t.id}`} className={`kf-pop kf-pop-${t.id}`}>{groups[t.id]}</div>}
+            </div>
+          ))}
+          <div className="kf-only-d">{sortSelect}</div>
+        </div>
+      </div>
+
+      <dialog ref={sheet} className="kf-sheet" aria-label="Filtreler" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+        <div className="kf-sheet-in">
+          <header>
+            <h2>Filtrele</h2>
+            {n > 0 && <button type="button" className="kf-clear" onClick={() => patch({ genres: [], budget: null, length: null, status: null })}>Temizle</button>}
+            <button type="button" className="kf-x" onClick={() => sheet.current?.close()} aria-label="Kapat"><Icon d={D.x} className="size-5" /></button>
+          </header>
+          <div className="kf-sheet-b">
+            <h3>Takım bütçesi</h3>{groups.butce}
+            <h3>Durum</h3>{groups.durum}
+            <h3>Uzunluk</h3>{groups.uzunluk}
+            <h3>Tür</h3>{groups.tur}
+            <h3>Sıralama</h3>
+            <OneOf value={f.sort} options={SORTS} onPick={(sort) => patch({ sort: sort ?? "populer" })} />
+          </div>
+          <button type="button" className="btn-primary kf-done" onClick={() => sheet.current?.close()}>
+            {found.length ? `${found.length} seriyi göster` : "Seri bulunamadı"}
+          </button>
+        </div>
+      </dialog>
+
+      {browsing && (
+        <div className="mag-in kf-browse">
+          <Spotlight pool={spotlight} />
+
+          {tiles.length > 0 && (
+            <section aria-labelledby="kf-turler">
+              <div className="mag-hd"><h2 id="kf-turler">Canın ne çekiyor?</h2><Link href="/tur">Bütün türler</Link></div>
+              <ul className="kf-tiles">
+                {tiles.map((t) => (
+                  <li key={t.slug}>
+                    <button type="button" onClick={() => patch({ genres: [t.slug] })} className="kf-tile">
+                      <span><b>{t.name}</b><small>{t.n} seri</small></span>
+                      <span className="kf-tile-cv" aria-hidden><Cover title={t.title} url={t.coverUrl} fillContainer small sizes="140px" /></span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {rails.map((r) => (
+            <section key={r.id} aria-labelledby={`kf-raf-${r.id}`}>
+              <div className="mag-hd">
+                <div><h2 id={`kf-raf-${r.id}`}>{r.title}</h2><p className="mag-sm mt-1">{r.note}</p></div>
+                <button type="button" className="kf-more" onClick={() => setF(r.filters)}>Tümünü gör</button>
+              </div>
+              <Scroller label={r.title} className="kf-rail">
+                {r.items.map((s) => <li key={s.id}><SeriesCard s={s} /></li>)}
+              </Scroller>
+            </section>
           ))}
         </div>
+      )}
 
-        {/* 2. Bütçe & Tür Kontrol Paneli */}
-        <div className="space-y-3.5 border-t border-current/30 pt-3.5">
-          <p className="text-sm font-bold">Takımın toplam fiyatı</p>
-
-          <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center">
-            <div className="mag-tabs md:flex-wrap">
-              {BUDGET_PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => applyPreset(p.id)}
-                  className={`tab min-h-9 text-xs ${preset === p.id ? "tab-on" : ""}`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 md:ml-auto md:flex md:items-center">
-              <input
-                type="number"
-                min={0}
-                inputMode="numeric"
-                value={minTl}
-                onChange={(e) => { setMinTl(e.target.value); setPreset("custom"); }}
-                placeholder="Min TL"
-                aria-label="En az bütçe TL"
-                className="mag-input w-full md:w-28"
-              />
-              <input
-                type="number"
-                min={0}
-                inputMode="numeric"
-                value={maxTl}
-                onChange={(e) => { setMaxTl(e.target.value); setPreset("custom"); }}
-                placeholder="Max TL"
-                aria-label="En fazla bütçe TL"
-                className="mag-input w-full md:w-28"
-              />
-            </div>
-          </div>
-
-          {/* 3. Tür Filtreleri */}
-          <div className="mag-tabs border-t border-current/30 pt-3">
-            {genres.map((g) => (
-              <button
-                key={g}
-                type="button"
-                onClick={() => { setGenre(g); setShown(24); }}
-                className={`tab min-h-9 text-xs ${genre === g ? "tab-on" : ""}`}
-              >
-                {g}
-              </button>
+      <section className="mag-in kf-results" aria-labelledby="kf-sonuc">
+        <div className="mag-hd">
+          <h2 id="kf-sonuc" aria-live="polite">{browsing ? "Bütün seriler" : `${found.length} seri`}</h2>
+          {!browsing && <button type="button" className="kf-more" onClick={clear}>Keşfet&apos;e dön</button>}
+        </div>
+        {chips.length > 0 && (
+          <div className="kf-chips">
+            {chips.map((c) => (
+              <button key={c.key} type="button" onClick={() => patch(c.off)} aria-label={`${c.label} seçimini kaldır`}>{c.label}<Icon d={D.x} className="size-3.5" /></button>
             ))}
           </div>
-        </div>
-      </PageHero>
-
-      <PageBand tone="wh" innerClassName="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm">
-            <b className="font-extrabold">{filtered.length}</b> seri bulundu
-          </p>
-            <div>
-              <label className="sr-only" htmlFor="kesfet-sirala">Sırala</label>
-              <select
-                id="kesfet-sirala"
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortMode)}
-                className="mag-select cursor-pointer"
-              >
-                <option value="popular">En popüler</option>
-                <option value="newest">En yeni eklenenler</option>
-                <option value="total_asc">Toplam en ucuz</option>
-                <option value="avg_asc">Cilt başına en ucuz</option>
-                <option value="short">En kısa seri</option>
-                <option value="long">En uzun seri</option>
-              </select>
-            </div>
-        </div>
-
-        {!filtered.length ? (
-          <div className="mag-panel p-8 text-center text-sm text-muted">
-            Bu fiyat aralığı ve tür kombinasyonunda seri bulunamadı. Bütçe aralığını genişletmeyi dene.
-          </div>
-        ) : (
-          <>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-              {filtered.slice(0, shown).map((s) => (
-                <li key={s.id}>
-                  <Link href={`/seri/${s.slug}`} prefetch={false} className="mag-it group h-full">
-                    <div className="mag-cv">
-                      <Cover
-                        title={s.title}
-                        url={s.coverUrl}
-                        fillContainer
-                        small
-                        sizes="(max-width: 640px) 46vw, 190px"
-                      />
-                    </div>
-                    <h3 className="line-clamp-2">{s.title}</h3>
-                    <span className="mag-sm truncate">
-                      {s.publisher}, {s.volumes === 1 ? "tek cilt" : `${s.volumes} cilt`}
-                      {s.jpVolumes && !s.completed && s.jpVolumes > s.volumes ? ` (JP ${s.jpVolumes})` : ""}
-                    </span>
-                    <span className="mag-pr text-[1.28rem]">{formatPrice(s.totalCost)}</span>
-                    <span className="mag-sm text-xs">
-                      {s.inStockCount < s.volumes
-                        ? `Stoktaki ${s.inStockCount} cildin toplamı`
-                        : s.volumes > 1
-                          ? `Tüm seri, cilt başı ${formatPrice(s.avgPrice)}`
-                          : s.completed ? "Tek ciltlik seri" : "Seri devam ediyor"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-
-            {shown < filtered.length && (
-              <div className="flex justify-center pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShown((n) => n + 24)}
-                  className="btn-primary px-6 text-sm"
-                >
-                  Daha fazla seri göster ({filtered.length - shown} kaldı)
-                </button>
-              </div>
-            )}
-          </>
         )}
-      </PageBand>
-    </>
+
+        {found.length ? (
+          <ul className="kf-grid">
+            {found.slice(0, f.shown).map((s, i) => <li key={s.id}><SeriesCard s={s} eager={!browsing && i < 6} /></li>)}
+          </ul>
+        ) : (
+          <div className="mag-panel kf-empty">
+            <b>Bu seçimlere uyan seri yok.</b>
+            <p>Yukarıdaki seçimlerden birini kaldır ya da baştan başla.</p>
+            <button type="button" className="btn-primary px-6 text-sm" onClick={clear}>Seçimleri temizle</button>
+          </div>
+        )}
+        {f.shown < found.length && (
+          <div className="flex justify-center pt-8">
+            <button type="button" onClick={() => patch({ shown: f.shown + PAGE })} className="btn-primary px-6 text-sm">
+              Daha fazla göster ({found.length - f.shown} kaldı)
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

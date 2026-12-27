@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
-import { curatedShelves } from "@/db/queries";
+import { cachedDiscoverCatalog } from "@/db/cached";
+import { lastCatalogSyncAt, realDrops } from "@/db/queries";
 import { AdBanner } from "@/components/AdBanner";
 import { DiscoverExplorer } from "@/components/DiscoverExplorer";
 import { MangaCard } from "@/components/MangaCard";
 import { PageBand } from "@/components/PageBand";
 import { getAdSettings } from "@/lib/ads";
+import { buildRails, genreTiles, spotlightPool, toDiscoverSeries } from "@/lib/discover";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +21,25 @@ export const metadata: Metadata = pageMeta({
   keywords: ["manga önerileri", "hangi manga okunur", "tamamlanmış mangalar", "başlangıç için manga"],
 });
 
+const syncLabelOf = (iso: string | null) => {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(d);
+};
+
 export default async function DiscoverPage() {
-  const [{ all, drops, lastSync }, ads] = await Promise.all([curatedShelves(), getAdSettings()]);
+  const [all, drops, lastSync, ads] = await Promise.all([cachedDiscoverCatalog(), realDrops(12), lastCatalogSyncAt(), getAdSettings()]);
+  const catalog = all.map(toDiscoverSeries);
 
   return (
     <>
-      <DiscoverExplorer catalog={all} lastSync={lastSync} />
+      <DiscoverExplorer
+        catalog={catalog}
+        spotlight={spotlightPool(all)}
+        tiles={genreTiles(catalog, 12)}
+        rails={buildRails(catalog)}
+        syncLabel={syncLabelOf(lastSync)}
+      />
 
       {/* Ana sayfadaki pembe kâğıt indirim bölümüyle birebir uyumlu şerit */}
       {drops.length > 0 && (
@@ -40,8 +55,8 @@ export default async function DiscoverPage() {
               <Link href="/ara?dip=1">Tümünü gör</Link>
             </div>
             <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
-              {drops.map((v, i) => (
-                <MangaCard key={v.id} v={v} eager={i < 6} />
+              {drops.map((v) => (
+                <MangaCard key={v.id} v={v} />
               ))}
             </div>
           </div>
