@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { PageBand, PageHero } from "@/components/PageBand";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Topluluk Kuralları",
   description: "Mangastik topluluğunda değerlendirme, yorum ve tartışma kuralları: spoiler, korsan bağlantı yasağı, saygı ve şikâyet süreci.",
-  alternates: { canonical: "/topluluk/kurallar" },
-};
+  path: "/topluluk/kurallar",
+});
 
 const H = ({ children }: { children: React.ReactNode }) => (
   <h2 className="mt-8 border-t border-[var(--glass-border)] pt-6 pb-2 font-display text-xl">{children}</h2>

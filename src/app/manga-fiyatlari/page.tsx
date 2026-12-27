@@ -15,6 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMeta({
     title: `Manga Fiyatları ${ay} — Türkçe Manga Kaç TL?`,
     description: `Güncel Türkçe manga fiyatları (${ay}): bir manga cildi ortalama kaç TL, yayınevlerine göre cilt fiyatları, hangi kitapçının en ucuz olduğu ve popüler serilerin fiyatları. Veriler her gün kitapçılardan otomatik toplanır.`,
+    ogTitle: "Manga Fiyatları: Bir Cilt Kaç TL?",
     path: PATH,
     keywords: ["manga fiyatları", "manga kaç tl", "manga fiyatı", "türkçe manga fiyatları", "manga fiyatları 2026", "manga cilt fiyatı", "manga ne kadar"],
   });

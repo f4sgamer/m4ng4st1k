@@ -10,6 +10,7 @@ export const metadata: Metadata = pageMeta({
   title: "Manga Türleri — Aksiyon, Korku, Romantik, Fantastik ve Daha Fazlası",
   description:
     "Türüne göre Türkçe manga listeleri: aksiyon, macera, korku, romantik, fantastik, gizem, psikolojik, spor, bilim kurgu ve daha fazlası. En iyi mangaları türüne göre keşfet, en ucuz fiyatlarını karşılaştır.",
+  ogTitle: "Manga Türleri",
   path: "/tur",
   keywords: ["manga türleri", "manga kategorileri", "aksiyon manga", "korku manga", "romantik manga", "fantastik manga"],
 });

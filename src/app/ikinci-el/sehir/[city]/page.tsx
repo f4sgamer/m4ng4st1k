@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MarketGrid } from "@/components/market/MarketCard";
@@ -13,11 +14,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const slug = (await params).city;
   const city = cityFromSlug(slug);
   if (!city) return { title: "Şehir bulunamadı", robots: { index: false } };
-  return {
+  return pageMeta({
     title: `${city} İkinci El Manga — Elden Teslim, %0 Komisyon`,
     description: `${city}'da satılık ikinci el manga ve setler. Yüz yüze elden teslimde komisyon yok; kargolu alımda güvenli ödeme.`,
-    alternates: { canonical: `/ikinci-el/sehir/${slug}` },
-  };
+    path: `/ikinci-el/sehir/${slug}`,
+  });
 }
 
 export default async function CityMarketPage({ params, searchParams }: Props) {

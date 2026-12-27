@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { MarketGrid } from "@/components/market/MarketCard";
 import { SavedSearchForm } from "@/components/market/SavedSearchForm";
@@ -10,10 +11,15 @@ import { CONDITIONS, TURKEY_CITIES, slugCity, type MarketCondition } from "@/lib
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+const meta = pageMeta({
   title: "İkinci El Manga Pazarı — Adil ve Şeffaf Komisyon",
+  ogTitle: "İkinci El Manga Pazarı",
+  path: "/ikinci-el",
   description:
     "Mangastik İkinci El Manga Pazarı: Yalnızca %5 satıcı komisyonu (tavan 125 TL), iadede %100 geri ödemeli alıcı güvencesi, elden teslimde %0 ücret. 30 saniyede ilan ver!",
+});
+export const metadata: Metadata = {
+  ...meta,
   alternates: { canonical: "/ikinci-el", types: { "application/rss+xml": "/ikinci-el/feed.xml" } },
 };
 

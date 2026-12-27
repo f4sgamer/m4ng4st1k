@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSeries } from "@/db/queries";
@@ -14,11 +15,13 @@ type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = await getSeries((await params).slug);
   if (!s) return { title: "Bulunamadı" };
-  return {
+  return pageMeta({
+    ogTitle: `${s.title} Tartışmaları`,
+    banner: "topluluk",
     title: `${s.title} Tartışma ve Yorumlar — Türkçe Baskı, Çeviri, Yeni Ciltler`,
     description: `${s.title} (${s.publisher}) okurlarının tartışmaları: Türkçe baskı ve çeviri yorumları, yeni cilt çıkış günü başlıkları ve cilt sahiplerine sorular.`,
-    alternates: { canonical: `/seri/${s.slug}/tartisma` },
-  };
+    path: `/seri/${s.slug}/tartisma`,
+  });
 }
 
 export default async function SeriesDiscussionPage({ params }: Props) {

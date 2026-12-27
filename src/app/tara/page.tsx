@@ -12,6 +12,7 @@ export const metadata: Metadata = pageMeta({
   title: "Barkod (ISBN) Tara: Kitapçıda Anında Manga Fiyat Karşılaştırma",
   description:
     "Kitapçıda veya fuarda manganın arka kapak ISBN barkodunu okut; rafında var mı gör, internetin en ucuz manga fiyatıyla anında karşılaştır.",
+  ogTitle: "Barkod Tara, En Ucuz Fiyatı Gör",
   path: "/tara",
 });
 

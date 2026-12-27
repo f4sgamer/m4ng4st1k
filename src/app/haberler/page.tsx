@@ -21,13 +21,16 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
         title: "Fuar ve Etkinlik Haberleri — Anime Fuarı, Cosplay, Japon Kültürü Festivali",
         description:
           "Anime ve manga fuarları, Japon kültürü festivalleri, cosplay yarışmaları, mangaka imza günleri ve hayran buluşmalarıyla ilgili Türkçe haberler.",
+        ogTitle: "Anime Fuarı ve Etkinlik Haberleri",
         path: FAIR_NEWS_PATH,
+        banner: "anime-fuarlari",
         keywords: ["anime fuarı haberleri", "cosplay yarışması", "japon kültür festivali", "manga fuarı", "comic con"],
       })
     : pageMeta({
         title: "Türkçe Manga Haberleri — Yeni Baskılar, Duyurular ve Gündem",
         description:
           "Her saat otomatik güncellenen Türkçe manga haberleri, yeni manga duyuruları, anime uyarlamaları ve haberde geçen mangaların en ucuz fiyatları.",
+        ogTitle: "Türkçe Manga Haberleri",
         path: "/haberler",
         keywords: ["manga haberleri", "türkçe manga haberleri", "yeni manga duyuruları", "anime haberleri"],
       });

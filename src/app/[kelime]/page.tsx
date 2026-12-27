@@ -38,6 +38,7 @@ import { countsSeries, inGenre, inTheme, keywordIndexable, publisherGuide } from
 import { median, monthYearTr } from "@/lib/landing";
 import { GUIDES } from "@/lib/seo-guides";
 import { keywordBySlug, SEO_KEYWORDS, siblingKeywords, type KwKind, type SeoKeyword } from "@/lib/seo-keywords";
+import type { OgBanner } from "@/lib/og-banners";
 import { breadcrumbLd, faqLd, ldJson, pageMeta } from "@/lib/seo";
 import { formatPrice, volumeName } from "@/lib/text";
 
@@ -55,8 +56,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const k = find((await params).kelime);
   if (!k) return { title: "Bulunamadı" };
   const noindex = countsSeries(k.kind) && !keywordIndexable(k, await cachedDiscoverCatalog());
-  return pageMeta({ title: k.title, description: k.description, path: `/${k.slug}`, keywords: [k.keyword, ...k.also], noindex });
+  return pageMeta({ title: k.title, description: k.description, path: `/${k.slug}`, banner: KIND_BANNER[k.kind.t] ?? "manga-rehberi", keywords: [k.keyword, ...k.also], noindex });
 }
+
+/** Anahtar kelime sayfasının konusuna en yakın paylaşım kartı. */
+const KIND_BANNER: Partial<Record<KwKind["t"], OgBanner>> = {
+  where: "en-ucuz-manga", buy: "en-ucuz-manga", store: "en-ucuz-manga", budget: "en-ucuz-manga",
+  priceBands: "manga-fiyatlari", howMuch: "manga-fiyatlari",
+  catalog: "manga", series: "manga", short: "manga", long: "manga", completed: "manga", single: "manga",
+  popularSets: "manga-setleri", new: "takvim", upcoming: "takvim",
+  gift: "kesfet", firstVolumes: "kesfet", best: "kesfet", beginner: "kesfet", kids: "kesfet", anime: "kesfet",
+  byGenre: "kesfet", genre: "kesfet", theme: "kesfet", publisher: "yayinevi", publishers: "yayinevi",
+};
 
 type Built = {
   body: React.ReactNode;

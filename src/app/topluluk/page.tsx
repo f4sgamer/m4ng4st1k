@@ -18,6 +18,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMeta({
   title: "Manga Topluluğu — Türkçe Baskı Yorumları ve Tartışmalar",
   description: "Türkçe manga okurlarının baskı ve çeviri değerlendirmeleri, yeni cilt çıkış günü tartışmaları, Ayın Serisi ortak okuması ve cilt sahiplerine sorular.",
+  ogTitle: "Manga Topluluğu",
   path: "/topluluk",
   keywords: ["manga forum", "manga tartışma", "türkçe manga yorum", "manga çeviri kalitesi", "manga topluluğu"],
 });

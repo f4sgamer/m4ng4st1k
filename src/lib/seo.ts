@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "./config";
+import { bannerForPath, ogImages, type OgBanner } from "./og-banners";
 
-/** Kök opengraph-image.tsx dosyasının ürettiği varsayılan paylaşım kartı. */
-export const DEFAULT_OG_IMAGES = [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Mangastik — En ucuz manga fiyatları" }];
+/** Varsayılan paylaşım kartı. */
+export const DEFAULT_OG_IMAGES = ogImages("ana");
 
 /**
  * Sayfa düzeyinde tutarlı SEO meta verisi: canonical, Open Graph (site adı, tr_TR yerel ayarı, url) ve Twitter.
@@ -17,6 +18,8 @@ export function pageMeta(opts: {
   ogTitle?: string;
   type?: "website" | "article" | "book";
   images?: { url: string; width?: number; height?: number; alt?: string }[];
+  /** Paylaşım kartı (varsayılan: yola göre seçilir). */
+  banner?: OgBanner;
   keywords?: string[];
   noindex?: boolean;
   /** Sayfanın kendi opengraph-image dosyası var: varsayılan görsel eklenmez. */
@@ -25,7 +28,7 @@ export function pageMeta(opts: {
   const ogTitle = opts.ogTitle ?? opts.title;
   const description = clip(opts.description, 300);
   // openGraph nesnesi üst düzeninkini tamamen ezer; görselsiz sayfalar paylaşımda boş kalmasın.
-  const images = opts.images ?? (opts.ownImage ? undefined : DEFAULT_OG_IMAGES);
+  const images = opts.images ?? (opts.ownImage ? undefined : ogImages(opts.banner ?? bannerForPath(opts.path)));
   return {
     title: opts.title,
     description,

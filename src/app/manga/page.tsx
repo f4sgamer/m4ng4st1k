@@ -12,6 +12,7 @@ export const metadata: Metadata = pageMeta({
   title: "Türkçe Manga Serileri Listesi — Tüm Mangalar ve En Ucuz Fiyatları",
   description:
     "Türkiye'de Türkçe yayımlanan tüm manga serilerinin listesi: shonen, seinen, shoujo, korku, romantik ve daha fazlası. Seriyi seç, her cildin en ucuz fiyatını karşılaştır.",
+  ogTitle: "Türkçe Manga Serileri",
   path: "/manga",
   keywords: ["türkçe manga listesi", "manga serileri", "türkçe mangalar", "manga fiyatları"],
 });

@@ -17,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMeta({
     title: `İndirimli Mangalar (${ay}) — Manga İndirimleri ve Kampanyalar`,
     description: `${ay} indirimli Türkçe mangalar: fiyat geçmişine göre gerçekten ucuzlayan ve liste fiyatının altında satılan manga ciltleri. Manga indirimlerini ve kampanyalarını tüm kitapçılarda her gün takip ediyoruz.`,
+    ogTitle: "İndirimli Mangalar",
     path: PATH,
     keywords: ["indirimli manga", "manga indirim", "manga kampanya", "manga indirimleri", "indirimdeki mangalar", "ucuz manga", "manga fırsatları"],
   });

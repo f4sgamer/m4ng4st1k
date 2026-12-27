@@ -7,7 +7,7 @@ import { currentUser } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMeta({
-  title: "Manga Çıkış Takvimi — Bu Ay Çıkacak ve Yeni Çıkan Türkçe Mangalar",
+  title: "Manga Çıkış Takvimi: Bu Ay Çıkan Mangalar",
   description:
     "Bu ay ve gelecek ay çıkacak Türkçe manga ciltleri, yeni çıkan mangalar, ön sipariş fiyatları ve yayınevlerinin manga çıkış tarihleri tek takvimde.",
   path: "/takvim",

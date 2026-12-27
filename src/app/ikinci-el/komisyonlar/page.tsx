@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { CommissionCalculator } from "@/components/CommissionCalculator";
 import { PageBand, PageHero } from "@/components/PageBand";
 import { PRO_PERKS, PRO_PLANS, PROMOTION_PACKAGES, HOME_SHOWCASE_SLOTS, MARKET_LIMITS, topupBonus, TOPUP_OPTIONS_KURUS } from "@/lib/market-shared";
 import { formatPrice } from "@/lib/text";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "İkinci El Ücretler ve Alıcı Güvencesi",
   description:
     "Mangastik İkinci El Manga Pazarı şeffaf ücret tarifesi: Yalnızca %5 satıcı komisyonu (tavan 125 TL), %4,9 + 4,90 TL alıcı güvencesi (tavan 79 TL, iadede %100 geri ödemeli) ve elden teslimde %0 ücret.",
-  alternates: { canonical: "/ikinci-el/komisyonlar" },
-};
+  path: "/ikinci-el/komisyonlar",
+});
 
 const PRINCIPLES = [
   {

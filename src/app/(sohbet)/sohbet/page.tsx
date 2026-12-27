@@ -9,6 +9,7 @@ import { pageMeta } from "@/lib/seo";
 export const metadata: Metadata = pageMeta({
   title: "Manga Sohbet Odaları — Türkçe Manga ve Anime Sohbeti",
   description: "Türkçe manga okurlarının canlı sohbet odaları: seri konuşmaları, okuma önerileri, fiyat fırsatları, raf fotoğrafları ve anime sohbeti.",
+  ogTitle: "Manga Sohbet Odaları",
   path: "/sohbet",
   keywords: ["manga sohbet", "anime sohbet", "manga chat", "türkçe manga topluluğu"],
 });

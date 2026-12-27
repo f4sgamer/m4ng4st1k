@@ -16,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMeta({
     title: `Manga Setleri ve Seri Fiyatları (${ay}) — En Ucuz Manga Seti`,
     description: `Türkçe manga setleri: bir seriyi baştan sona almanın toplam maliyeti, her cildin en ucuz fiyatıyla hesaplanır. Tamamlanmış ve devam eden manga serilerinin set fiyatları, ${ay} güncel.`,
+    ogTitle: "Manga Setleri ve Fiyatları",
     path: PATH,
     keywords: ["manga seti", "manga set fiyatları", "en ucuz manga seti", "manga seri seti", "manga takımı", "tam seri manga", "manga kutu seti"],
   });

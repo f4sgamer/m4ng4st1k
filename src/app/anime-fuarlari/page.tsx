@@ -12,6 +12,7 @@ export const metadata: Metadata = pageMeta({
   title: "Anime Fuarları ve Kitap Fuarları Takvimi 2026–2027 — Tarih ve Adresler",
   description:
     "Türkiye'de düzenlenecek kitap fuarları ve anime/manga etkinlikleri: İstanbul, Ankara, İzmir, Bursa, Adana, Antalya ve daha fazlası. Tarihler, fuar alanı adresleri, harita ve takvime ekleme.",
+  ogTitle: "Anime ve Kitap Fuarları Takvimi",
   path: "/anime-fuarlari",
   keywords: ["kitap fuarı", "kitap fuarları 2027", "tüyap kitap fuarı", "istanbul kitap fuarı", "ankara kitap fuarı", "fuar takvimi", "anime fuarı"],
 });

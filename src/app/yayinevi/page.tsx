@@ -10,6 +10,7 @@ export const metadata: Metadata = pageMeta({
   title: "Manga Yayınevleri — Türkiye'de Manga Basan Yayınevleri ve Serileri",
   description:
     "Türkiye'de Türkçe manga yayımlayan tüm yayınevleri (Gerekli Şeyler, Marmara Çizgi, Akıl Çelen, Athica ve diğerleri) ve bastıkları seriler. Yayınevini seç, mangalarını ve fiyatlarını gör.",
+  ogTitle: "Manga Yayınevleri",
   path: "/yayinevi",
   keywords: ["manga yayınevleri", "türkçe manga yayınevi"],
 });

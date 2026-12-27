@@ -12,6 +12,7 @@ export const metadata: Metadata = pageMeta({
   title: "Manga Öneri Asistanı — Yapay Zeka ile Kişisel Manga Önerileri",
   description:
     "Ne okuyacağını bilmiyor musun? Yapay zeka destekli Manga Öneri Asistanı ruh haline, bütçene ve sevdiğin serilere göre Türkçe manga önerir, canlı fiyatlarıyla gösterir.",
+  ogTitle: "Manga Öneri Asistanı",
   path: "/oneri-asistani",
   keywords: ["manga önerisi", "manga öner", "hangi mangayı okumalıyım", "anime gibi manga"],
 });

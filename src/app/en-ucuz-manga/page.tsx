@@ -16,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMeta({
     title: `En Ucuz Manga Fiyatları (${ay}) — En Uygun Türkçe Mangalar`,
     description: `${ay} en ucuz ve en uygun fiyatlı Türkçe mangalar: tüm kitapçılardaki fiyatları her gün karşılaştırıyoruz. En ucuz manga ciltleri, en ucuza tamamlanan seriler, cilt başı en uygun mangalar ve hangi kitapçının en ucuz olduğu.`,
+    ogTitle: "En Ucuz Mangalar",
     path: PATH,
     keywords: [
       "en ucuz manga", "en uygun manga", "ucuz manga", "uygun fiyatlı manga", "en ucuz manga nereden alınır",

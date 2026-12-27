@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const meta = pageMeta({
     title: `${p.name} Mangaları — Tüm Seriler ve En Ucuz Fiyatlar`,
     description: `${p.name} yayınevinin Türkçe yayımladığı ${p.series} manga serisi ve ${p.volumes} cilt. ${p.name} yeni çıkan mangaları, tüm ciltleri ve en ucuz fiyatlarını karşılaştır.`,
+    ogTitle: `${p.name} Mangaları`,
     path: `/yayinevi/${p.slug}`,
     keywords: [`${p.name} manga`, `${p.name} mangaları`, `${p.name} yeni çıkanlar`],
     noindex: p.series < MIN_SERIES,

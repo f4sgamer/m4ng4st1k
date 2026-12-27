@@ -23,6 +23,8 @@ const config: NextConfig = {
   },
   async redirects() {
     return [
+      // Eski paylaşım kartı adresi (önbelleğe alınmış önizlemeler için)
+      { source: "/opengraph-image", destination: "/og/ana.jpg", permanent: true },
       { source: "/fuar-takvimi", destination: "/anime-fuarlari", permanent: true },
       // www alt alan adı tek adrese (kök alan adı) kalıcı yönlenir; kopya içerik oluşmaz.
       { source: "/:path*", has: [{ type: "host", value: "www.mangastik.com" }], destination: "https://mangastik.com/:path*", permanent: true },

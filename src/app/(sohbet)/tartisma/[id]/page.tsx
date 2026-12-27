@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ogImages } from "@/lib/og-banners";
 import { notFound } from "next/navigation";
 import { ChatRoom } from "@/components/chat/ChatRoom";
 import { currentUser } from "@/lib/auth";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: t.kind === "room" ? `${t.title} — Manga Sohbet Odası` : `${t.title} — ${topic} Tartışma`,
     description,
     alternates: { canonical: `/tartisma/${t.id}` },
-    openGraph: { title: t.title, description, type: "article", url: `/tartisma/${t.id}` },
+    openGraph: { title: t.title, description, type: "article", url: `/tartisma/${t.id}`, images: ogImages(t.kind === "room" ? "sohbet" : "topluluk") },
     // Boş başlıklar dizine eklenmez (ince içerik).
     robots: { index: t.postCount > 0 || Boolean(t.body && t.userId), follow: true },
   };

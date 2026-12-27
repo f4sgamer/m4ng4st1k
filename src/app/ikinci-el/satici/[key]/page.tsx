@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { sql } from "drizzle-orm";
@@ -19,9 +20,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await sellerProfile(decodeURIComponent((await params).key));
   if (!p) return { title: "Satıcı bulunamadı", robots: { index: false } };
   return {
+    ...pageMeta({
     title: `${p.name} — İkinci El Manga Dükkanı`,
     description: `${p.name}: ${p.activeListings} ilan, ${p.sales} başarılı satış${p.rating ? `, ★${p.rating} puan` : ""}. Mangastik İkinci El Pazarı'nda güvenli ödeme ile al.`,
-    alternates: { canonical: `/ikinci-el/satici/${p.key}` },
+    path: `/ikinci-el/satici/${p.key}`,
+    }),
     robots: p.activeListings ? undefined : { index: false },
   };
 }

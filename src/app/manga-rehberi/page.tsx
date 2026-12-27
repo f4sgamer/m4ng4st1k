@@ -10,6 +10,7 @@ export const metadata: Metadata = pageMeta({
   title: "Manga Rehberi — Fiyatlar, Öneriler, Seriler ve Yayınevleri",
   description:
     "Mangastik manga rehberi: en ucuz manga nereden alınır, manga fiyatları, türlere göre manga önerileri, popüler serilerin set fiyatları, yayınevleri ve manga hakkında merak edilenler.",
+  ogTitle: "Manga Rehberi",
   path: "/manga-rehberi",
   keywords: ["manga rehberi", "manga önerileri", "manga fiyatları", "manga nereden alınır"],
 });

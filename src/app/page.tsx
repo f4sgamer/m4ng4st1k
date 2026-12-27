@@ -50,7 +50,7 @@ function bubbleLabel(v: VolumeCard): string {
 export const metadata: Metadata = {
   ...pageMeta({
     title: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri",
-    ogTitle: "Mangastik — En Ucuz Manga Fiyatları ve Türkçe Manga Serileri",
+    ogTitle: "Mangastik: En Ucuz Manga Fiyatları",
     description:
       "Türkiye'deki kitapçılarda en ucuz manga fiyatlarını anlık karşılaştır: Türkçe manga serileri, cilt cilt fiyatlar, gerçek indirimler, yeni çıkan mangalar, çıkış takvimi, anime devam rehberi ve manga haberleri.",
     path: "/",

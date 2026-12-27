@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { sql } from "drizzle-orm";
@@ -23,9 +24,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!s) return { title: "Seri bulunamadı", robots: { index: false } };
   const st = await usedPriceStats({ seriesId: s.id });
   return {
+    ...pageMeta({
     title: `İkinci El ${s.title} Manga — ${st.active} İlan${st.activeMin ? `, ${formatPrice(st.activeMin)}'den başlayan` : ""}`,
     description: `${s.title} ikinci el cilt ve setleri: güvenli ödeme, kondisyon fotoğrafları, sıfır fiyatıyla kıyas. Eksik ciltlerini ucuza tamamla.`,
-    alternates: { canonical: `/ikinci-el/seri/${s.slug}` },
+    path: `/ikinci-el/seri/${s.slug}`,
+    }),
     robots: st.active ? undefined : { index: false },
   };
 }

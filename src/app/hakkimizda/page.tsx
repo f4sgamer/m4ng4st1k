@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMeta({
   title: "Hakkımızda — Mangastik Nedir, Fiyatlar Nasıl Toplanır?",
   description: "Mangastik nedir, Türkçe manga fiyatlarını nasıl karşılaştırır, sıralamalar neye göre yapılır, site nasıl gelir elde eder? Yöntemimizi ve ilkelerimizi açıkça anlatıyoruz.",
+  ogTitle: "Mangastik Nedir?",
   path: "/hakkimizda",
 });
 const A = ({ href, children }: { href: string; children: React.ReactNode }) => <Link href={href} className="font-bold underline underline-offset-4">{children}</Link>;

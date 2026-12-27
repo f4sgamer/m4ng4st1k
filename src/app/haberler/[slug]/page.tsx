@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ogImages } from "@/lib/og-banners";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getNewsBySlug, relatedMangaForNews } from "@/db/queries";
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: item.title,
       description: (item.highlight ?? item.summary ?? undefined)?.slice(0, 200),
       publishedTime: item.publishedAt,
-      ...(item.imageUrl && { images: [item.imageUrl] }),
+      images: item.imageUrl ? [item.imageUrl] : ogImages("haberler"),
     },
   };
 }
