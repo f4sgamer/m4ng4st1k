@@ -25,6 +25,9 @@ type UiMessage =
       meta?: AssistantResponse["meta"];
     };
 
+/** Keşfet içindeki sohbetin saklandığı yer: seriye girip dönünce öneriler kaybolmasın. */
+const CHAT_KEY = "kesfet-sohbet";
+
 type MoodCard = {
   title: string;
   prompt: string;
@@ -32,7 +35,7 @@ type MoodCard = {
   budget?: number | null;
 };
 
-const MOOD_CARDS: MoodCard[] = [
+export const MOOD_CARDS: MoodCard[] = [
   {
     title: "Karanlık ve psikolojik",
     prompt: "Karanlık atmosferli, psikolojik derinliği güçlü kısa bir seinen öner",
@@ -260,6 +263,7 @@ export function MangaAssistant({
   initialScope = "all",
   initialStatus = "any",
   initialBudget = null,
+  onClose,
 }: {
   aiStatus: PublicAiStatus;
   liveSeriesCount: number;
@@ -271,7 +275,10 @@ export function MangaAssistant({
   initialScope?: AssistantScope;
   initialStatus?: AssistantStatusPref;
   initialBudget?: number | null;
+  /** Verilirse asistan Keşfet'in içinde çalışır: başlık sahnesi yok, sohbet sekme boyunca saklanır. */
+  onClose?: () => void;
 }) {
+  const embedded = Boolean(onClose);
   const [scope, setScope] = useState<AssistantScope>(initialScope);
   const [status, setStatus] = useState<AssistantStatusPref>(initialStatus);
   const [maxBudgetTl, setMaxBudgetTl] = useState<number | null>(initialBudget);
@@ -303,20 +310,25 @@ export function MangaAssistant({
   }, [loading]);
 
   useEffect(() => {
-    if (messages.length > 0 || loading) {
-      endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+    const end = endRef.current;
+    if (!end || (messages.length === 0 && !loading)) return;
+    // Uzun yanıt başından okunsun; sona kaydırınca ilk öneri ekranın üstünde kalıyordu.
+    const reply = !loading && messages[messages.length - 1]?.role === "assistant" ? end.previousElementSibling : null;
+    const tall = reply && reply.getBoundingClientRect().height > window.innerHeight - 180;
+    (reply ?? end).scrollIntoView({ behavior: "smooth", block: tall ? "start" : "nearest" });
   }, [messages.length, loading]);
 
   // Ana sayfa / seri sayfası / keşfet'ten ?sor=... ile gelindiyse otomatik soruyu gönder
   useEffect(() => {
     if (autoSentRef.current || !initialQuery || !aiStatus.ready) return;
     autoSentRef.current = true;
-    try {
-      const cleanUrl = window.location.pathname;
-      window.history.replaceState(null, "", cleanUrl);
-    } catch {
-      // ignore history errors
+    if (!embedded) {
+      try {
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState(null, "", cleanUrl);
+      } catch {
+        // ignore history errors
+      }
     }
     void sendMessage(initialQuery, {
       scope: initialScope,
@@ -325,6 +337,30 @@ export function MangaAssistant({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery, aiStatus.ready]);
+
+  // Gömülü sohbet: soru yoksa sekmede saklı sohbeti aç, o da yoksa Keşfet'e dön.
+  useEffect(() => {
+    if (!onClose || initialQuery) return;
+    let saved: UiMessage[] = [];
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(CHAT_KEY) ?? "[]");
+      if (Array.isArray(raw)) saved = raw;
+    } catch {
+      // depolama kapalı ya da bozuk
+    }
+    if (saved.length && aiStatus.ready) setMessages(saved);
+    else onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    // Yalnızca yanıtlanmış sohbet saklanır; yarım kalan soru geri dönünce boşta durmasın.
+    if (!embedded || messages[messages.length - 1]?.role !== "assistant") return;
+    try {
+      sessionStorage.setItem(CHAT_KEY, JSON.stringify(messages.slice(-10)));
+    } catch {
+      // depolama kapalı
+    }
+  }, [embedded, messages]);
 
   async function sendMessage(
     rawText: string,
@@ -546,7 +582,137 @@ export function MangaAssistant({
     </form>
   );
 
-  return (
+  const chatFlow = (
+    <>
+    <div className="space-y-5" aria-live="polite">
+      {messages.map((msg) =>
+        msg.role === "user" ? (
+          <div key={msg.id} className="flex justify-end">
+            <div className="max-w-2xl break-words rounded-xl bg-[var(--mag-bu-bg)] px-4 py-3 text-[15px] leading-relaxed text-[var(--mag-bu-ink)]">
+              <p className="whitespace-pre-wrap">{msg.content}</p>
+            </div>
+          </div>
+        ) : (
+          <article key={msg.id} className="mag-panel min-w-0 scroll-mt-20 scroll-mb-24 space-y-4 break-words p-4 sm:p-5">
+            {msg.meta?.recognized && msg.meta.recognized.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                <span className="text-muted">Tanınan manga:</span>
+                {msg.meta.recognized.map((r) =>
+                  r.href ? (
+                    <a
+                      key={r.title}
+                      href={r.href}
+                      {...(r.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      className="mag-badge mag-badge-info !px-1.5 !py-0.5 !text-[10px] hover:underline"
+                    >
+                      {r.title}
+                    </a>
+                  ) : (
+                    <span key={r.title} className="mag-badge mag-badge-info !px-1.5 !py-0.5 !text-[10px]">
+                      {r.title}
+                    </span>
+                  ),
+                )}
+              </div>
+            )}
+
+            <FormattedReply text={msg.content} />
+
+            {msg.recommendations.length > 0 && (
+              <ul
+                className={`grid grid-cols-1 gap-4 pt-1 ${
+                  msg.recommendations.length === 1
+                    ? "max-w-md"
+                    : msg.recommendations.length === 2
+                      ? "sm:grid-cols-2"
+                      : "sm:grid-cols-2 lg:grid-cols-3"
+                }`}
+              >
+                {msg.recommendations.map((rec) => (
+                  <RecommendationCard
+                    key={rec.id}
+                    rec={rec}
+                    disabled={loading}
+                    onAskSimilar={(title) =>
+                      void sendMessage(
+                        `${title} çok ilgimi çekti! Ona benzer atmosferde ama farklı 3 manga daha öner.`,
+                      )
+                    }
+                  />
+                ))}
+              </ul>
+            )}
+
+            {msg.followUps.length > 0 && (
+              <div className="border-t border-line pt-3">
+                <p className="mb-2 text-[11px] font-extrabold text-muted">
+                  Sohbete devam et
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {msg.followUps.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => void sendMessage(q)}
+                      className="glass-btn px-3 py-1.5 text-left text-xs disabled:opacity-50"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </article>
+        ),
+      )}
+
+      {loading && (
+        <div className="mag-panel space-y-4 p-4 sm:p-5" role="status">
+          <div className="flex items-center gap-3 text-sm font-extrabold text-ink">
+            <span
+              className="inline-block size-4 shrink-0 animate-spin rounded-full border border-[var(--glass-border)] border-t-transparent"
+              aria-hidden
+            />
+            <span>{LOADING_STEPS[loadingStep]}</span>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-hidden>
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="rounded-2xl border border-line bg-bg p-3 animate-pulse">
+                <div className="flex gap-3">
+                  <div className="h-24 w-16 shrink-0 bg-line" />
+                  <div className="flex-1 space-y-2 py-1">
+                    <div className="h-3 w-16 bg-line" />
+                    <div className="h-4 w-3/4 bg-line" />
+                    <div className="h-3 w-1/2 bg-line" />
+                  </div>
+                </div>
+                <div className="mt-3 h-10 w-full bg-line" />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div className="mag-panel flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+          <p className="font-bold text-price">{error}</p>
+          {lastPrompt && (
+            <button type="button" onClick={retryLast} className="glass-btn px-3 py-1.5 text-xs">
+              Tekrar dene
+            </button>
+          )}
+        </div>
+      )}
+
+      <div ref={endRef} />
+    </div>
+
+    {composerForm}
+    </>
+  );
+
+  const page = (
     <>
       {/* MANGA DERGİSİ KAHRAMAN SAHNESİ */}
       <section className="mag-ast-hero">
@@ -686,138 +852,22 @@ export function MangaAssistant({
                 </div>
               </>
             ) : (
-              /* AKTİF SOHBET AKIŞI */
-              <>
-                <div className="space-y-5" aria-live="polite">
-                  {messages.map((msg) =>
-                    msg.role === "user" ? (
-                      <div key={msg.id} className="flex justify-end">
-                        <div className="max-w-2xl break-words rounded-xl bg-[var(--mag-bu-bg)] px-4 py-3 text-[15px] leading-relaxed text-[var(--mag-bu-ink)]">
-                          <p className="whitespace-pre-wrap">{msg.content}</p>
-                        </div>
-                      </div>
-                    ) : (
-                      <article key={msg.id} className="mag-panel min-w-0 space-y-4 break-words p-4 sm:p-5">
-                        {msg.meta?.recognized && msg.meta.recognized.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-                            <span className="text-muted">Tanınan manga:</span>
-                            {msg.meta.recognized.map((r) =>
-                              r.href ? (
-                                <a
-                                  key={r.title}
-                                  href={r.href}
-                                  {...(r.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                                  className="mag-badge mag-badge-info !px-1.5 !py-0.5 !text-[10px] hover:underline"
-                                >
-                                  {r.title}
-                                </a>
-                              ) : (
-                                <span key={r.title} className="mag-badge mag-badge-info !px-1.5 !py-0.5 !text-[10px]">
-                                  {r.title}
-                                </span>
-                              ),
-                            )}
-                          </div>
-                        )}
-
-                        <FormattedReply text={msg.content} />
-
-                        {msg.recommendations.length > 0 && (
-                          <ul
-                            className={`grid grid-cols-1 gap-4 pt-1 ${
-                              msg.recommendations.length === 1
-                                ? "max-w-md"
-                                : msg.recommendations.length === 2
-                                  ? "sm:grid-cols-2"
-                                  : "sm:grid-cols-2 lg:grid-cols-3"
-                            }`}
-                          >
-                            {msg.recommendations.map((rec) => (
-                              <RecommendationCard
-                                key={rec.id}
-                                rec={rec}
-                                disabled={loading}
-                                onAskSimilar={(title) =>
-                                  void sendMessage(
-                                    `${title} çok ilgimi çekti! Ona benzer atmosferde ama farklı 3 manga daha öner.`,
-                                  )
-                                }
-                              />
-                            ))}
-                          </ul>
-                        )}
-
-                        {msg.followUps.length > 0 && (
-                          <div className="border-t border-line pt-3">
-                            <p className="mb-2 text-[11px] font-extrabold text-muted">
-                              Sohbete devam et
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                              {msg.followUps.map((q) => (
-                                <button
-                                  key={q}
-                                  type="button"
-                                  disabled={loading}
-                                  onClick={() => void sendMessage(q)}
-                                  className="glass-btn px-3 py-1.5 text-left text-xs disabled:opacity-50"
-                                >
-                                  {q}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </article>
-                    ),
-                  )}
-
-                  {loading && (
-                    <div className="mag-panel space-y-4 p-4 sm:p-5" role="status">
-                      <div className="flex items-center gap-3 text-sm font-extrabold text-ink">
-                        <span
-                          className="inline-block size-4 shrink-0 animate-spin rounded-full border border-[var(--glass-border)] border-t-transparent"
-                          aria-hidden
-                        />
-                        <span>{LOADING_STEPS[loadingStep]}</span>
-                      </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-hidden>
-                        {[0, 1, 2].map((i) => (
-                          <div key={i} className="rounded-2xl border border-line bg-bg p-3 animate-pulse">
-                            <div className="flex gap-3">
-                              <div className="h-24 w-16 shrink-0 bg-line" />
-                              <div className="flex-1 space-y-2 py-1">
-                                <div className="h-3 w-16 bg-line" />
-                                <div className="h-4 w-3/4 bg-line" />
-                                <div className="h-3 w-1/2 bg-line" />
-                              </div>
-                            </div>
-                            <div className="mt-3 h-10 w-full bg-line" />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {error && (
-                    <div className="mag-panel flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
-                      <p className="font-bold text-price">{error}</p>
-                      {lastPrompt && (
-                        <button type="button" onClick={retryLast} className="glass-btn px-3 py-1.5 text-xs">
-                          Tekrar dene
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  <div ref={endRef} />
-                </div>
-
-                {composerForm}
-              </>
+              chatFlow
             )}
           </div>
         )}
       </PageBand>
     </>
+  );
+
+  if (!embedded) return page;
+  return (
+    <section className="kf-chat" aria-labelledby="kf-sohbet">
+      <div className="mag-hd">
+        <h2 id="kf-sohbet">Asistanın önerileri</h2>
+        <button type="button" className="kf-more" onClick={onClose}>Keşfet&apos;e dön</button>
+      </div>
+      {hasChat && <div className="space-y-6">{chatFlow}</div>}
+    </section>
   );
 }

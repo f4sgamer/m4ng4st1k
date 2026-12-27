@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { cachedDiscoverCatalog } from "@/db/cached";
-import { lastCatalogSyncAt, realDrops } from "@/db/queries";
+import { lastCatalogSyncAt, realDrops, userLibrarySummary } from "@/db/queries";
 import { AdBanner } from "@/components/AdBanner";
 import { DiscoverExplorer } from "@/components/DiscoverExplorer";
 import { MangaCard } from "@/components/MangaCard";
 import { PageBand } from "@/components/PageBand";
 import { getAdSettings } from "@/lib/ads";
+import { getPublicAiStatus } from "@/lib/ai-config";
+import { currentUser } from "@/lib/auth";
 import { buildRails, genreTiles, spotlightPool, toDiscoverSeries } from "@/lib/discover";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +30,8 @@ const syncLabelOf = (iso: string | null) => {
 };
 
 export default async function DiscoverPage() {
-  const [all, drops, lastSync, ads] = await Promise.all([cachedDiscoverCatalog(), realDrops(12), lastCatalogSyncAt(), getAdSettings()]);
+  const [all, drops, lastSync, ads, aiStatus, user] = await Promise.all([cachedDiscoverCatalog(), realDrops(12), lastCatalogSyncAt(), getAdSettings(), getPublicAiStatus(), currentUser()]);
+  const lib = user && aiStatus.ready ? await userLibrarySummary(user.id) : null;
   const catalog = all.map(toDiscoverSeries);
 
   return (
@@ -39,6 +42,9 @@ export default async function DiscoverPage() {
         tiles={genreTiles(catalog, 12)}
         rails={buildRails(catalog)}
         syncLabel={syncLabelOf(lastSync)}
+        aiStatus={aiStatus}
+        libraryCount={lib ? new Set([...lib.ownedTitles, ...lib.favoriteTitles]).size : 0}
+        isAdmin={user?.role === "admin"}
       />
 
       {/* Ana sayfadaki pembe kâğıt indirim bölümüyle birebir uyumlu şerit */}

@@ -523,7 +523,6 @@ function MenuSheet({
 }) {
   const tiles = [
     { href: "/sohbet", label: "Sohbet", icon: I.chat },
-    { href: "/kesfet", label: "Keşfet", icon: I.compass },
     { href: "/takvim", label: "Takvim", icon: I.calendar },
     { href: "/haberler", label: "Haberler", icon: I.news },
     { href: "/anime-fuarlari", label: "Anime Fuarları", icon: I.tent },
@@ -538,7 +537,7 @@ function MenuSheet({
     { href: "/hesap", label: "Profil ayarları", icon: I.gear },
     ...(user?.role === "admin" ? [{ href: "/yonetim", label: "Yönetim paneli", icon: I.shield }] : []),
   ];
-  const assistantActive = here.startsWith("/oneri-asistani") || here.startsWith("/oneri-botu");
+  const discoverActive = here.startsWith("/kesfet") || here.startsWith("/oneri-asistani");
 
   return (
     <div className="space-y-4">
@@ -547,18 +546,18 @@ function MenuSheet({
         <ThemeToggle onCover={false} />
       </div>
 
-      {/* Öne çıkan: Öneri Asistanı */}
+      {/* Öne çıkan: Keşfet (asistan da içinde) */}
       <Link
-        href="/oneri-asistani"
+        href="/kesfet"
         onClick={onClose}
-        aria-current={assistantActive ? "page" : undefined}
+        aria-current={discoverActive ? "page" : undefined}
         className="flex items-center gap-3 rounded-2xl bg-[var(--mag-yellow)] px-3.5 py-3 text-[#15152b]"
       >
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 text-sm font-extrabold leading-tight">
-            Öneri Asistanı
+            Keşfet
           </span>
-          <span className="block text-xs font-semibold opacity-80">Zevkine ve bütçene göre sıradaki mangayı bul</span>
+          <span className="block text-xs font-semibold opacity-80">Göz at, süz ya da ne istediğini yaz; asistan önersin</span>
         </span>
         <span aria-hidden className="text-lg font-extrabold">›</span>
       </Link>

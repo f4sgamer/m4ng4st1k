@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyFilters, buildRails, filterQuery, genreOptions, genreTiles, isBrowsing, NO_FILTER, PAGE, parseFilters, type DiscoverSeries } from "./discover";
+import { applyFilters, askFromFilters, buildRails, filterQuery, genreOptions, genreTiles, isBrowsing, NO_FILTER, PAGE, parseFilters, type DiscoverSeries } from "./discover";
 
 const s = (id: number, o: Partial<DiscoverSeries> = {}): DiscoverSeries => ({
   id, slug: `s${id}`, title: `Seri ${id}`, publisher: "Yayın", author: null, volumes: 3, inStockCount: 3, totalCost: 60_000,
@@ -14,9 +14,13 @@ const ids = (f: Partial<typeof NO_FILTER>) => applyFilters(cat, { ...NO_FILTER, 
 
 describe("keşfet filtreleri", () => {
   it("adres çubuğuna yazılıp aynen geri okunur", () => {
-    const f = { ...NO_FILTER, q: "çılgın aşk", genres: ["korku", "gunluk-yasam"], budget: 1000, length: "kisa", status: "bitmis", sort: "ucuz", shown: 48 } as const;
+    const f = { ...NO_FILTER, q: "çılgın aşk", genres: ["korku", "gunluk-yasam"], budget: 1000, length: "kisa", status: "bitmis", sort: "ucuz", shown: 48, chat: true } as const;
     expect(parseFilters(new URLSearchParams(filterQuery({ ...f, genres: [...f.genres] })))).toEqual(f);
     expect(filterQuery(NO_FILTER)).toBe("");
+  });
+  it("sonuçsuz süzgeci asistana cümle olarak aktarır", () => {
+    expect(askFromFilters({ ...NO_FILTER, q: "berserk gibi", budget: 500 }, [])).toBe("“berserk gibi” arıyorum (takımı en fazla 500 TL). Buna uyan mangalar önerir misin?");
+    expect(askFromFilters({ ...NO_FILTER, status: "bitmis", length: "tek" }, ["Korku"])).toContain("türü Korku, tek cilt, tamamlanmış");
   });
   it("geçersiz parametreleri yok sayar", () => {
     const f = parseFilters(new URLSearchParams("butce=7&durum=x&uzunluk=y&sirala=z&adet=-3"));

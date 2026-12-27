@@ -24,7 +24,6 @@ const NAV_LINKS = [
   { href: "/haberler", label: "Haberler" },
   { href: "/topluluk", label: "Topluluk" },
   { href: "/kesfet", label: "Keşfet" },
-  { href: "/oneri-asistani", label: "Öneri Asistanı" },
   { href: "/yayinevi", label: "Yayınevleri" },
 ] as const;
 
@@ -57,7 +56,7 @@ function ChromeInner({
 
             <nav aria-label="Ana menü">
               {NAV_LINKS.map((item) => {
-                const active = !isHome && (pathname === item.href || pathname.startsWith(`${item.href}/`));
+                const active = !isHome && (pathname === item.href || pathname.startsWith(`${item.href}/`) || (item.href === "/kesfet" && pathname === "/oneri-asistani"));
                 return (
                   <Link
                     key={item.href}

@@ -492,7 +492,7 @@ export default async function Home() {
         <div className="mag-in">
           <h2 className="mag-say">Ne okuyacağını seçemedin mi?</h2>
           <div className="flex flex-wrap gap-3">
-            <Link className="mag-go" href="/oneri-asistani">
+            <Link className="mag-go" href="/kesfet">
               Asistana sor
             </Link>
             {SHOW_SECONDHAND && (

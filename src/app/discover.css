@@ -6,7 +6,21 @@
   .kf { padding-bottom: 48px; }
   .kf-head { padding-top: 46px; padding-bottom: 14px; }
   .kf-head p { margin-top: 6px; font-size: 15px; color: var(--c-muted); }
-  .kf-head a { font-weight: 700; color: var(--c-text); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ---------- Asistana sor ---------- */
+  .kf-ask { margin-top: 18px; padding: 18px 20px 16px; border-radius: var(--r-lg); background: var(--mag-yellow); color: #15152b; }
+  .kf-ask label { display: block; font-family: var(--font-display); font-size: clamp(18px, 1.9cqw, 23px); line-height: 1.2; }
+  .kf-ask-row { display: flex; gap: 8px; margin-top: 11px; }
+  .kf-ask input { flex: 1; min-width: 0; height: 50px; padding: 0 16px; border-radius: var(--r-sm); background: #fff; color: #15152b; font-size: 16px; font-weight: 500; }
+  .kf-ask input::placeholder { color: #5a5a76; }
+  .kf-ask :focus-visible { outline: 3px solid #15152b; outline-offset: 2px; }
+  .kf-ask-row button { flex: none; min-height: 50px; padding: 0 22px; border-radius: var(--r-sm); background: #15152b; color: #fff; font-size: 15.5px; font-weight: 700; cursor: pointer; }
+  .kf-ask-row button:disabled { cursor: default; }
+  .kf-ask ul { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 7px; }
+  .kf-ask li button { min-height: 36px; font-size: 14.5px; font-weight: 700; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: pointer; }
+  .kf-chat { max-width: 1024px; margin-inline: auto; padding-top: 14px; min-height: 60dvh; }
+  .kf-hand { margin-top: 26px; font-size: 15px; }
+  .kf-hand button { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 
   /* ---------- Filtre çubuğu ---------- */
   .kf-top { scroll-margin-top: 57px; }
@@ -164,6 +178,10 @@
   @container (max-width: 640px) {
     .kf-head { padding-top: 36px; padding-bottom: 8px; }
     .kf-head p { font-size: 14.5px; }
+    .kf-ask { margin-top: 14px; padding: 14px 14px 8px; }
+    .kf-ask-row button { padding: 0 15px; }
+    .kf-ask ul { flex-wrap: nowrap; margin-inline: -14px; padding-inline: 14px; overflow-x: auto; scrollbar-width: none; }
+    .kf-ask li button { min-height: 44px; }
     .kf-browse { gap: 38px; padding-top: 14px; }
     .kf-results, .kf-browse + .kf-results { padding-top: 40px; }
     .kf-spot { grid-template-columns: minmax(0, 1fr); border-radius: 22px; }

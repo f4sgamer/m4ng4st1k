@@ -3,11 +3,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
-  applyFilters, BUDGETS, filterCount, filterQuery, genreOptions, isBrowsing, LENGTHS, NO_FILTER, PAGE, parseFilters, SORTS, STATUSES,
+  applyFilters, askFromFilters, BUDGETS, filterCount, filterQuery, genreOptions, isBrowsing, LENGTHS, NO_FILTER, PAGE, parseFilters, SORTS, STATUSES,
   type DiscoverFilters, type DiscoverSeries, type GenreOption, type GenreTile, type Rail, type SpotlightSeries,
 } from "@/lib/discover";
+import type { PublicAiStatus } from "@/lib/ai-config";
+import type { AssistantScope } from "@/lib/assistant";
 import { formatPrice } from "@/lib/text";
 import { Cover } from "./Cover";
+import { MangaAssistant, MOOD_CARDS } from "./MangaAssistant";
 
 type Patch = (p: Partial<DiscoverFilters>) => void;
 type Panel = "tur" | "butce" | "uzunluk" | "durum";
@@ -154,9 +157,33 @@ function BudgetGroup({ f, patch }: { f: DiscoverFilters; patch: Patch }) {
   );
 }
 
+type Ask = { id: number; text: string; scope: AssistantScope; budget: number | null };
+
+/** Aramanın yazıyla hali: ne istediğini anlat, asistan seçsin. */
+function AskBox({ onAsk }: { onAsk: (text: string, budget?: number | null) => void }) {
+  const [text, setText] = useState("");
+  return (
+    <form className="kf-ask" onSubmit={(e) => { e.preventDefault(); if (text.trim()) onAsk(text); }}>
+      <label htmlFor="kf-soru">Nasıl bir şey arıyorsun?</label>
+      <div className="kf-ask-row">
+        <input id="kf-soru" value={text} maxLength={600} onChange={(e) => setText(e.target.value)} placeholder="Berserk gibi ama daha kısa bir seri" enterKeyHint="send" autoComplete="off" />
+        <button type="submit" disabled={!text.trim()}>Öneri al</button>
+      </div>
+      <ul aria-label="Hazır sorular">
+        {MOOD_CARDS.map((m) => (
+          <li key={m.title}><button type="button" onClick={() => onAsk(m.prompt, m.budget)}>{m.title}</button></li>
+        ))}
+      </ul>
+    </form>
+  );
+}
+
 export function DiscoverExplorer({
-  catalog, spotlight, tiles, rails, syncLabel,
+  catalog, spotlight, tiles, rails, syncLabel, aiStatus, libraryCount, isAdmin,
 }: {
+  aiStatus: PublicAiStatus;
+  libraryCount: number;
+  isAdmin: boolean;
   catalog: DiscoverSeries[];
   spotlight: SpotlightSeries[];
   tiles: GenreTile[];
@@ -173,6 +200,15 @@ export function DiscoverExplorer({
   const top = useRef<HTMLDivElement>(null);
 
   const patch: Patch = (p) => setF((x) => ({ ...x, shown: PAGE, ...p }));
+
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const chat = f.chat && aiStatus.ready;
+  const askAssistant = (text: string, scope: AssistantScope, budget: number | null) => {
+    setPanel(null);
+    setAsk((a) => ({ id: (a?.id ?? 0) + 1, text: text.trim().slice(0, 600), scope, budget }));
+    setF((x) => ({ ...x, chat: true }));
+  };
+  const closeChat = () => { setAsk(null); setF((x) => ({ ...x, chat: false })); };
 
   // Seçimler adres çubuğunda durur: geri tuşu ve paylaşılan bağlantı aynı listeyi açar.
   const query = filterQuery(f);
@@ -228,6 +264,7 @@ export function DiscoverExplorer({
   const lengthName = LENGTHS.find((l) => l.id === f.length)?.label;
   const statusName = STATUSES.find((x) => x.id === f.status)?.label;
   const clear = () => setF(NO_FILTER);
+  const handOver = () => askAssistant(askFromFilters(f, f.genres.map(genreName)), "all", f.budget);
 
   const chips: { key: string; label: string; off: Partial<DiscoverFilters> }[] = [
     ...(f.q.trim() ? [{ key: "q", label: `“${f.q.trim()}”`, off: { q: "" } }] : []),
@@ -259,13 +296,28 @@ export function DiscoverExplorer({
     <div className="kf">
       <div className="mag-in kf-head">
         <h1 className="mag-page-h1">Keşfet</h1>
-        <p>
-          {catalog.length} Türkçe seri, takımının toplam fiyatıyla.{syncLabel ? ` Fiyatlar ${syncLabel} itibarıyla.` : ""}{" "}
-          <Link href="/oneri-asistani">Kararsızsan asistana sor</Link>
-        </p>
+        <p>{catalog.length} Türkçe seri, takımının toplam fiyatıyla.{syncLabel ? ` Fiyatlar ${syncLabel} itibarıyla.` : ""}</p>
+        {aiStatus.ready && !chat && <AskBox onAsk={(text, budget) => askAssistant(text, "tr_stock", budget ?? f.budget)} />}
       </div>
 
       <div ref={top} className="kf-top" />
+      {chat && (
+        <div className="mag-in">
+          <MangaAssistant
+            key={ask?.id ?? 0}
+            aiStatus={aiStatus}
+            liveSeriesCount={catalog.length}
+            libraryCount={libraryCount}
+            isAdmin={isAdmin}
+            initialQuery={ask?.text}
+            initialScope={ask?.scope ?? "tr_stock"}
+            initialStatus={f.status === "bitmis" ? "completed" : f.status === "suren" ? "ongoing" : "any"}
+            initialBudget={ask?.budget ?? null}
+            onClose={closeChat}
+          />
+        </div>
+      )}
+      {!chat && <>
       <div ref={bar} className="kf-bar">
         <div className="mag-in kf-bar-in">
           <label className="kf-find">
@@ -369,9 +421,15 @@ export function DiscoverExplorer({
         ) : (
           <div className="mag-panel kf-empty">
             <b>Bu seçimlere uyan seri yok.</b>
-            <p>Yukarıdaki seçimlerden birini kaldır ya da baştan başla.</p>
-            <button type="button" className="btn-primary px-6 text-sm" onClick={clear}>Seçimleri temizle</button>
+            <p>{aiStatus.ready ? "Aynı isteği asistana ilet, en yakın serileri o bulsun." : "Yukarıdaki seçimlerden birini kaldır ya da baştan başla."}</p>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              {aiStatus.ready && <button type="button" className="btn-primary px-6 text-sm" onClick={handOver}>Asistana sor</button>}
+              <button type="button" className="glass-btn px-6 text-sm" onClick={clear}>Seçimleri temizle</button>
+            </div>
           </div>
+        )}
+        {aiStatus.ready && f.q.trim().length > 2 && found.length > 0 && found.length <= 6 && (
+          <p className="kf-hand">Aradığın bu değil mi? <button type="button" onClick={handOver}>Asistana sor</button></p>
         )}
         {f.shown < found.length && (
           <div className="flex justify-center pt-8">
@@ -381,6 +439,7 @@ export function DiscoverExplorer({
           </div>
         )}
       </section>
+      </>}
     </div>
   );
 }

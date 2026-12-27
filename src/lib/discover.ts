@@ -36,8 +36,10 @@ export type DiscoverFilters = {
   status: (typeof STATUSES)[number]["id"] | null;
   sort: (typeof SORTS)[number]["id"];
   shown: number;
+  /** Asistan sohbeti açık mı; adreste durur ki seriden geri dönünce öneriler yerinde olsun. */
+  chat: boolean;
 };
-export const NO_FILTER: DiscoverFilters = { q: "", genres: [], budget: null, length: null, status: null, sort: "populer", shown: PAGE };
+export const NO_FILTER: DiscoverFilters = { q: "", genres: [], budget: null, length: null, status: null, sort: "populer", shown: PAGE, chat: false };
 
 const pick = <T extends string>(list: readonly { id: T }[], v: string | null) => list.find((x) => x.id === v)?.id ?? null;
 
@@ -52,6 +54,7 @@ export function parseFilters(sp: { get(k: string): string | null }): DiscoverFil
     status: pick(STATUSES, sp.get("durum")),
     sort: pick(SORTS, sp.get("sirala")) ?? "populer",
     shown: Number.isInteger(shown) && shown > PAGE ? Math.min(shown, 960) : PAGE,
+    chat: sp.get("asistan") === "1",
   };
 }
 
@@ -64,7 +67,21 @@ export function filterQuery(f: DiscoverFilters): string {
   if (f.status) p.push(`durum=${f.status}`);
   if (f.sort !== "populer") p.push(`sirala=${f.sort}`);
   if (f.shown > PAGE) p.push(`adet=${f.shown}`);
+  if (f.chat) p.push("asistan=1");
   return p.join("&");
+}
+
+/** Süzgeç sonuç vermeyince asistana aktarılan istek. */
+export function askFromFilters(f: DiscoverFilters, genreNames: string[]): string {
+  const want = [
+    genreNames.length ? `türü ${genreNames.join(" ve ")}` : "",
+    LENGTHS.find((l) => l.id === f.length)?.label.toLocaleLowerCase("tr-TR") ?? "",
+    f.status === "bitmis" ? "tamamlanmış" : f.status === "suren" ? "devam eden" : "",
+    f.budget ? `takımı en fazla ${f.budget} TL` : "",
+  ].filter(Boolean).join(", ");
+  const q = f.q.trim();
+  if (q) return `“${q}” arıyorum${want ? ` (${want})` : ""}. Buna uyan mangalar önerir misin?`;
+  return `Şuna uyan bir manga arıyorum: ${want || "sürükleyici bir seri"}. Tam uyan yoksa en yakınlarını öner.`;
 }
 
 /** Sıralama tek başına filtre sayılmaz ama rafları gizler: kullanıcı listeye bakmak istiyor demektir. */
