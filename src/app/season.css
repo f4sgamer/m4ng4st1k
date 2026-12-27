@@ -9,6 +9,9 @@
   &[data-mevsim="ramazan"] { --season-sky: #101a4a; --mag-yellow: #ffcf5c; --orn: url(/mevsim/ramazan-sus.svg); --string: url(/mevsim/ramazan-dizi.svg); }
   &[data-mevsim="bayram"] { --season-sky: #b3003f; --orn: url(/mevsim/bayram-sus.svg); --string: url(/mevsim/bayram-dizi.svg); }
   &[data-mevsim="sakura"] { --season-sky: #a81b57; --mag-yellow: #ffc9dc; --orn: url(/mevsim/sakura-sus.svg); --string: url(/mevsim/sakura-dizi.svg); }
+  &[data-mevsim="ilkbahar"] { --season-sky: #1f6b3c; --mag-yellow: #dcf08c; --orn: url(/mevsim/ilkbahar-sus.svg); --string: url(/mevsim/ilkbahar-dizi.svg); }
+  &[data-mevsim="yaz"] { --season-sky: #0b6fa6; --orn: url(/mevsim/yaz-sus.svg); --string: url(/mevsim/yaz-dizi.svg); }
+  &[data-mevsim="sonbahar"] { --season-sky: #7a3208; --mag-yellow: #ffb545; --orn: url(/mevsim/sonbahar-sus.svg); --string: url(/mevsim/sonbahar-dizi.svg); }
   &[data-mevsim="cadilar"] { --season-sky: #2b0f45; --mag-yellow: #ffa02e; --orn: url(/mevsim/cadilar-sus.svg); --string: url(/mevsim/cadilar-dizi.svg); }
 }
 

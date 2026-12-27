@@ -2,7 +2,10 @@
 
 export const SEASONS = {
   yilbasi: { label: "Yılbaşı", when: "15 Aralık – 3 Ocak", look: "Işık dizisi, kırmızı şapka, kar; 1 Ocak'ta konfeti" },
-  kis: { label: "Kış", when: "4 Ocak – Şubat sonu", look: "Buz saçakları, seyrek kar, buz mavisi" },
+  kis: { label: "Kış", when: "1 – 14 Aralık, 4 Ocak – Şubat sonu", look: "Buz saçakları, seyrek kar, buz mavisi" },
+  ilkbahar: { label: "İlkbahar", when: "Mart ve Mayıs", look: "Papatyalı sarmaşık, lale, uçuşan papatyalar" },
+  yaz: { label: "Yaz", when: "1 Haziran – 31 Ağustos", look: "Güneş, karpuz dilimleri, rüzgâr çanları, baloncuklar" },
+  sonbahar: { label: "Sonbahar", when: "1 Eylül – 30 Kasım", look: "Akçaağaç dalları, düşen kızıl yapraklar" },
   ramazan: { label: "Ramazan", when: "Ramazan ayı boyunca", look: "Fenerler, hilal, gece laciverti ve altın" },
   bayram: { label: "Bayram", when: "Ramazan ve Kurban Bayramı günleri", look: "Renkli flamalar ve bayram şekerleri" },
   sakura: { label: "Sakura", when: "20 Mart – 30 Nisan", look: "Çiçekli dallar, düşen kiraz yaprakları" },
@@ -51,7 +54,10 @@ function candidates(date: string): SeasonKey[] {
   if (md >= "12-15" || md <= "01-03") out.push("yilbasi");
   if (md >= "10-24" && md <= "10-31") out.push("cadilar");
   if (md >= "03-20" && md <= "04-30") out.push("sakura");
-  if (md >= "01-04" && md <= "02-29") out.push("kis");
+  if (md >= "12-01" || md <= "02-29") out.push("kis");
+  else if (md <= "05-31") out.push("ilkbahar");
+  else if (md <= "08-31") out.push("yaz");
+  else out.push("sonbahar");
   return out;
 }
 
@@ -68,6 +74,9 @@ function message(key: SeasonKey, date: string): string | null {
       return m === 10 ? "Ramazan Bayramın kutlu olsun" : m === 12 ? "Kurban Bayramın kutlu olsun" : "İyi bayramlar";
     }
     case "sakura": return "Sakura mevsimi geldi";
+    case "ilkbahar": return "Bahar geldi, raflar çiçek açtı";
+    case "yaz": return "Yaz okumaları başladı";
+    case "sonbahar": return "Çay, battaniye, manga";
     case "cadilar": return "Korku rafının tam zamanı";
     case "kis": return null;
   }
