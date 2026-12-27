@@ -7,6 +7,7 @@ import { allow, currentUser, requireAdmin } from "@/lib/auth";
 import {
   addReviewReply, createThread, fileReport, isReportTarget, moderateContent, notifyOwners, postingProblem, rateProblem, setHelpful, setThreadFlags,
 } from "@/lib/community";
+import { ensureBotPersonas, runCommunityBotCycle, updateBotSettings } from "@/lib/community-bots";
 import {
   AXES, LIMITS, MODERATION_MESSAGE, cleanRating, cleanSpoiler, cleanText, isReportReason, moderate, type Ratings,
 } from "@/lib/community-shared";
@@ -198,4 +199,26 @@ export async function startClub(_: ActionState, f: FormData): Promise<ActionStat
   await notifyMany(fans.map((x) => x.userId), "club", `Ayın Serisi başladı: ${s.title}. Birlikte okuyalım!`, `/tartisma/${threadId}`);
   revalidatePath("/topluluk");
   return { ok: "Ayın Serisi başlığı açıldı.", href: `/tartisma/${threadId}` };
+}
+
+export async function saveBotSettingsAction(f: FormData) {
+  await requireAdmin();
+  const enabled = str(f, "enabled") === "1";
+  const dailyMessageCap = Number(str(f, "dailyMessageCap")) || 40;
+  const dailyThreadCap = Number(str(f, "dailyThreadCap"));
+  await ensureBotPersonas();
+  await updateBotSettings({
+    enabled,
+    dailyMessageCap,
+    dailyThreadCap: Number.isFinite(dailyThreadCap) ? dailyThreadCap : 2,
+  });
+  revalidatePath("/yonetim/topluluk");
+}
+
+export async function triggerBotCycleAction() {
+  await requireAdmin();
+  await runCommunityBotCycle({ force: true });
+  revalidatePath("/yonetim/topluluk");
+  revalidatePath("/topluluk");
+  revalidatePath("/sohbet");
 }

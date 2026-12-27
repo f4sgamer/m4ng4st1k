@@ -932,6 +932,41 @@ export const contentReports = pgTable("content_reports", {
   index("content_reports_status_idx").on(t.status, t.createdAt),
 ]);
 
+/* ---------- Topluluk Sohbet Aktifliği (İnsansı Üyeler) ---------- */
+export const communityBotSettings = pgTable("community_bot_settings", {
+  id: integer("id").primaryKey().default(1),
+  enabled: boolean("enabled").notNull().default(true),
+  dailyMessageCap: integer("daily_message_cap").notNull().default(40),
+  dailyThreadCap: integer("daily_thread_cap").notNull().default(2),
+  bootstrappedAt: ts("bootstrapped_at"),
+  lastRunAt: ts("last_run_at"),
+  lastSummary: text("last_summary"),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const communityBotPersonas = pgTable("community_bot_personas", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  personaKey: text("persona_key").notNull().unique(),
+  lastSpokeAt: ts("last_spoke_at"),
+  createdAt: createdAt(),
+});
+
+export const communityBotQueue = pgTable("community_bot_queue", {
+  id: serial("id").primaryKey(),
+  personaUserId: uuid("persona_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** "t" (thread/oda) | "n" (haber) */
+  targetKind: text("target_kind").notNull(),
+  targetId: integer("target_id").notNull(),
+  body: text("body").notNull().default(""),
+  replyToPostId: integer("reply_to_post_id").references(() => posts.id, { onDelete: "set null" }),
+  media: jsonb("media"),
+  reactionPostId: integer("reaction_post_id").references(() => posts.id, { onDelete: "cascade" }),
+  reactionEmoji: text("reaction_emoji"),
+  runAfter: ts("run_after").notNull(),
+  sentAt: ts("sent_at"),
+  createdAt: createdAt(),
+}, (t) => [index("community_bot_queue_due_idx").on(t.runAfter).where(sql`${t.sentAt} IS NULL`)]);
+
 /* ---------- Ziyaret Takibi ---------- */
 /** Anonim sayfa görüntülemeleri. IP veya çerez tutulmaz; `visitor` her gün değişen tek yönlü özettir. */
 export const pageViews = pgTable("page_views", {

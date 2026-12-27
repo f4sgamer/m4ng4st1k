@@ -2,9 +2,10 @@ import { Lock, Pin } from "lucide-react";
 import Link from "next/link";
 import { imgUrl } from "@/lib/chat-shared";
 import { ClubForm } from "@/components/community/CommunityForms";
-import { moderateAction, threadFlagsAction } from "@/app/topluluk/actions";
+import { moderateAction, saveBotSettingsAction, threadFlagsAction, triggerBotCycleAction } from "@/app/topluluk/actions";
 import { requireAdmin } from "@/lib/auth";
 import { moderationStats, openReports, recentThreads } from "@/lib/community";
+import { ensureBotPersonas, getBotOverview } from "@/lib/community-bots";
 import { REPORT_REASONS, timeAgo } from "@/lib/community-shared";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,8 @@ const KIND = { review: "Değerlendirme", post: "Yorum", thread: "Başlık" } as 
 export default async function AdminCommunityPage() {
   // Layout'taki kontrol sayfayı korumaz: içerik 404 yanıtının gövdesinde yine gönderilirdi.
   await requireAdmin();
-  const [stats, reports, threads] = await Promise.all([moderationStats(), openReports(), recentThreads(30)]);
+  await ensureBotPersonas();
+  const [stats, reports, threads, bots] = await Promise.all([moderationStats(), openReports(), recentThreads(30), getBotOverview()]);
   return (
     <div className="space-y-8">
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
@@ -104,6 +106,56 @@ export default async function AdminCommunityPage() {
         </section>
         <ClubForm />
       </div>
+
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="mag-section-h2">Sohbet aktiflik üyeleri ({bots.members.length})</h2>
+            <p className="text-xs text-muted">
+              Motor: <b>{bots.aiLabel}</b> · Bugün {bots.todayMessages}/{bots.settings.dailyMessageCap} mesaj, {bots.todayThreads}/{bots.settings.dailyThreadCap} yeni konu
+              {bots.pendingQueue > 0 ? ` · ${bots.pendingQueue} devam mesajı kuyrukta` : ""}
+            </p>
+          </div>
+          <form action={triggerBotCycleAction}>
+            <button type="submit" className="btn-primary text-xs">Şimdi 1 sohbet turu çalıştır</button>
+          </form>
+        </div>
+
+        <form action={saveBotSettingsAction} className="mag-panel flex flex-wrap items-end gap-3 p-4 text-xs">
+          <label className="flex items-center gap-2 font-bold">
+            <input type="checkbox" name="enabled" value="1" defaultChecked={bots.settings.enabled} />
+            Otomatik sohbet aktifliği açık
+          </label>
+          <label className="flex flex-col gap-1 font-bold">
+            Günlük mesaj tavanı
+            <input type="number" name="dailyMessageCap" min={5} max={120} defaultValue={bots.settings.dailyMessageCap} className="mag-input w-24 text-xs" />
+          </label>
+          <label className="flex flex-col gap-1 font-bold">
+            Günlük yeni konu tavanı
+            <input type="number" name="dailyThreadCap" min={0} max={8} defaultValue={bots.settings.dailyThreadCap} className="mag-input w-24 text-xs" />
+          </label>
+          <button type="submit" className="glass-btn text-xs">Ayarları kaydet</button>
+          {bots.settings.lastSummary && (
+            <p className="w-full text-muted">
+              Son hareket ({bots.settings.lastRunAt ? timeAgo(bots.settings.lastRunAt) : "yok"}): {bots.settings.lastSummary}
+            </p>
+          )}
+        </form>
+
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {bots.members.map((m) => (
+            <li key={m.key} className="mag-panel flex flex-col gap-1 p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-extrabold">@{m.handle}</span>
+                <span className="text-muted">
+                  {m.posts} mesaj · {m.threads} konu · {m.lastSpokeAt ? timeAgo(m.lastSpokeAt) : "henüz yazmadı"}
+                </span>
+              </div>
+              <p className="text-muted">{m.summary}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

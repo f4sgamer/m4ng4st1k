@@ -33,7 +33,7 @@ export async function notify(userId: string, kind: NotifyKind, text: string, hre
         RETURNING user_id
       )
       SELECT u.email, u.email_verified_at IS NOT NULL AS verified FROM users u JOIN ins ON ins.user_id = u.id`);
-    if (u?.verified && MAIL_KINDS.includes(kind) && mailReady() && allow(`bildirim-eposta:${userId}`, 4, 360)) {
+    if (u?.verified && !u.email.endsWith(".invalid") && MAIL_KINDS.includes(kind) && mailReady() && allow(`bildirim-eposta:${userId}`, 4, 360)) {
       const link = href ? `\n\n${SITE_URL}${href}` : "";
       await queueMail(u.email, opts.mailSubject ?? text.slice(0, 120), `Merhaba,\n\n${text}${link}\n\nTüm bildirimlerin: ${SITE_URL}/bildirimler\n\nMangastik`);
       void flushMail().catch(() => {});
