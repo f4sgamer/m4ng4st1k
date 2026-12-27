@@ -5,6 +5,7 @@ import { listGenres } from "@/db/queries";
 import { cachedShelfSeries } from "@/db/cached";
 import { SeriesCatalog } from "@/components/SeriesCatalog";
 import { SITE_URL } from "@/lib/config";
+import { genreGuide, MIN_SERIES } from "@/lib/index-policy";
 import { genreIntro } from "@/lib/genre-copy";
 import { breadcrumbLd, ldJson, pageMeta } from "@/lib/seo";
 import { catalogShelves } from "@/lib/shelf";
@@ -16,12 +17,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const g = await find((await params).slug);
   if (!g) return { title: "Bulunamadı" };
   const lower = g.name.toLocaleLowerCase("tr");
-  return pageMeta({
+  // Aynı türün rehber sayfası daha kapsamlı; arama motoruna asıl adres olarak o gösterilir.
+  const guide = genreGuide(g.slug);
+  const meta = pageMeta({
     title: `En İyi ${g.name} Mangaları — ${g.series} Türkçe ${g.name} Manga ve Fiyatları`,
     description: genreIntro(g.slug, g.name, g.series),
     path: `/tur/${g.slug}`,
     keywords: [`${lower} manga`, `${lower} mangaları`, `en iyi ${lower} mangaları`, `${lower} manga önerileri`, `türkçe ${lower} manga`],
+    noindex: g.series < MIN_SERIES,
   });
+  return guide && g.series >= MIN_SERIES ? { ...meta, alternates: { canonical: `/${guide.slug}` } } : meta;
 }
 
 export default async function GenrePage({ params }: Props) {

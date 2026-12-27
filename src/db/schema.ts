@@ -722,6 +722,17 @@ export const seasonSettings = pgTable("season_settings", {
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
+/* ---------- İletişim formu (bir yıl sonra silinir) ---------- */
+export const contactMessages = pgTable("contact_messages", {
+  id: serial("id").primaryKey(),
+  topic: text("topic").notNull(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  body: text("body").notNull(),
+  handledAt: ts("handled_at"),
+  createdAt: createdAt(),
+});
+
 /* ---------- Yapay Zeka Otomatik Eşleştirme ve Sayfa Açma ---------- */
 export const aiSettings = pgTable("ai_settings", {
   id: integer("id").primaryKey().default(1),

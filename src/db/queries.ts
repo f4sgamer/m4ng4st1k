@@ -366,6 +366,40 @@ export const storeCheapestShare = () => rows<StoreCheapestShare>(sql`
   LEFT JOIN (SELECT store_id, count(*) AS n FROM best GROUP BY store_id) w ON w.store_id = o.store_id
   ORDER BY wins DESC, offers DESC`);
 
+export type StoreProfile = {
+  shippingFee: number | null; freeFrom: number | null; avgPrice: number | null; avgDiscount: number | null;
+  /** Yalnızca bu mağazada stokta olan cilt sayısı */
+  exclusive: number;
+  /** Başka mağazada da satılan ciltler ve bunların diğer mağazaların ortalamasına göre yüzde farkı */
+  shared: number; diffPct: number | null;
+  publishers: { name: string; offers: number; wins: number; avg: number }[];
+};
+/** Bir kitapçının manga stokunun özeti: kargo, indirim, piyasaya göre fark ve yayınevi dağılımı. */
+export async function storeProfile(slug: string): Promise<StoreProfile | null> {
+  const [r] = await rows<StoreProfile>(sql`
+    WITH inst AS (
+      SELECT l.volume_id, st.slug, p.name AS pub, min(l.price) AS price, max(l.list_price) AS list_price
+      FROM listings l JOIN stores st ON st.id = l.store_id JOIN volumes v ON v.id = l.volume_id
+      JOIN series s ON s.id = v.series_id JOIN publishers p ON p.id = s.publisher_id AND p.allowed
+      WHERE l.in_stock AND ${ACTIVE} GROUP BY l.volume_id, st.slug, p.name
+    ), me AS (
+      SELECT i.*, o.n, o.avg AS others, o.low FROM inst i
+      LEFT JOIN LATERAL (SELECT count(*) AS n, avg(x.price) AS avg, min(x.price) AS low FROM inst x WHERE x.volume_id = i.volume_id AND x.slug <> i.slug) o ON true
+      WHERE i.slug = ${slug}
+    )
+    SELECT st.shipping_fee AS "shippingFee", st.free_shipping_threshold AS "freeFrom",
+      (SELECT round(avg(price))::int FROM me) AS "avgPrice",
+      (SELECT round(avg(100.0 * (list_price - price) / list_price))::int FROM me WHERE list_price > price) AS "avgDiscount",
+      (SELECT count(*)::int FROM me WHERE n = 0) AS exclusive,
+      (SELECT count(*)::int FROM me WHERE n > 0) AS shared,
+      (SELECT round(avg(100.0 * (price - others) / others), 1)::float FROM me WHERE n > 0) AS "diffPct",
+      coalesce((SELECT json_agg(t) FROM (
+        SELECT pub AS name, count(*)::int AS offers, (count(*) FILTER (WHERE low IS NULL OR price <= low))::int AS wins, round(avg(price))::int AS avg
+        FROM me GROUP BY pub ORDER BY count(*) DESC, pub LIMIT 12) t), '[]'::json) AS publishers
+    FROM stores st WHERE st.slug = ${slug} AND st.active`);
+  return r ?? null;
+}
+
 export type SeriesCard = { slug: string; title: string; coverUrl: string | null; publisher: string; volumes: number; minPrice: number | null };
 export const popularSeries = (limit: number) => rows<SeriesCard>(sql`
   SELECT s.slug, s.title, p.name AS publisher, count(DISTINCT v.id)::int AS volumes,

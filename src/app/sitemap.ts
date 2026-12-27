@@ -2,6 +2,8 @@ import type { MetadataRoute } from "next";
 import { sql } from "drizzle-orm";
 import { rows } from "@/db/client";
 import { COVER, listGenres, listPublishers } from "@/db/queries";
+import { cachedDiscoverCatalog } from "@/db/cached";
+import { genreGuide, keywordIndexable, MIN_SERIES, publisherGuide } from "@/lib/index-policy";
 import { DEMO, SHOW_SECONDHAND, SITE_URL } from "@/lib/config";
 import { slugCity } from "@/lib/market-shared";
 import { LANDING_PAGES } from "@/lib/landing";
@@ -16,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (DEMO) return [];
   // lastmod: cildin son fiyat/stok değişimi (price_history yalnızca değişimde yazılır) — arama motorları
   // gerçekten güncellenen sayfaları öncelikli tarasın.
-  const [v, s, p, g, mk, nw, mh] = await Promise.all([
+  const [v, s, p, g, mk, nw, mh, catalog] = await Promise.all([
     rows<{ slug: string; lm: string | null; cover: string | null }>(sql`
       SELECT v.slug, ${COVER} AS cover,
              greatest(v.created_at, (SELECT max(ph.recorded_at) FROM listings x JOIN price_history ph ON ph.listing_id = x.id WHERE x.volume_id = v.id)) AS lm
@@ -46,6 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           SELECT 'satici', coalesce(u.handle, u.id::text), max(m.bumped_at) FROM market_listings m JOIN users u ON u.id = m.seller_id
           WHERE m.status = 'active' AND NOT m.flagged GROUP BY u.handle, u.id`)
       : Promise.resolve([]),
+    cachedDiscoverCatalog(),
   ]);
   const latest = s.reduce<string | null>((a, x) => (x.lm && (!a || x.lm > a) ? x.lm : a), null);
   const latestNews = nw[0]?.lm ?? null;
@@ -55,7 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/manga`, changeFrequency: "daily", priority: 0.9, lastModified: date(latest) },
     ...LANDING_PAGES.map((x) => ({ url: `${SITE_URL}${x.path}`, changeFrequency: "daily" as const, priority: 0.9, lastModified: date(latest) })),
     { url: `${SITE_URL}/manga-rehberi`, changeFrequency: "weekly", priority: 0.8 },
-    ...SEO_KEYWORDS.filter((k) => k.kind.t !== "existing").map((k) => ({
+    ...SEO_KEYWORDS.filter((k) => k.kind.t !== "existing" && keywordIndexable(k, catalog)).map((k) => ({
       url: `${SITE_URL}/${k.slug}`,
       changeFrequency: (k.group === "Rehberler" ? "monthly" : "daily") as "monthly" | "daily",
       priority: k.group === "Fiyat ve satın alma" ? 0.9 : 0.8,
@@ -71,6 +74,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/haberler`, changeFrequency: "hourly", priority: 0.8, lastModified: date(latestNews) },
     { url: `${SITE_URL}/anime-fuarlari`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${SITE_URL}/haberler?kategori=fuar`, changeFrequency: "daily", priority: 0.6 },
+    { url: `${SITE_URL}/hakkimizda`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE_URL}/iletisim`, changeFrequency: "yearly", priority: 0.4 },
+    { url: `${SITE_URL}/kullanim-kosullari`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/gizlilik`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/takvim`, changeFrequency: "daily", priority: 0.8, lastModified: date(latest) },
     { url: `${SITE_URL}/topluluk`, changeFrequency: "hourly", priority: 0.7 },
     { url: `${SITE_URL}/sohbet`, changeFrequency: "hourly", priority: 0.6 },
@@ -78,8 +85,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/oneri-asistani`, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/yayinevi`, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE_URL}/tara`, changeFrequency: "monthly", priority: 0.4 },
-    ...g.map((x) => ({ url: `${SITE_URL}/tur/${x.slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
-    ...p.map((x) => ({ url: `${SITE_URL}/yayinevi/${x.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+    ...g.filter((x) => x.series >= MIN_SERIES && !genreGuide(x.slug)).map((x) => ({ url: `${SITE_URL}/tur/${x.slug}`, changeFrequency: "weekly" as const, priority: 0.7 })),
+    ...p.filter((x) => x.series >= MIN_SERIES && !publisherGuide(x.slug)).map((x) => ({ url: `${SITE_URL}/yayinevi/${x.slug}`, changeFrequency: "weekly" as const, priority: 0.6 })),
     ...s.map((x) => ({ url: `${SITE_URL}/seri/${x.slug}`, changeFrequency: "daily" as const, priority: 0.9, lastModified: date(x.lm), ...img(x.cover) })),
     ...v.map((x) => ({ url: `${SITE_URL}/manga/${x.slug}`, changeFrequency: "daily" as const, priority: 0.7, lastModified: date(x.lm), ...img(x.cover) })),
     ...mh.map((x) => ({

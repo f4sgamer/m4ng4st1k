@@ -749,3 +749,23 @@ export async function endSeasonPreview() {
   revalidatePath("/", "layout");
   redirect("/yonetim/tema");
 }
+
+/* ---------- İletişim mesajları ---------- */
+
+export async function toggleContact(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "id");
+  if (!id) return { error: "Mesaj bulunamadı." };
+  await rows(sql`UPDATE contact_messages SET handled_at = CASE WHEN handled_at IS NULL THEN now() END WHERE id = ${id}`);
+  revalidatePath("/yonetim/mesajlar");
+  return { ok: "Güncellendi." };
+}
+
+export async function deleteContact(_: Result, f: FormData): Promise<Result> {
+  await requireAdmin();
+  const id = num(f, "id");
+  if (!id) return { error: "Mesaj bulunamadı." };
+  await rows(sql`DELETE FROM contact_messages WHERE id = ${id}`);
+  revalidatePath("/yonetim/mesajlar");
+  return { ok: "Silindi." };
+}

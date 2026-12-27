@@ -16,6 +16,7 @@ import {
   seriesVolumes,
   storeBestVolumes,
   storeCheapestShare,
+  storeProfile,
   type CuratedSeries,
   type VolumeCard,
 } from "@/db/queries";
@@ -31,12 +32,14 @@ import {
   VolumeGrid,
 } from "@/components/LandingBits";
 import { PageHero, type BandTone } from "@/components/PageBand";
+import { cachedDiscoverCatalog } from "@/db/cached";
 import { SITE_URL } from "@/lib/config";
+import { countsSeries, inGenre, inTheme, keywordIndexable, publisherGuide } from "@/lib/index-policy";
 import { median, monthYearTr } from "@/lib/landing";
 import { GUIDES } from "@/lib/seo-guides";
 import { keywordBySlug, SEO_KEYWORDS, siblingKeywords, type KwKind, type SeoKeyword } from "@/lib/seo-keywords";
 import { breadcrumbLd, faqLd, ldJson, pageMeta } from "@/lib/seo";
-import { fold, formatPrice, volumeName } from "@/lib/text";
+import { formatPrice, volumeName } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +54,8 @@ const find = (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const k = find((await params).kelime);
   if (!k) return { title: "Bulunamadı" };
-  return pageMeta({ title: k.title, description: k.description, path: `/${k.slug}`, keywords: [k.keyword, ...k.also] });
+  const noindex = countsSeries(k.kind) && !keywordIndexable(k, await cachedDiscoverCatalog());
+  return pageMeta({ title: k.title, description: k.description, path: `/${k.slug}`, keywords: [k.keyword, ...k.also], noindex });
 }
 
 type Built = {
@@ -66,7 +70,6 @@ const seriesItems = (xs: CuratedSeries[]) => xs.map((s) => ({ name: s.title, url
 const volumeItems = (xs: VolumeCard[]) => xs.map((v) => ({ name: volumeName(v.seriesTitle, v.number, v.label), url: `${SITE_URL}/manga/${v.slug}` }));
 const fullStock = (s: CuratedSeries) => s.inStockCount >= s.volumes;
 const names = (xs: CuratedSeries[], n = 5) => xs.slice(0, n).map((s) => s.title).join(", ");
-const genreKey = (name: string) => fold(name).replace(/ /g, "-");
 
 /** Aynı seriden en fazla `per` cilt. */
 function perSeries(xs: VolumeCard[], per: number, limit: number) {
@@ -154,18 +157,53 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
         ],
       };
     }
-    case "catalog":
+    case "catalog": {
+      const [all, pubs] = await Promise.all([discoverCatalog(), listPublishers()]);
+      const blocks = pubs
+        .map((p) => ({ p, xs: all.filter((s) => s.publisher === p.name).sort(byPop) }))
+        .filter((b) => b.xs.length >= 5)
+        .slice(0, 10);
+      const single = all.filter((s) => s.volumes === 1).length;
+      const done = all.filter((s) => s.completed).length;
+      const vols = all.reduce((a, s) => a + s.inStockCount, 0);
+      return {
+        body: (
+          <>
+            <LandingSection id="ozet" title="Türkçe manga kitapları bir bakışta" more={{ href: "/manga", label: `Tüm ${all.length} seri` }}>
+              <p className="max-w-3xl text-[15px] leading-relaxed">
+                Şu an {all.length.toLocaleString("tr-TR")} serinin {vols.toLocaleString("tr-TR")} cildi stokta. Serilerin {done.toLocaleString("tr-TR")} tanesi tamamlanmış, {single.toLocaleString("tr-TR")} tanesi tek ciltlik.
+                {blocks[0] && ` En çok seriyi satışta tutan yayınevlerinden ${blocks[0].p.name} ${blocks[0].xs.length} seriyle öne çıkıyor.`} Aşağıda her yayınevinin en çok ilgi gören serilerini ve şu anki fiyatlarını bulabilirsin.
+              </p>
+            </LandingSection>
+            {blocks.map((b, i) => {
+              const page = publisherGuide(b.p.slug);
+              return (
+                <LandingSection key={b.p.slug} id={`yayinevi-${b.p.slug}`} title={`${b.p.name} manga kitapları`} more={{ href: page ? `/${page.slug}` : `/yayinevi/${b.p.slug}`, label: `Tüm ${b.xs.length} seri` }} tone={i % 2 ? "" : "mag-yl"}>
+                  <SeriesCostTable items={b.xs.slice(0, 6)} caption={`${b.p.name} manga kitapları ve fiyatları`} />
+                </LandingSection>
+              );
+            })}
+          </>
+        ),
+        faq: [
+          { q: "Türkçe kaç manga serisi var?", a: `Şu an kitapçılarda ${all.length} Türkçe manga serisinin en az bir cildi satışta.` },
+          { q: "En çok manga kitabı hangi yayınevinden çıkıyor?", a: blocks.length ? `Satıştaki seri sayısına göre: ${[...blocks].sort((a, b) => b.xs.length - a.xs.length).slice(0, 4).map((b) => `${b.p.name} (${b.xs.length})`).join(", ")}.` : "Yayınevi listesi her gün güncellenir." },
+          { q: "Tek ciltlik manga kitabı var mı?", a: `Evet, satışta ${single} tek ciltlik manga var. Tam liste için tek ciltlik mangalar sayfasına bak.` },
+        ],
+        list: seriesItems(blocks.flatMap((b) => b.xs.slice(0, 6))),
+      };
+    }
     case "best": {
       const all = (await discoverCatalog()).sort(byPop);
       const top = all.slice(0, 30);
       return {
         body: (
-          <LandingSection id="liste" title={kind.t === "best" ? `En iyi mangalar listesi (${ay})` : "En popüler Türkçe manga kitapları"} more={{ href: "/manga", label: `Tüm ${all.length} seri` }}>
+          <LandingSection id="liste" title={`En iyi mangalar listesi (${ay})`} more={{ href: "/manga", label: `Tüm ${all.length} seri` }}>
             <RankedSeriesList items={top} />
           </LandingSection>
         ),
         faq: [
-          { q: kind.t === "best" ? "En iyi manga hangisi?" : "En çok okunan manga kitapları hangileri?", a: `Türkiye'de şu an en çok ilgi gören seriler: ${names(top)}. Sıralama okur ilgisine göre her gün güncellenir.` },
+          { q: "En iyi manga hangisi?", a: `Türkiye'de şu an en çok ilgi gören seriler: ${names(top)}. Sıralama okur ilgisine göre her gün güncellenir.` },
           { q: "Türkçe kaç manga serisi var?", a: `Şu an kitapçılarda ${all.length} Türkçe manga serisinin en az bir cildi satışta.` },
           { q: "Hangi manga ile başlamalıyım?", a: "Yeni başlıyorsan çok uzun olmayan ve tamamlanmış bir seri seç. Yeni başlayanlar için manga önerileri sayfamıza göz at." },
         ],
@@ -321,19 +359,71 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
       };
     }
     case "store": {
-      const [raw, stores] = await Promise.all([storeBestVolumes(kind.store, 120), storeCheapestShare()]);
+      const [raw, stores, prof] = await Promise.all([storeBestVolumes(kind.store, 120), storeCheapestShare(), storeProfile(kind.store)]);
       const items = perSeries(raw, 2, 24);
       const me = stores.find((s) => s.slug === kind.store);
       const total = stores.reduce((a, s) => a + s.wins, 0) || 1;
+      const diff = prof?.diffPct ?? null;
+      const compare = diff == null ? null : Math.abs(diff) < 0.5
+        ? "diğer kitapçıların ortalamasıyla hemen hemen aynı"
+        : `diğer kitapçıların ortalamasından %${Math.abs(diff).toLocaleString("tr-TR")} daha ${diff < 0 ? "ucuz" : "pahalı"}`;
+      const strong = [...(prof?.publishers ?? [])].filter((p) => p.offers >= 10 && p.wins > 0).sort((a, b) => b.wins / b.offers - a.wins / a.offers).slice(0, 3);
+      const shipping = !prof || (prof.shippingFee == null && prof.freeFrom == null) ? null
+        : [prof.shippingFee != null && (prof.shippingFee === 0 ? "kargo ücretsiz" : `kargo ücreti ${formatPrice(prof.shippingFee)}`), prof.freeFrom != null && `${formatPrice(prof.freeFrom)} ve üzeri siparişte kargo bedava`].filter(Boolean).join(", ");
+      const facts = !prof || !me ? [] : ([
+        ["Stoktaki manga cildi", me.offers.toLocaleString("tr-TR")],
+        ["En ucuz olduğu cilt", me.wins.toLocaleString("tr-TR")],
+        ["Ortalama cilt fiyatı", prof.avgPrice != null ? formatPrice(prof.avgPrice) : null],
+        ["Liste fiyatına göre ort. indirim", prof.avgDiscount != null ? `%${prof.avgDiscount}` : null],
+        ["Yalnızca burada stokta", prof.exclusive ? `${prof.exclusive.toLocaleString("tr-TR")} cilt` : null],
+      ] as const).filter(([, v]) => v !== null);
       return {
         body: (
           <>
+            {prof && facts.length > 0 && (
+              <LandingSection id="ozet" title={`${kind.name} manga almak için uygun mu?`}>
+                <p className="max-w-3xl text-[15px] leading-relaxed">
+                  {compare && <>{kind.name} ile en az bir başka kitapçıda birden stokta olan {prof.shared.toLocaleString("tr-TR")} cildi karşılaştırdık: {kind.name} fiyatları {compare}. </>}
+                  {strong.length > 0 && <>En güçlü olduğu yayınevleri {strong.map((p) => `${p.name} (${p.offers} cildin ${p.wins} tanesinde en ucuz)`).join(", ")}. </>}
+                  {shipping && <>Kayıtlarımıza göre {shipping}; tek cilt alırken bu tutarı da hesaba kat.</>}
+                </p>
+                <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  {facts.map(([a, b]) => (
+                    <div key={a} className="glass-card p-3"><dt className="mag-sm">{a}</dt><dd className="text-lg font-extrabold tabular-nums">{b}</dd></div>
+                  ))}
+                </dl>
+              </LandingSection>
+            )}
             <LandingSection id="liste" title={`En ucuz teklifin ${kind.name} olduğu mangalar`} lead={me ? `${kind.name} şu an ${me.offers.toLocaleString("tr-TR")} stoktaki manga cildinin ${me.wins.toLocaleString("tr-TR")} tanesinde en ucuz.` : undefined} tone="mag-pk">
               {items.length ? <VolumeGrid items={items} /> : <p className="text-sm">Şu an bu mağazanın en ucuz olduğu cilt yok.</p>}
             </LandingSection>
-            <LandingSection id="karsilastirma" title={`${kind.name} ve diğer kitapçılar`}>
-              <StoreShareTable items={stores} />
-            </LandingSection>
+            {prof && prof.publishers.length > 0 && (
+              <LandingSection id="yayinevleri" title={`${kind.name} hangi yayınevlerinde avantajlı?`} lead="Yayınevine göre stoktaki cilt sayısı, bunların kaçında en ucuz teklifin bu mağazada olduğu ve ortalama cilt fiyatı." more={{ href: "/en-ucuz-manga-nereden-alinir", label: "Tüm kitapçıları karşılaştır" }}>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[480px] border-collapse text-sm">
+                    <caption className="sr-only">{kind.name} yayınevlerine göre manga fiyatları</caption>
+                    <thead>
+                      <tr className="border-b border-[var(--glass-border)] text-left">
+                        <th scope="col" className="py-2 pr-3">Yayınevi</th>
+                        <th scope="col" className="py-2 pr-3 text-right">Stokta</th>
+                        <th scope="col" className="py-2 pr-3 text-right">En ucuz olduğu</th>
+                        <th scope="col" className="py-2 text-right">Ort. fiyat</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {prof.publishers.map((p) => (
+                        <tr key={p.name} className="border-b border-[var(--mag-border)]/40">
+                          <td className="py-2 pr-3 font-bold">{p.name}</td>
+                          <td className="py-2 pr-3 text-right tabular-nums">{p.offers}</td>
+                          <td className="py-2 pr-3 text-right tabular-nums">{p.wins} (%{Math.round((p.wins / p.offers) * 100)})</td>
+                          <td className="py-2 text-right tabular-nums">{formatPrice(p.avg)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </LandingSection>
+            )}
           </>
         ),
         faq: [
@@ -467,9 +557,8 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
       };
     }
     case "genre": {
-      const [all, genres] = await Promise.all([discoverCatalog(), listGenres()]);
-      const gn = genres.find((x) => x.slug === kind.genre)?.name ?? kind.name;
-      const list = all.filter((s) => s.genres.some((x) => x === gn || genreKey(x) === kind.genre)).sort(byPop);
+      const all = await discoverCatalog();
+      const list = all.filter((s) => inGenre(s, kind.genre)).sort(byPop);
       const top = list.slice(0, 30);
       const done = list.filter((s) => s.completed);
       return {
@@ -495,8 +584,7 @@ async function build(k: SeoKeyword, kind: KwKind): Promise<Built> {
     }
     case "theme": {
       const all = await discoverCatalog();
-      const terms = kind.terms.map((t) => fold(t));
-      const list = all.filter((s) => { const hay = fold(`${s.title} ${s.author ?? ""} ${s.description ?? ""}`); return terms.some((t) => hay.includes(t)); }).sort(byPop);
+      const list = all.filter((s) => inTheme(s, kind.terms)).sort(byPop);
       const top = list.slice(0, 30);
       return {
         body: (

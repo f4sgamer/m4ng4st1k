@@ -133,6 +133,9 @@ function ChromeInner({
             <Link href="/tara">Barkod Tara</Link>
             {showSecondhand && <Link href="/ikinci-el">İkinci El</Link>}
             <Link href="/manga-rehberi">Manga Rehberi</Link>
+            <Link href="/hakkimizda">Hakkımızda</Link>
+            <Link href="/iletisim">İletişim</Link>
+            <Link href="/kullanim-kosullari">Kullanım Koşulları</Link>
             <Link href="/gizlilik">Gizlilik</Link>
           </nav>
           <p>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageBand, PageHero } from "@/components/PageBand";
 
 export const metadata: Metadata = { title: "Gizlilik ve aydınlatma metni", alternates: { canonical: "/gizlilik" } };
@@ -22,6 +23,10 @@ export default function Privacy() {
           <H>Hangi veriler işlenir</H>
           <p>
             Hesap açarsan e-posta adresin, parolanın geri döndürülemez özeti, favorilerin, koleksiyonun ve fiyat alarmların saklanır. Hesap açmadan siteyi kullanırken kimliğini belirten bir veri istenmez. Mağazaya giderken hangi ürüne tıklandığı sayılır; bu sayım IP adresi veya hesap bilgisi içermez. Sunucu, güvenlik için kısa süreli erişim kaydı tutar.
+          </p>
+
+          <p className="mt-3">
+            İletişim formunu kullanırsan adın, e-posta adresin ve mesajın yalnızca başvurunu yanıtlamak için kaydedilir ve en fazla bir yıl saklanır.
           </p>
 
           <H>Neden işlenir</H>
@@ -80,7 +85,7 @@ export default function Privacy() {
               <strong>Haberler ve dış bağlantılar.</strong> Haberler ve duyurular kaynak sitelerden derlenir; içeriklerinin doğruluğu kaynaklarına aittir. Sitedeki bağlantıların yönlendirdiği üçüncü taraf sitelerin içeriği, güvenliği ve gizlilik uygulamaları üzerinde kontrolümüz yoktur.
             </p>
             <p>
-              <strong>Telif ve markalar.</strong> Kapak görselleri, seri adları, logolar ve karakterler ilgili yayınevlerine, mağazalara ve hak sahiplerine aittir; yalnızca ürünü tanıtmak ve tanımlamak amacıyla gösterilir. Mangastik hiçbir yayınevi, mağaza veya hak sahibiyle resmî bir bağlantı içinde değildir ve onlar tarafından desteklenmez. Mangastik manga taraması, korsan okuma veya indirme bağlantısı barındırmaz. Hakkı sana ait bir içeriğin kaldırılmasını istersen bize başvurabilirsin.
+              <strong>Telif ve markalar.</strong> Kapak görselleri, seri adları, logolar ve karakterler ilgili yayınevlerine, mağazalara ve hak sahiplerine aittir; yalnızca ürünü tanıtmak ve tanımlamak amacıyla gösterilir. Mangastik hiçbir yayınevi, mağaza veya hak sahibiyle resmî bir bağlantı içinde değildir ve onlar tarafından desteklenmez. Mangastik manga taraması, korsan okuma veya indirme bağlantısı barındırmaz. Hakkı sana ait bir içeriğin kaldırılmasını istersen <Link href="/iletisim" className="underline underline-offset-4">iletişim formundan</Link> bize başvurabilirsin.
             </p>
             <p>
               <strong>Hizmetin sürekliliği.</strong> Site ve özellikleri önceden haber verilmeden değiştirilebilir, askıya alınabilir veya sonlandırılabilir; kesintisiz ve hatasız çalışacağı garanti edilmez. Yürürlükteki mevzuatın izin verdiği ölçüde Mangastik, sitenin kullanımından veya kullanılamamasından, buradaki bilgilere dayanılarak verilen kararlardan ve üçüncü taraf hizmetlerden doğan doğrudan ya da dolaylı zararlardan sorumlu değildir. Bu hüküm, tüketici mevzuatından doğan ve sözleşmeyle sınırlanamayan haklarını etkilemez.
@@ -92,7 +97,7 @@ export default function Privacy() {
 
           <H>Hakların</H>
           <p>
-            Hesap sayfasından hesabını ve ona bağlı bütün verileri istediğin an silebilirsin. KVKK&apos;nın 11. maddesindeki diğer hakların için site yöneticisine başvurabilirsin.
+            Hesap sayfasından hesabını ve ona bağlı bütün verileri istediğin an silebilirsin. KVKK&apos;nın 11. maddesindeki diğer hakların için <Link href="/iletisim" className="underline underline-offset-4">iletişim formundan</Link> başvurabilirsin.
           </p>
         </article>
       </PageBand>
