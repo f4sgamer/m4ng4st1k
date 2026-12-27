@@ -67,6 +67,7 @@ describe("topluluk bot profilleri (saf)", () => {
     expect(emails.size).toBe(10);
     for (const p of BOT_PERSONAS) {
       expect(p.handle).toMatch(/^[a-z0-9_-]{3,24}$/);
+      expect(p.handle).not.toContain("_");
       expect(p.email.endsWith(`@${BOT_EMAIL_DOMAIN}`)).toBe(true);
     }
   });
@@ -91,7 +92,7 @@ describe("topluluk bot profilleri (saf)", () => {
   it("yapay zekâ klişelerini temizler, doğal Discord dilini korur, kuralsız metni reddeder", () => {
     expect(sanitizeBotText('"Harika bir soru! bence 3. ciltten sonra baya açılıyo. Siz ne düşünüyorsunuz?"'))
       .toBe("bence 3. ciltten sonra baya açılıyo.");
-    expect(sanitizeBotText("kerem_34: valla kargo şubede yatıyo"))
+    expect(sanitizeBotText("kurokaze: valla kargo şubede yatıyo"))
       .toBe("valla kargo şubede yatıyo");
     expect(sanitizeBotText("burdan oku https://mangadenizi.net/berserk")).toBeNull();
     expect(sanitizeBotText("bu çeviri amk")).toBeNull();

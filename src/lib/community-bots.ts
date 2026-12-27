@@ -178,9 +178,31 @@ export async function ensureBotPersonas(): Promise<BotAccount[]> {
 
   const out: BotAccount[] = [];
   for (const p of BOT_PERSONAS) {
+    const prefs = JSON.stringify({
+      theme: p.shelfTheme,
+      group: "tur",
+      sort: "alfabe",
+      view: "sirt",
+      decor: true,
+      ambient: true,
+      title: p.shelfTitle,
+      bio: p.shelfBio,
+      pinned: [],
+      goal: p.shelfPublic ? 24 : 0,
+    });
+
     const found = byKey.get(p.key);
     if (found && found.handle) {
-      out.push({ userId: found.userId, key: p.key, handle: found.handle, persona: p, lastSpokeAt: found.lastSpokeAt });
+      let currentHandle = found.handle;
+      // Persona kullanıcı adı değiştiyse mevcut hesabı yeni kullanıcı adına güvenle senkronla.
+      if (currentHandle !== p.handle) {
+        const taken = await rows<{ id: string }>(sql`SELECT id FROM users WHERE handle = ${p.handle} AND id <> ${found.userId}::uuid LIMIT 1`);
+        if (!taken.length) {
+          await rows(sql`UPDATE users SET handle = ${p.handle}, shelf_prefs = ${prefs}::jsonb WHERE id = ${found.userId}::uuid RETURNING id`);
+          currentHandle = p.handle;
+        }
+      }
+      out.push({ userId: found.userId, key: p.key, handle: currentHandle, persona: p, lastSpokeAt: found.lastSpokeAt });
       continue;
     }
 
@@ -189,19 +211,7 @@ export async function ensureBotPersonas(): Promise<BotAccount[]> {
     let chosenHandle = u?.handle ?? p.handle;
     if (!u) {
       const taken = await rows<{ id: string }>(sql`SELECT id FROM users WHERE handle = ${chosenHandle} LIMIT 1`);
-      if (taken.length) chosenHandle = `${p.handle.slice(0, 20)}_ok`;
-      const prefs = JSON.stringify({
-        theme: p.shelfTheme,
-        group: "tur",
-        sort: "alfabe",
-        view: "sirt",
-        decor: true,
-        ambient: true,
-        title: p.shelfTitle,
-        bio: p.shelfBio,
-        pinned: [],
-        goal: p.shelfPublic ? 24 : 0,
-      });
+      if (taken.length) chosenHandle = `${p.handle.slice(0, 20)}tr`;
       const [inserted] = await rows<{ id: string; handle: string }>(sql`
         INSERT INTO users (email, password_hash, role, email_verified_at, handle, shelf_public, shelf_prefs, wishlist_digest, created_at)
         VALUES (${p.email}, NULL, 'user', NULL, ${chosenHandle}, ${p.shelfPublic}, ${prefs}::jsonb, false, now() - (${p.accountAgeDays}::int * interval '1 day'))
@@ -1072,8 +1082,8 @@ export async function bootstrapInitialChat(accounts: BotAccount[]): Promise<numb
   const byRoom = new Map<RoomKey, ChatSpace>();
   for (const sp of spaces) if (sp.kind === "room" && sp.roomKey) byRoom.set(sp.roomKey, sp);
 
-  const byHandle = new Map(accounts.map((a) => [a.handle, a]));
-  const pickAcc = (h: string) => byHandle.get(h) ?? accounts[0];
+  const byKey = new Map(accounts.map((a) => [a.key, a]));
+  const pickAcc = (k: string) => byKey.get(k) ?? accounts[0];
   const s1 = catalog.series[0]?.title ?? "Berserk";
   const s2 = catalog.series[1]?.title ?? "One Piece";
   const s3 = catalog.series[2]?.title ?? "Chainsaw Man";
