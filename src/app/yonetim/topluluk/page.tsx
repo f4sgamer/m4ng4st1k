@@ -3,6 +3,7 @@ import Link from "next/link";
 import { imgUrl } from "@/lib/chat-shared";
 import { ClubForm } from "@/components/community/CommunityForms";
 import { moderateAction, threadFlagsAction } from "@/app/topluluk/actions";
+import { requireAdmin } from "@/lib/auth";
 import { moderationStats, openReports, recentThreads } from "@/lib/community";
 import { REPORT_REASONS, timeAgo } from "@/lib/community-shared";
 
@@ -12,6 +13,8 @@ const REASON = Object.fromEntries(REPORT_REASONS) as Record<string, string>;
 const KIND = { review: "Değerlendirme", post: "Yorum", thread: "Başlık" } as const;
 
 export default async function AdminCommunityPage() {
+  // Layout'taki kontrol sayfayı korumaz: içerik 404 yanıtının gövdesinde yine gönderilirdi.
+  await requireAdmin();
   const [stats, reports, threads] = await Promise.all([moderationStats(), openReports(), recentThreads(30)]);
   return (
     <div className="space-y-8">
