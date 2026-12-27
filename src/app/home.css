@@ -246,7 +246,7 @@
       .mag-mast { padding-bottom: 22px; }
       .mag-logo { text-shadow: 1px 1px 0 #15152b, 2px 2px 0 #15152b, 3px 3px 0 #15152b, 4px 4px 0 #15152b; }
       .mag-panels { height: 400px; }
-      .mag-sec { padding-bottom: calc(40px + var(--slant)); }
+      .mag-sec.mag-sec { padding-bottom: calc(40px + var(--slant)); background-size: auto, 8px 60px; }
       :is(.mag-b3, .mag-b4, .mag-b5) { width: 29cqw; height: 54px; bottom: 18px; border-width: 0; }
       .mag-b3 { height: 66px; bottom: 8px; }
       :is(.mag-b3, .mag-b4, .mag-b5) path { stroke-width: 2px; }
