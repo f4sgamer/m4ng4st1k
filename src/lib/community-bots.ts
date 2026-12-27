@@ -135,6 +135,8 @@ const shuffle = <T,>(arr: readonly T[], rng = Math.random): T[] => {
   return copy;
 };
 const normCmp = (s: string) => s.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** Gerçek PostgreSQL (postgres-js) ve PGlite'ta ortak çalışan tip-güvenli zaman damgası ifadesi. */
+const pgTs = (d: Date) => sql`to_timestamp(${d.getTime() / 1000}::float8)`;
 
 /* ---------- Ayarlar ve 10 kullanıcı kurulumu ---------- */
 
@@ -157,9 +159,9 @@ export async function updateBotSettings(patch: { enabled?: boolean; dailyMessage
   const tcap = patch.dailyThreadCap !== undefined ? Math.min(8, Math.max(0, Math.round(patch.dailyThreadCap))) : undefined;
   await rows(sql`
     UPDATE community_bot_settings SET
-      enabled = COALESCE(${patch.enabled ?? null}, enabled),
-      daily_message_cap = COALESCE(${cap ?? null}, daily_message_cap),
-      daily_thread_cap = COALESCE(${tcap ?? null}, daily_thread_cap),
+      enabled = COALESCE(${patch.enabled ?? null}::boolean, enabled),
+      daily_message_cap = COALESCE(${cap ?? null}::int, daily_message_cap),
+      daily_thread_cap = COALESCE(${tcap ?? null}::int, daily_thread_cap),
       updated_at = now()
     WHERE id = 1 RETURNING id`);
 }
@@ -202,7 +204,7 @@ export async function ensureBotPersonas(): Promise<BotAccount[]> {
       });
       const [inserted] = await rows<{ id: string; handle: string }>(sql`
         INSERT INTO users (email, password_hash, role, email_verified_at, handle, shelf_public, shelf_prefs, wishlist_digest, created_at)
-        VALUES (${p.email}, NULL, 'user', NULL, ${chosenHandle}, ${p.shelfPublic}, ${prefs}::jsonb, false, now() - (${p.accountAgeDays} * interval '1 day'))
+        VALUES (${p.email}, NULL, 'user', NULL, ${chosenHandle}, ${p.shelfPublic}, ${prefs}::jsonb, false, now() - (${p.accountAgeDays}::int * interval '1 day'))
         ON CONFLICT (email) DO UPDATE SET handle = COALESCE(users.handle, EXCLUDED.handle)
         RETURNING id, handle`);
       u = inserted;
@@ -260,7 +262,7 @@ async function seedBotShelves(accounts: BotAccount[]) {
         const daysAgo = Math.max(2, acc.persona.accountAgeDays - vi * 7 - idx * 2);
         await rows(sql`
           INSERT INTO collection_items (user_id, volume_id, read, created_at)
-          VALUES (${acc.userId}::uuid, ${take[vi]}, ${read}, now() - (${daysAgo} * interval '1 day'))
+          VALUES (${acc.userId}::uuid, ${take[vi]}, ${read}, now() - (${daysAgo}::int * interval '1 day'))
           ON CONFLICT DO NOTHING RETURNING volume_id`);
       }
     }
@@ -286,6 +288,7 @@ async function postAsBot(opts: {
   if (!state || state.locked) return null;
 
   const at = opts.createdAt ?? new Date();
+  const atSql = pgTs(at);
   let quoted: { id: number; userId: string } | null = null;
   if (opts.replyTo) {
     const col = opts.target.kind === "t" ? sql`p.thread_id = ${opts.target.id}` : sql`p.news_id = ${opts.target.id}`;
@@ -297,28 +300,28 @@ async function postAsBot(opts: {
   const [p] = await rows<{ id: number }>(sql`
     INSERT INTO posts (user_id, thread_id, news_id, body, reply_to, media, created_at, updated_at)
     VALUES (${opts.account.userId}::uuid,
-            ${opts.target.kind === "t" ? opts.target.id : null},
-            ${opts.target.kind === "n" ? opts.target.id : null},
+            ${opts.target.kind === "t" ? opts.target.id : null}::int,
+            ${opts.target.kind === "n" ? opts.target.id : null}::int,
             ${clean ?? ""},
-            ${quoted?.id ?? null},
+            ${quoted?.id ?? null}::int,
             ${media ? JSON.stringify(media) : null}::jsonb,
-            ${at},
-            ${at})
+            ${atSql},
+            ${atSql})
     RETURNING id`);
 
   if (opts.target.kind === "t") {
     await rows(sql`
-      UPDATE threads SET post_count = post_count + 1, last_post_at = GREATEST(last_post_at, ${at})
+      UPDATE threads SET post_count = post_count + 1, last_post_at = GREATEST(last_post_at, ${atSql})
       WHERE id = ${opts.target.id} RETURNING id`);
     await rows(sql`
       INSERT INTO thread_reads (user_id, thread_id, last_post_id, updated_at)
-      VALUES (${opts.account.userId}::uuid, ${opts.target.id}, ${p.id}, ${at})
-      ON CONFLICT (user_id, thread_id) DO UPDATE SET last_post_id = GREATEST(thread_reads.last_post_id, EXCLUDED.last_post_id), updated_at = ${at}
+      VALUES (${opts.account.userId}::uuid, ${opts.target.id}, ${p.id}, ${atSql})
+      ON CONFLICT (user_id, thread_id) DO UPDATE SET last_post_id = GREATEST(thread_reads.last_post_id, EXCLUDED.last_post_id), updated_at = ${atSql}
       RETURNING thread_id`);
   }
 
   await rows(sql`
-    UPDATE community_bot_personas SET last_spoke_at = GREATEST(COALESCE(last_spoke_at, ${at}), ${at})
+    UPDATE community_bot_personas SET last_spoke_at = GREATEST(COALESCE(last_spoke_at, ${atSql}), ${atSql})
     WHERE user_id = ${opts.account.userId}::uuid RETURNING user_id`);
 
   if (opts.emitLive !== false) {
@@ -387,14 +390,15 @@ async function enqueueStep(opts: {
   await rows(sql`
     INSERT INTO community_bot_queue (persona_user_id, target_kind, target_id, body, reply_to_post_id, media, reaction_post_id, reaction_emoji, run_after)
     VALUES (${opts.personaUserId}::uuid, ${opts.target.kind}, ${opts.target.id}, ${opts.body ?? ""},
-            ${opts.replyToPostId ?? null}, ${opts.media?.length ? JSON.stringify(opts.media) : null}::jsonb,
-            ${opts.reactionPostId ?? null}, ${opts.reactionEmoji ?? null}, ${opts.runAfter})
+            ${opts.replyToPostId ?? null}::int, ${opts.media?.length ? JSON.stringify(opts.media) : null}::jsonb,
+            ${opts.reactionPostId ?? null}::int, ${opts.reactionEmoji ?? null}::text, ${pgTs(opts.runAfter)})
     RETURNING id`);
 }
 
 /** Zamanı gelen kuyruk öğelerini (yazıyor göstergesiyle) yayınlar. */
 export async function drainBotQueue(opts: { now?: Date; simulateTyping?: boolean } = {}): Promise<number> {
   const now = opts.now ?? new Date();
+  const nowSql = pgTs(now);
   const simulateTyping = opts.simulateTyping ?? !process.env.VITEST;
 
   // Atomik sahiplenme: iki eşzamanlı çağrı aynı satırı işlemez.
@@ -413,12 +417,12 @@ export async function drainBotQueue(opts: { now?: Date; simulateTyping?: boolean
   }>(sql`
     WITH picked AS (
       SELECT id FROM community_bot_queue
-      WHERE sent_at IS NULL AND run_after <= ${now}
+      WHERE sent_at IS NULL AND run_after <= ${nowSql}
       ORDER BY run_after ASC LIMIT 3
       FOR UPDATE SKIP LOCKED
     ),
     claimed AS (
-      UPDATE community_bot_queue q SET sent_at = ${now}
+      UPDATE community_bot_queue q SET sent_at = ${nowSql}
       FROM picked WHERE q.id = picked.id
       RETURNING q.*
     )
@@ -1208,7 +1212,8 @@ export async function bootstrapInitialChat(accounts: BotAccount[]): Promise<numb
       body: st.body,
       spoilerUpTo: null,
     });
-    await rows(sql`UPDATE threads SET created_at = ${openAt}, last_post_at = ${openAt} WHERE id = ${tid} RETURNING id`);
+    const openAtSql = pgTs(openAt);
+    await rows(sql`UPDATE threads SET created_at = ${openAtSql}, last_post_at = ${openAtSql} WHERE id = ${tid} RETURNING id`);
     for (const rep of st.replies) {
       const id = await postAsBot({
         account: pickAcc(rep.handle),
