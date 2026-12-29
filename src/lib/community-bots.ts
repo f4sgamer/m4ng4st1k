@@ -1,6 +1,6 @@
 /**
  * Mevcut tüm sohbet alanlarına (genel odalar, tartışma başlıkları, çıkış günü başlıkları,
- * seri tartışmaları ve haber sohbetleri) 10 insansı Türk kullanıcıyla organik aktiflik sağlar.
+ * seri tartışmaları ve haber sohbetleri) 50 insansı Türk kullanıcıyla organik aktiflik sağlar.
  *
  * - Sunucuda AI yapılandırılmışsa gerçek sohbet geçmişi ve katalog verisiyle doğal Türkçe
  *   Discord akışı üretir; AI yoksa veya kota doluysa katalog verisine dayalı yerleşik
@@ -138,7 +138,7 @@ const normCmp = (s: string) => s.toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+
 /** Gerçek PostgreSQL (postgres-js) ve PGlite'ta ortak çalışan tip-güvenli zaman damgası ifadesi. */
 const pgTs = (d: Date) => sql`to_timestamp(${d.getTime() / 1000}::float8)`;
 
-/* ---------- Ayarlar ve 10 kullanıcı kurulumu ---------- */
+/* ---------- Ayarlar ve 50 kullanıcı kurulumu ---------- */
 
 export async function getBotSettings(): Promise<BotSettings> {
   await rows(sql`INSERT INTO community_bot_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING RETURNING id`);
@@ -166,7 +166,7 @@ export async function updateBotSettings(patch: { enabled?: boolean; dailyMessage
     WHERE id = 1 RETURNING id`);
 }
 
-/** 10 insansı kullanıcıyı, raf tercihlerini ve örnek koleksiyonlarını idempotent kurar. */
+/** 50 insansı kullanıcıyı, raf tercihlerini ve örnek koleksiyonlarını idempotent kurar. */
 export async function ensureBotPersonas(): Promise<BotAccount[]> {
   await ensureRooms();
   await getBotSettings();
@@ -253,6 +253,7 @@ async function seedBotShelves(accounts: BotAccount[]) {
     ORDER BY s.popularity DESC, s.id ASC LIMIT 40`);
   if (!catalog.length) return;
 
+  const tuples: ReturnType<typeof sql>[] = [];
   for (let idx = 0; idx < empty.length; idx++) {
     const acc = empty[idx];
     const wants = new Set(acc.persona.favoriteGenres.map((g) => g.toLowerCase()));
@@ -269,13 +270,16 @@ async function seedBotShelves(accounts: BotAccount[]) {
       const take = (sItem.vols ?? []).slice(0, 2 + ((idx + sItem.seriesId) % 3));
       for (let vi = 0; vi < take.length; vi++) {
         const read = vi < take.length - 1 || idx % 2 === 0;
-        const daysAgo = Math.max(2, acc.persona.accountAgeDays - vi * 7 - idx * 2);
-        await rows(sql`
-          INSERT INTO collection_items (user_id, volume_id, read, created_at)
-          VALUES (${acc.userId}::uuid, ${take[vi]}, ${read}, now() - (${daysAgo}::int * interval '1 day'))
-          ON CONFLICT DO NOTHING RETURNING volume_id`);
+        const daysAgo = Math.max(2, acc.persona.accountAgeDays - vi * 7 - (idx % 10) * 2);
+        tuples.push(sql`(${acc.userId}::uuid, ${take[vi]}, ${read}, now() - (${daysAgo}::int * interval '1 day'))`);
       }
     }
+  }
+  if (tuples.length) {
+    await rows(sql`
+      INSERT INTO collection_items (user_id, volume_id, read, created_at)
+      VALUES ${sql.join(tuples, sql`, `)}
+      ON CONFLICT DO NOTHING RETURNING volume_id`);
   }
 }
 
@@ -1292,7 +1296,7 @@ export async function runCommunityBotCycle(opts: { force?: boolean; now?: Date }
       engine: "builtin",
       posted: bootstrapped,
       queued: 0,
-      summary: `İlk kurulum tamamlandı: 10 üye ve ${bootstrapped} başlangıç mesajı eklendi.`,
+      summary: `İlk kurulum tamamlandı: ${accounts.length} üye ve ${bootstrapped} başlangıç mesajı eklendi.`,
     };
   }
 

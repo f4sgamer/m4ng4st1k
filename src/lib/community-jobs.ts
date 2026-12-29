@@ -73,7 +73,7 @@ export function startCommunityScheduler() {
   if (process.env.VITEST || process.env.NEXT_PHASE === "phase-production-build") return;
   g.__mangastikCommunityStarted = true;
   scheduleMaintenance(90_000);
-  // Açılıştan kısa süre sonra 10 üyeyi (ve ilk kurulumsa başlangıç sohbetini) hazırla, sonra doğal aralıklarla devam et.
+  // Açılıştan kısa süre sonra 50 üyeyi (ve ilk kurulumsa başlangıç sohbetini) hazırla, sonra doğal aralıklarla devam et.
   scheduleBotCycle(35_000);
   scheduleBotQueue(25_000);
 }

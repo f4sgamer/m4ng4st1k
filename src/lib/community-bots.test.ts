@@ -57,14 +57,14 @@ beforeAll(async () => {
 }, 30_000);
 
 describe("topluluk bot profilleri (saf)", () => {
-  it("tam 10 benzersiz ve geçerli Türk kullanıcı profili içerir", () => {
-    expect(BOT_PERSONAS).toHaveLength(10);
+  it("tam 50 benzersiz ve geçerli Türk kullanıcı profili içerir", () => {
+    expect(BOT_PERSONAS).toHaveLength(50);
     const keys = new Set(BOT_PERSONAS.map((p) => p.key));
     const handles = new Set(BOT_PERSONAS.map((p) => p.handle));
     const emails = new Set(BOT_PERSONAS.map((p) => p.email));
-    expect(keys.size).toBe(10);
-    expect(handles.size).toBe(10);
-    expect(emails.size).toBe(10);
+    expect(keys.size).toBe(50);
+    expect(handles.size).toBe(50);
+    expect(emails.size).toBe(50);
     for (const p of BOT_PERSONAS) {
       expect(p.handle).toMatch(/^[a-z0-9_-]{3,24}$/);
       expect(p.handle).not.toContain("_");
@@ -102,17 +102,17 @@ describe("topluluk bot profilleri (saf)", () => {
 });
 
 describe("topluluk sohbet aktifliği (veritabanı)", () => {
-  it("10 kullanıcıyı idempotent kurar, şifresiz ve e-posta güvenlidir", async () => {
+  it("50 kullanıcıyı idempotent kurar, şifresiz ve e-posta güvenlidir", async () => {
     const first = await ensureBotPersonas();
     const second = await ensureBotPersonas();
-    expect(first).toHaveLength(10);
-    expect(second).toHaveLength(10);
+    expect(first).toHaveLength(50);
+    expect(second).toHaveLength(50);
 
     const dbUsers = await rows<{ pw: string | null; verified: string | null; items: number }>(sql`
       SELECT u.password_hash AS pw, u.email_verified_at::text AS verified,
              (SELECT count(*)::int FROM collection_items c WHERE c.user_id = u.id) AS items
       FROM community_bot_personas bp JOIN users u ON u.id = bp.user_id`);
-    expect(dbUsers).toHaveLength(10);
+    expect(dbUsers).toHaveLength(50);
     for (const u of dbUsers) {
       expect(u.pw).toBeNull();
       expect(u.verified).toBeNull();
@@ -176,7 +176,7 @@ describe("topluluk sohbet aktifliği (veritabanı)", () => {
 
     await updateBotSettings({ enabled: true, dailyMessageCap: 40, dailyThreadCap: 2 });
     const ov = await getBotOverview();
-    expect(ov.members).toHaveLength(10);
+    expect(ov.members).toHaveLength(50);
     expect(ov.settings.enabled).toBe(true);
   });
 });
