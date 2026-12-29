@@ -161,7 +161,7 @@ export function Composer({ ref, room, me, people, maxVolume, reply, edit, placeh
 
   /* "@" kişi, ":" emoji önerisi */
   const suggest = async (v: string, caret: number) => {
-    const m = /(^|[\s(])([@:])([\p{L}0-9_-]{0,24})$/u.exec(v.slice(0, caret));
+    const m = /(^|[\s(])([@:])([\p{L}0-9._-]{0,24})$/u.exec(v.slice(0, caret));
     const tag = m ? m[2] + m[3].toLocaleLowerCase("tr") : "";
     sugFor.current = tag;
     if (!m || (m[2] === ":" && m[3].length < 2)) return setSug(null);

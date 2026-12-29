@@ -82,8 +82,8 @@ export const ProfileForm = ({ handle, shelfPublic, wishlistDigest }: { handle: s
   <Form action={updateProfile} submit="Profili kaydet">{() => <>
     <label className="block">
       <span className="mb-1.5 block text-xs font-extrabold">Kullanıcı adı (/raf/kullanici-adi)</span>
-      <input name="handle" defaultValue={handle ?? ""} maxLength={24} placeholder="ornek_koleksiyoncu" pattern="[a-z0-9_-]{3,24}" className="mag-input w-full" />
-      <span className="mt-1 block text-xs text-muted">3–24 karakter; küçük harf, rakam, tire veya alt çizgi.</span>
+      <input name="handle" defaultValue={handle ?? ""} maxLength={24} placeholder="ornek.koleksiyoncu" pattern="[a-z0-9_-][a-z0-9._-]{1,22}[a-z0-9_-]" className="mag-input w-full" />
+      <span className="mt-1 block text-xs text-muted">3–24 karakter; küçük harf, rakam, nokta, tire veya alt çizgi.</span>
     </label>
     <label className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm font-medium">
       <input type="checkbox" name="acik" value="1" defaultChecked={shelfPublic} className="size-4 shrink-0 accent-(--c-accent)" />

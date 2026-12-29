@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, rows } from "@/db/client";
 import * as s from "@/db/schema";
+import { isValidHandle } from "./community-shared";
 import {
   BUILTIN_STICKERS, NOTE_COLORS, NOTE_FONTS, PAPER_TONES, sanitizeBookNote,
   type BookNoteDoc, type NoteFont, type NoteItem, type PaperTone, type StickerId,
@@ -39,7 +40,7 @@ export async function saveBookNote(userId: string, seriesId: number, payload: un
 
 export async function getPublicBookNote(handle: string, seriesId: number): Promise<BookNoteDoc | null> {
   const clean = handle.trim().toLowerCase();
-  if (!/^[a-z0-9_-]{3,24}$/.test(clean)) return null;
+  if (!isValidHandle(clean)) return null;
   const [u] = await rows<{ id: string }>(sql`SELECT id FROM users WHERE handle = ${clean} AND shelf_public = true`);
   if (!u) return null;
   // Raftan kaldırılan serinin notu sahibinde durur ama artık herkese açık değildir.

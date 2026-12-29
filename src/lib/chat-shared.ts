@@ -125,7 +125,7 @@ export type Rich =
   | { t: "at"; v: string }
   | { t: "a"; v: string; href: string };
 
-const TOKEN = /https?:\/\/[^\s<>]+|`[^`\n]+`|\|\|[\s\S]+?\|\||\*\*[^\n]+?\*\*|\*[^*\n]+\*|~~[^\n]+?~~|~[^~\n]+~|_[^_\n]+_|@[a-z0-9_-]{3,24}/gi;
+const TOKEN = /https?:\/\/[^\s<>]+|`[^`\n]+`|\|\|[\s\S]+?\|\||\*\*[^\n]+?\*\*|\*[^*\n]+\*|~~[^\n]+?~~|~[^~\n]+~|@[a-z0-9_-][a-z0-9._-]{1,22}[a-z0-9_-]|_[^_\n]+_/gi;
 const validUrl = (s: string) => { try { return Boolean(new URL(s).hostname); } catch { return false; } };
 const WORD = /[\p{L}\p{N}_]/u;
 
@@ -150,7 +150,7 @@ export function rich(text: string, depth = 0): Rich[] {
       tok = tok.replace(/[.,!?;:'")\]]+$/, "");
       if (validUrl(tok)) node = { t: "a", v: tok.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, ""), href: tok };
     } else if (c === "@") {
-      if (!WORD.test(prev)) node = { t: "at", v: tok.slice(1).toLowerCase() };
+      if (!WORD.test(prev) && !tok.includes("..")) node = { t: "at", v: tok.slice(1).toLowerCase() };
     } else if (c === "`") node = { t: "code", v: tok.slice(1, -1) };
     else if (depth < 3) {
       const n = tok.startsWith("||") || tok.startsWith("**") || tok.startsWith("~~") ? 2 : 1;

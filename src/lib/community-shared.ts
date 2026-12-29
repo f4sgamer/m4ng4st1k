@@ -10,6 +10,10 @@ export const LIMITS = {
   reportDetails: 500,
 } as const;
 
+/** Geçerli kullanıcı adı: 3–24 karakter; küçük harf, rakam, tire, alt çizgi ve nokta (nokta ile başlayıp bitemez, ardışık '..' olamaz). */
+export const HANDLE_RE = /^(?=.{3,24}$)(?!.*\.\.)[a-z0-9_-][a-z0-9._-]*[a-z0-9_-]$/;
+export const isValidHandle = (v: string): boolean => HANDLE_RE.test(v);
+
 /** Değerlendirme eksenleri (hepsi 1–5, hepsi isteğe bağlı). */
 export const AXES = [
   { key: "rTranslation", label: "Çeviri", hint: "Akıcılık, terim tutarlılığı, yazım" },
@@ -74,7 +78,7 @@ export function overallRating(r: Partial<Ratings>): number | null {
 
 /* ---------- İçerik denetimi ---------- */
 
-const URL_RE = /\b((?:https?:\/\/|www\.)[^\s<>()]+|[a-z0-9][a-z0-9-]{1,62}\.(?:com|net|org|xyz|io|me|co|tr|site|online|club|top|to|cc|tv|info|biz|app)(?:\.tr)?(?:\/[^\s<>()]*)?)/gi;
+const URL_RE = /\b((?:https?:\/\/|www\.)[^\s<>()]+|[a-z0-9][a-z0-9-]{1,62}\.(?:com|net|org|xyz|io|me|co|tr|site|online|club|top|to|cc|tv|info|biz|app)(?:\.tr)?(?![a-z0-9-])(?:\/[^\s<>()]*)?)/gi;
 
 /**
  * İzinsiz okuma (korsan) sitelerinin alan adı kalıpları. Yalnızca BAĞLANTILARA uygulanır;

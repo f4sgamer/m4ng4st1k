@@ -9,6 +9,7 @@ import {
   allow, checkPassword, cleanEmail, clientIp, currentUser, endAllSessions, endSession, hashPassword, makeToken, markVerified, passwordProblem, safeBack, startSession, useToken as takeToken,
 } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
+import { isValidHandle } from "@/lib/community-shared";
 import { flushMail, mailReady, queueMail } from "@/lib/mail";
 
 export type FormState = { error?: string; ok?: string; email?: string };
@@ -131,8 +132,8 @@ export async function updateProfile(_: FormState, f: FormData): Promise<FormStat
   const wishlistDigest = f.get("ozet") === "1";
   let handle: string | null = null;
   if (rawHandle) {
-    if (!/^[a-z0-9_-]{3,24}$/.test(rawHandle)) {
-      return { error: "Kullanıcı adı 3–24 karakter, yalnızca küçük harf, rakam, - ve _ olabilir." };
+    if (!isValidHandle(rawHandle)) {
+      return { error: "Kullanıcı adı 3–24 karakter; yalnızca küçük harf, rakam, -, _ ve . olabilir (nokta ile başlayıp bitemez)." };
     }
     handle = rawHandle;
   }
@@ -168,8 +169,8 @@ export async function publishShelf(_: FormState, f: FormData): Promise<FormState
   if (!u) return { error: "Oturumun kapanmış. Yeniden giriş yap." };
   if (!allow(`profil:${u.id}`, 30, 15)) return { error: SLOW };
   const handle = (u.handle ?? text(f, "handle")).trim().toLowerCase();
-  if (!/^[a-z0-9_-]{3,24}$/.test(handle)) {
-    return { error: "Kullanıcı adı 3–24 karakter, yalnızca küçük harf, rakam, - ve _ olabilir." };
+  if (!isValidHandle(handle)) {
+    return { error: "Kullanıcı adı 3–24 karakter; yalnızca küçük harf, rakam, -, _ ve . olabilir (nokta ile başlayıp bitemez)." };
   }
   if (!u.handle) {
     const taken = await rows<{ id: string }>(sql`SELECT id FROM users WHERE handle = ${handle} AND id <> ${u.id}`);

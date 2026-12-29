@@ -193,7 +193,7 @@ export const people = (t: Target, limit = 40) => rows<Person>(sql`
 
 /** Etiket önerisi: yalnızca toplulukta yazmış ya da rafını herkese açmış kişiler önerilir. */
 export async function suggestPeople(raw: string, exceptId: string): Promise<Person[]> {
-  const q = raw.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+  const q = raw.toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 24);
   if (!q) return [];
   return rows<Person>(sql`
     SELECT u.handle, u.shelf_public AS pub FROM users u

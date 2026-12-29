@@ -15,8 +15,11 @@ describe("sohbet metni", () => {
     expect(rich("<img src=x onerror=alert(1)>")).toEqual(["<img src=x onerror=alert(1)>"]);
     expect(JSON.stringify(rich("javascript:alert(1)"))).not.toContain('"t":"a"');
   });
-  it("e-posta etiket sayılmaz, etiketler tekrarsız ve sınırlıdır", () => {
-    expect(mentions("biri@ornek.com @zeynep @zeynep @demo_raf")).toEqual(["zeynep", "demo_raf"]);
+  it("e-posta etiket sayılmaz, noktalı/alt çizgili etiketler tanınır, tekrarsız ve sınırlıdır", () => {
+    expect(mentions("biri@ornek.com @zeynep @zeynep @demo_raf @eylul.suu. @x_batu_x @mertcan__")).toEqual([
+      "zeynep", "demo_raf", "eylul.suu", "x_batu_x", "mertcan__",
+    ]);
+    expect(mentions("@a..b @.bad")).toEqual([]);
     expect(mentions(Array.from({ length: 50 }, (_, i) => `@kisi${i}`).join(" ")).length).toBeLessThanOrEqual(10);
   });
   it("yalnız emojiden oluşan mesaj büyük görünür", () => {

@@ -45,7 +45,7 @@ export type BotPersona = {
 export const BOT_PERSONAS: readonly BotPersona[] = [
   {
     key: "kerem_34",
-    handle: "kurokaze",
+    handle: "kurokazee",
     email: `kerem_34@${BOT_EMAIL_DOMAIN}`,
     summary: "23, üni öğrencisi · shonen/seinen · rahat Discord dili, genelde küçük harf",
     accountAgeDays: 118,
@@ -66,7 +66,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "eylul_okur",
-    handle: "eylul",
+    handle: "eylul.suu",
     email: `eylul_okur@${BOT_EMAIL_DOMAIN}`,
     summary: "26, ofis çalışanı · dram/shoujo/gizem · nispeten düzgün ama samimi yazar",
     accountAgeDays: 142,
@@ -87,7 +87,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "mertcan",
-    handle: "mertcan",
+    handle: "mertcan__",
     email: `mertcan@${BOT_EMAIL_DOMAIN}`,
     summary: "20, gece kuşu · karanlık fantezi/seinen · kısa, bazen Türkçe karaktersiz",
     accountAgeDays: 84,
@@ -110,7 +110,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "defne_k",
-    handle: "shiorin",
+    handle: "defne.k_",
     email: `defne_k@${BOT_EMAIL_DOMAIN}`,
     summary: "21, tasarım öğrencisi · kapak/baskı/raf tutkunu · enerjik ve sıcak",
     accountAgeDays: 97,
@@ -152,7 +152,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "zeyno_m",
-    handle: "sora07",
+    handle: "soraa07",
     email: `zeyno_m@${BOT_EMAIL_DOMAIN}`,
     summary: "19, anime+manga takipçisi · spor ve romkom · hızlı, canlı Discord tarzı",
     accountAgeDays: 63,
@@ -173,7 +173,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "batu_x",
-    handle: "vexel",
+    handle: "x_batu_x",
     email: `batu_x@${BOT_EMAIL_DOMAIN}`,
     summary: "24, esprili aksiyon/spor okuru · kargo ve cüzdan şakaları · kısa takılmalar",
     accountAgeDays: 104,
@@ -194,7 +194,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "selin_b",
-    handle: "nocturne",
+    handle: "selin.n",
     email: `selin_b@${BOT_EMAIL_DOMAIN}`,
     summary: "27, korku/psikolojik/kısa seri okuru · meraklı, sohbet açan, ölçülü",
     accountAgeDays: 129,
@@ -215,7 +215,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "kaan_99",
-    handle: "ronin34",
+    handle: "kaan.99",
     email: `kaan_99@${BOT_EMAIL_DOMAIN}`,
     summary: "26, fiyat/indirim takipçisi · pratik, kısa, fırsat kollayan koleksiyoncu",
     accountAgeDays: 76,
@@ -236,7 +236,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "umut_sn",
-    handle: "piksel",
+    handle: "umutt_sn",
     email: `umut_sn@${BOT_EMAIL_DOMAIN}`,
     summary: "22, yeni koleksiyona başlamış · meraklı, öneri soran, animeden geçen",
     accountAgeDays: 34,
@@ -258,7 +258,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   // --- Gerçek isimler ---
   {
     key: "berkay",
-    handle: "berkay",
+    handle: "berkay.k",
     email: `berkay@${BOT_EMAIL_DOMAIN}`,
     summary: "22, mühendislik öğrencisi · aksiyon/bilim kurgu · kısa ve düz yazar",
     accountAgeDays: 151,
@@ -279,7 +279,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "zeynep",
-    handle: "zeynep",
+    handle: "zeynepp.oz",
     email: `zeynep@${BOT_EMAIL_DOMAIN}`,
     summary: "25, mimar · dram/slice of life/çizim odaklı · akıcı ve sıcak",
     accountAgeDays: 183,
@@ -299,7 +299,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "emirhan",
-    handle: "emirhan",
+    handle: "emirhan_04",
     email: `emirhan@${BOT_EMAIL_DOMAIN}`,
     summary: "19, shonen/dövüş mangaları · hızlı, heyecanlı Discord dili",
     accountAgeDays: 47,
@@ -320,7 +320,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "ilayda",
-    handle: "ilayda",
+    handle: "ilayda.dk",
     email: `ilayda@${BOT_EMAIL_DOMAIN}`,
     summary: "24, edebiyat mezunu · psikolojik/gizem/dram · doğal ve düşünceli",
     accountAgeDays: 136,
@@ -340,7 +340,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "furkan",
-    handle: "furkan",
+    handle: "furkan.exe",
     email: `furkan@${BOT_EMAIL_DOMAIN}`,
     summary: "27, yazılımcı · seinen/bilim kurgu · sakin, gece de aktif",
     accountAgeDays: 194,
@@ -361,7 +361,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "ecem",
-    handle: "ecem",
+    handle: "ecemm_k",
     email: `ecem@${BOT_EMAIL_DOMAIN}`,
     summary: "21, güzel sanatlar · fantastik/kapak tasarımı · neşeli, samimi",
     accountAgeDays: 72,
@@ -381,7 +381,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "tunahan",
-    handle: "tunahan",
+    handle: "tunahan.yldz",
     email: `tunahan@${BOT_EMAIL_DOMAIN}`,
     summary: "28, eski baskı koleksiyoncu · yayınevi/çeviri meraklısı · ölçülü",
     accountAgeDays: 215,
@@ -401,7 +401,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "ceren",
-    handle: "ceren",
+    handle: "cerenn.a",
     email: `ceren@${BOT_EMAIL_DOMAIN}`,
     summary: "23, romkom/spor/slice of life · sıcak, sohbet açan",
     accountAgeDays: 88,
@@ -421,7 +421,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "oguzhan",
-    handle: "oguzhan",
+    handle: "oguzhan_95",
     email: `oguzhan@${BOT_EMAIL_DOMAIN}`,
     summary: "31, eski anime/manga izleyicisi · tarihsel/seinen · ağırbaşlı ve net",
     accountAgeDays: 238,
@@ -443,7 +443,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   // --- İsim + memleket plakası ---
   {
     key: "emre06",
-    handle: "emre06",
+    handle: "emre_06",
     email: `emre06@${BOT_EMAIL_DOMAIN}`,
     summary: "24, Ankaralı · indirim/shonen/seinen · rahat, hafif esprili",
     accountAgeDays: 145,
@@ -464,7 +464,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "mehmet35",
-    handle: "mehmet35",
+    handle: "mehmett.35",
     email: `mehmet35@${BOT_EMAIL_DOMAIN}`,
     summary: "26, İzmirli · macera/fantastik · keyifli, chill ton",
     accountAgeDays: 162,
@@ -484,7 +484,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "yusuf61",
-    handle: "yusuf61",
+    handle: "yusuf_61ts",
     email: `yusuf61@${BOT_EMAIL_DOMAIN}`,
     summary: "21, Trabzonlu · spor/aksiyon/shonen · direkt, enerjik",
     accountAgeDays: 91,
@@ -506,7 +506,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "burak16",
-    handle: "burak16",
+    handle: "burak.16",
     email: `burak16@${BOT_EMAIL_DOMAIN}`,
     summary: "25, Bursalı · fırsat/kargo takipçisi · pratik, kısa yorumcu",
     accountAgeDays: 112,
@@ -527,7 +527,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "deniz01",
-    handle: "deniz01",
+    handle: "denizz_01",
     email: `deniz01@${BOT_EMAIL_DOMAIN}`,
     summary: "22, Adanalı · korku/aksiyon/komedi · sıcak ve esprili",
     accountAgeDays: 68,
@@ -548,7 +548,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "arda26",
-    handle: "arda26",
+    handle: "arda.26",
     email: `arda26@${BOT_EMAIL_DOMAIN}`,
     summary: "20, Eskişehirli öğrenci · anime/isekai/fantastik · gece kuşu",
     accountAgeDays: 54,
@@ -569,7 +569,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "melis48",
-    handle: "melis48",
+    handle: "melis_48",
     email: `melis48@${BOT_EMAIL_DOMAIN}`,
     summary: "24, Muğlalı · shoujo/romantik/raf düzeni · nazik ama doğal",
     accountAgeDays: 121,
@@ -589,7 +589,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "caner55",
-    handle: "caner55",
+    handle: "caner55_",
     email: `caner55@${BOT_EMAIL_DOMAIN}`,
     summary: "27, Samsunlu · seinen/gizem · kısa, tok, gözlemci",
     accountAgeDays: 174,
@@ -610,7 +610,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "irem41",
-    handle: "irem41",
+    handle: "iremm.41",
     email: `irem41@${BOT_EMAIL_DOMAIN}`,
     summary: "22, Kocaelili · anime+manga/komedi/dram · enerjik ve meraklı",
     accountAgeDays: 79,
@@ -632,7 +632,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   // --- Yemek / içecek isimleri ---
   {
     key: "lahmacun",
-    handle: "lahmacun",
+    handle: "acili_lahmacun",
     email: `lahmacun@${BOT_EMAIL_DOMAIN}`,
     summary: "23, geyik seven shonen okuru · hızlı, kısa, samimi",
     accountAgeDays: 109,
@@ -653,7 +653,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "cigkofte",
-    handle: "cigkofte",
+    handle: "cigkofte.durum",
     email: `cigkofte@${BOT_EMAIL_DOMAIN}`,
     summary: "20, gece kuşu · karanlık fantezi/aksiyon · Türkçe karaktersiz yazabilir",
     accountAgeDays: 61,
@@ -675,13 +675,13 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "baklava",
-    handle: "baklava",
+    handle: "tavuk.donerr",
     email: `baklava@${BOT_EMAIL_DOMAIN}`,
     summary: "26, raf/koleksiyon sever · tatlı dilli, indirim kollayan",
     accountAgeDays: 148,
     shelfPublic: true,
     shelfTheme: "mese",
-    shelfTitle: "Fıstıklı Raf",
+    shelfTitle: "Akşam Rafı",
     shelfBio: "kaliteli baskı görünce dayanamıyorum",
     activeHours: [10, 23],
     favoriteRooms: ["raflar", "firsatlar", "genel"],
@@ -695,7 +695,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "menemen",
-    handle: "menemen",
+    handle: "soganli.menemen",
     email: `menemen@${BOT_EMAIL_DOMAIN}`,
     summary: "24, sohbetçi · her türden okur · rahat, günlük Türkçe",
     accountAgeDays: 132,
@@ -715,7 +715,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "kumpir",
-    handle: "kumpir",
+    handle: "kumpir_yiyen",
     email: `kumpir@${BOT_EMAIL_DOMAIN}`,
     summary: "21, karışık tür/anime okuru · canlı, meraklı",
     accountAgeDays: 44,
@@ -735,7 +735,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "sarma",
-    handle: "sarma",
+    handle: "sarma.delisi",
     email: `sarma@${BOT_EMAIL_DOMAIN}`,
     summary: "25, hafta sonu okuru · slice of life/dram/shoujo · sakin ve sıcak",
     accountAgeDays: 167,
@@ -754,7 +754,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "ayran",
-    handle: "ayran",
+    handle: "ayran_kopuklu",
     email: `ayran@${BOT_EMAIL_DOMAIN}`,
     summary: "23, minimal yorumcu · spor/seinen · kısa ve net",
     accountAgeDays: 83,
@@ -774,7 +774,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "tostcu",
-    handle: "tostcu",
+    handle: "tostcu.abi",
     email: `tostcu@${BOT_EMAIL_DOMAIN}`,
     summary: "20, öğrenci evi okuru · indirim/shonen/komedi · samimi ve pratik",
     accountAgeDays: 39,
@@ -797,7 +797,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   // --- Anime / manga isimleri ---
   {
     key: "gojocu",
-    handle: "gojocu",
+    handle: "gojo.satoruu",
     email: `gojocu@${BOT_EMAIL_DOMAIN}`,
     summary: "19, yeni nesil shonen & anime hayranı · hızlı, canlı",
     accountAgeDays: 58,
@@ -818,7 +818,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "kayipzoro",
-    handle: "kayipzoro",
+    handle: "kayip_zoro",
     email: `kayipzoro@${BOT_EMAIL_DOMAIN}`,
     summary: "23, One Piece & uzun macera sever · esprili, rahat",
     accountAgeDays: 141,
@@ -838,7 +838,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "guts",
-    handle: "guts",
+    handle: "gutss_",
     email: `guts@${BOT_EMAIL_DOMAIN}`,
     summary: "26, karanlık fantezi/seinen tutkunu · kısa, ciddi ama samimi",
     accountAgeDays: 199,
@@ -858,7 +858,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "killua",
-    handle: "killua",
+    handle: "killua_zld",
     email: `killua@${BOT_EMAIL_DOMAIN}`,
     summary: "21, stratejik shonen & anime analizcisi · zeki, kısa, rahat",
     accountAgeDays: 95,
@@ -878,7 +878,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "totoro",
-    handle: "totoro",
+    handle: "totoroo.chan",
     email: `totoro@${BOT_EMAIL_DOMAIN}`,
     summary: "25, Ghibli & huzurlu slice of life okuru · yumuşak, sıcak",
     accountAgeDays: 176,
@@ -898,7 +898,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "makima",
-    handle: "makima",
+    handle: "makimaa_",
     email: `makima@${BOT_EMAIL_DOMAIN}`,
     summary: "23, psikolojik/karanlık shonen/korku okuru · cool, hafif ironik",
     accountAgeDays: 115,
@@ -918,7 +918,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "shinji",
-    handle: "shinji",
+    handle: "shinji.ikarii",
     email: `shinji@${BOT_EMAIL_DOMAIN}`,
     summary: "24, 90lar anime & psikolojik dram sever · gececi, düşünceli",
     accountAgeDays: 138,
@@ -940,7 +940,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   // --- İnternet meme / TR internet kültürü nickleri ---
   {
     key: "stonks",
-    handle: "stonks",
+    handle: "stonks.exe",
     email: `stonks@${BOT_EMAIL_DOMAIN}`,
     summary: "25, indirim/fiyat avcısı · manga fiyatlarını borsa gibi izleyen",
     accountAgeDays: 127,
@@ -961,7 +961,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "amogus",
-    handle: "amogus",
+    handle: "amogus_xd",
     email: `amogus@${BOT_EMAIL_DOMAIN}`,
     summary: "18, gen-z Discord kullanıcısı · çok kısa, komik, hızlı tepkiler",
     accountAgeDays: 29,
@@ -983,7 +983,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "doge",
-    handle: "doge",
+    handle: "cheems_bey",
     email: `doge@${BOT_EMAIL_DOMAIN}`,
     summary: "26, eski internet kültürü · sıcak, rahat, herkesle iyi anlaşan",
     accountAgeDays: 188,
@@ -1003,7 +1003,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "gigachad",
-    handle: "gigachad",
+    handle: "uykusuz.png",
     email: `gigachad@${BOT_EMAIL_DOMAIN}`,
     summary: "24, spor/seinen/Hajime no Ippo tarzı sever · özgüvenli ama geyikçi",
     accountAgeDays: 102,
@@ -1023,7 +1023,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "pepega",
-    handle: "pepega",
+    handle: "pepega_kafa",
     email: `pepega@${BOT_EMAIL_DOMAIN}`,
     summary: "22, Twitch/Discord kültürü · samimi, arada dalgın espriler",
     accountAgeDays: 74,
@@ -1045,7 +1045,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "dayi",
-    handle: "dayi",
+    handle: "dayi.napion",
     email: `dayi@${BOT_EMAIL_DOMAIN}`,
     summary: "33, eski kurt koleksiyoncu · eski fiyat/baskı anıları · babacan ve kısa",
     accountAgeDays: 245,
@@ -1065,7 +1065,7 @@ export const BOT_PERSONAS: readonly BotPersona[] = [
   },
   {
     key: "tostmakinesi",
-    handle: "tostmakinesi",
+    handle: "tost.makinesii",
     email: `tostmakinesi@${BOT_EMAIL_DOMAIN}`,
     summary: "21, absürt mizahlı öğrenci · fırsat ve genel sohbet müdavimi",
     accountAgeDays: 52,
@@ -1154,8 +1154,8 @@ export function sanitizeBotText(raw: unknown, maxLen: number = 320): string | nu
   if ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'"))) {
     text = text.slice(1, -1).trim();
   }
-  // "kerem_34: ..." gibi kazara gelen handle önekini temizle
-  text = text.replace(/^@?[a-z0-9_-]{3,24}\s*:\s*/i, "");
+  // "kerem_34: ..." veya "eylul.suu: ..." gibi kazara gelen handle önekini temizle
+  text = text.replace(/^@?[a-z0-9._-]{3,24}\s*:\s*/i, "");
   for (const re of AI_CLICHE_OPENERS) text = text.replace(re, "");
   for (const re of AI_CLICHE_CLOSERS) text = text.replace(re, "");
   // Satır arası madde işaretlerini tek akışa çevir

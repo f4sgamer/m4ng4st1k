@@ -326,7 +326,7 @@ export function ShelfShare({
             {!handle && (
               <label className="flex min-w-0 flex-1 items-center rounded-2xl border border-(--glass-border) bg-(--c-card-solid) pl-3 text-sm font-bold sm:max-w-xs">
                 <span className="text-muted">/raf/</span>
-                <input name="handle" required pattern="[a-z0-9_\-]{3,24}" maxLength={24} placeholder="kullanici_adin" className="min-w-0 flex-1 bg-transparent px-1 py-2 outline-none" />
+                <input name="handle" required pattern="[a-z0-9_\-][a-z0-9._\-]{1,22}[a-z0-9_\-]" maxLength={24} placeholder="kullanici.adin" className="min-w-0 flex-1 bg-transparent px-1 py-2 outline-none" />
               </label>
             )}
             <button type="submit" disabled={pending} className="btn-primary text-sm">

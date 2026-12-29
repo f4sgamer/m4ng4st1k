@@ -4,6 +4,7 @@ import { getDb, rows } from "@/db/client";
 import { shelfFollows } from "@/db/schema";
 import { sameOrigin } from "@/lib/api";
 import { allow, currentUser } from "@/lib/auth";
+import { isValidHandle } from "@/lib/community-shared";
 import { followedShelves } from "@/db/queries";
 import { notify } from "@/lib/notify";
 
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
   }
 
   const handle = typeof body.handle === "string" ? body.handle.trim().toLowerCase() : "";
-  if (!/^[a-z0-9_-]{3,24}$/.test(handle)) {
+  if (!isValidHandle(handle)) {
     return NextResponse.json({ error: "Geçersiz kitaplık kullanıcı adı" }, { status: 400 });
   }
 

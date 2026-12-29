@@ -7,6 +7,7 @@ import { fold, fuzzyScore, searchTokens, seriesMatchScore } from "@/lib/text";
 import { matchCatalogSeries, type CatalogSeriesEntry } from "@/ingest/news";
 import type { ShelfInsights } from "@/lib/shelf-badges";
 import { communityStats } from "@/lib/community-stats";
+import { isValidHandle } from "@/lib/community-shared";
 import { sanitizeShelfPrefs, type ShelfPrefs } from "@/lib/shelf-prefs";
 import type { PersonalShelfRow } from "@/lib/shelf";
 
@@ -729,7 +730,7 @@ export type PublicProfile = {
 };
 export async function publicUserShelf(handle: string, viewerId?: string | null, countView = false): Promise<PublicProfile | null> {
   const clean = handle.trim().toLowerCase();
-  if (!/^[a-z0-9_-]{3,24}$/.test(clean)) return null;
+  if (!isValidHandle(clean)) return null;
   const [u] = await rows<{ id: string; handle: string; prefs: unknown; views: number }>(sql`
     SELECT id, handle, shelf_prefs AS prefs, shelf_views AS views FROM users WHERE handle = ${clean} AND shelf_public = true`);
   if (!u) return null;

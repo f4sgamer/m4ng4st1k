@@ -24,6 +24,7 @@ import {
   updateBotSettings,
 } from "./community-bots";
 import { notify } from "./notify";
+import { findLinks, isValidHandle } from "./community-shared";
 
 const db = drizzle(new PGlite(), { schema: s });
 const HUMAN_ID = "00000000-0000-4000-8000-000000000099";
@@ -69,9 +70,12 @@ describe("topluluk bot profilleri (saf)", () => {
     expect(BOT_PERSONAS.filter((p) => p.asciiKeyboard).length).toBeGreaterThanOrEqual(8);
     expect(BOT_PERSONAS.filter((p) => p.casualSlang).length).toBeGreaterThanOrEqual(8);
     expect(BOT_PERSONAS.filter((p) => !p.asciiKeyboard && !p.casualSlang).length).toBeGreaterThanOrEqual(10);
+    expect(BOT_PERSONAS.filter((p) => p.handle.includes(".")).length).toBeGreaterThanOrEqual(15);
+    expect(BOT_PERSONAS.filter((p) => p.handle.includes("_")).length).toBeGreaterThanOrEqual(15);
+    expect(BOT_PERSONAS.filter((p) => /([a-z])\1/.test(p.handle)).length).toBeGreaterThanOrEqual(10);
     for (const p of BOT_PERSONAS) {
-      expect(p.handle).toMatch(/^[a-z0-9_-]{3,24}$/);
-      expect(p.handle).not.toContain("_");
+      expect(isValidHandle(p.handle), p.handle).toBe(true);
+      expect(findLinks(p.handle), p.handle).toEqual([]);
       expect(p.email.endsWith(`@${BOT_EMAIL_DOMAIN}`)).toBe(true);
     }
   });
@@ -96,7 +100,7 @@ describe("topluluk bot profilleri (saf)", () => {
   it("yapay zekâ klişelerini temizler, doğal Discord dilini korur, kuralsız metni reddeder", () => {
     expect(sanitizeBotText('"Harika bir soru! bence 3. ciltten sonra baya açılıyo. Siz ne düşünüyorsunuz?"'))
       .toBe("bence 3. ciltten sonra baya açılıyo.");
-    expect(sanitizeBotText("kurokaze: valla kargo şubede yatıyo"))
+    expect(sanitizeBotText("eylul.suu: valla kargo şubede yatıyo"))
       .toBe("valla kargo şubede yatıyo");
     expect(sanitizeBotText("fiyatlar yine uçmuş aq")).toBe("fiyatlar yine uçmuş aq");
     expect(sanitizeBotText("kargo gelmedi amk")).toBe("kargo gelmedi amk");
