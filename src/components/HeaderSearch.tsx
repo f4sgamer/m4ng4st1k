@@ -117,7 +117,13 @@ export function HeaderSearch() {
           <form
             action="/ara"
             role="search"
-            onSubmit={() => setExpanded(false)}
+            onSubmit={(e) => {
+              // Panel kapanınca form DOM'dan kalkar ve tarayıcı kendi gönderimini iptal eder; yönlendirmeyi biz yaparız.
+              e.preventDefault();
+              const term = q.trim();
+              setExpanded(false);
+              router.push(term ? `/ara?q=${encodeURIComponent(term)}` : "/ara");
+            }}
             className="mag-sf flex w-full items-center"
           >
             <input
