@@ -115,7 +115,7 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
         </ul>
       </PageBand>
 
-      <CommunityShelves items={shelves} sort={shelfSort} viewer={user ? { id: user.id, shelfPublic: Boolean(user.shelfPublic && user.handle) } : null} />
+      <CommunityShelves items={shelves} sort={shelfSort} viewer={user ? { id: user.id, shelfPublic: Boolean(user.shelfPublic && user.handle), handle: user.handle ?? null } : null} />
 
       <PageBand tone="wh" innerClassName="grid gap-10 lg:grid-cols-[1fr_20rem]">
         <section aria-labelledby="son-basliklar" className="space-y-3">

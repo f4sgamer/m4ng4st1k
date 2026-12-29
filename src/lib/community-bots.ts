@@ -56,6 +56,8 @@ export type BotOverview = {
   todayMessages: number;
   todayThreads: number;
   pendingQueue: number;
+  totalShelfLikes: number;
+  totalShelfFollows: number;
   members: {
     key: string;
     handle: string;
@@ -63,6 +65,9 @@ export type BotOverview = {
     shelfPublic: boolean;
     posts: number;
     threads: number;
+    likes: number;
+    followers: number;
+    views: number;
     lastSpokeAt: string | null;
   }[];
 };
@@ -70,11 +75,19 @@ export type BotOverview = {
 export type BotCycleResult = {
   ok: boolean;
   skipped?: string;
-  action?: "reply_human" | "dialogue" | "single" | "new_thread" | "reaction" | "bootstrap";
+  action?: "reply_human" | "dialogue" | "single" | "new_thread" | "reaction" | "profile" | "bootstrap";
   engine?: "ai" | "builtin";
   target?: string;
   posted: number;
   queued: number;
+  summary: string;
+};
+
+export type BotProfileInteractionResult = {
+  views: number;
+  likes: number;
+  follows: number;
+  shelfAdds: number;
   summary: string;
 };
 
@@ -232,6 +245,8 @@ export async function ensureBotPersonas(): Promise<BotAccount[]> {
 
   // Kitaplığı boş olan botlara katalogdan ilgisine göre gerçek ciltler ekle (raf ve "own" rozeti için).
   await seedBotShelves(out);
+  // Botlar kendi aralarında başlangıç raf beğenisi, takip ve ziyaret etkileşimini idempotent kurar.
+  await seedBotProfileInteractions(out);
   return out;
 }
 
@@ -282,6 +297,236 @@ async function seedBotShelves(accounts: BotAccount[]) {
       VALUES ${sql.join(tuples, sql`, `)}
       ON CONFLICT DO NOTHING RETURNING volume_id`);
   }
+}
+
+function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function personaAffinity(actor: BotPersona, target: BotPersona): number {
+  const actorGenres = new Set(actor.favoriteGenres.map((g) => g.toLowerCase()));
+  const sharedGenres = target.favoriteGenres.filter((g) => actorGenres.has(g.toLowerCase())).length;
+  const actorRooms = new Set(actor.favoriteRooms);
+  const sharedRooms = target.favoriteRooms.filter((r) => actorRooms.has(r)).length;
+  return sharedGenres * 3 + sharedRooms * 1.5;
+}
+
+/**
+ * Botlar arası başlangıç profil etkileşimlerini (raf beğenisi, raf takibi ve raf ziyareti)
+ * tür/oda yakınlığına ve hesap yaşına göre doğal bir dağılımla tek seferlik kurar.
+ * Yalnızca bot -> herkese açık bot rafı yönündedir; gerçek üyelere dokunmaz.
+ */
+export async function seedBotProfileInteractions(accounts: BotAccount[]): Promise<{ likes: number; follows: number }> {
+  const publicTargets = accounts.filter((a) => a.persona.shelfPublic);
+  if (accounts.length < 2 || publicTargets.length < 2) return { likes: 0, follows: 0 };
+
+  const [existing] = await rows<{ n: number }>(sql`
+    SELECT count(*)::int AS n
+    FROM shelf_likes l
+    JOIN community_bot_personas a ON a.user_id = l.user_id
+    JOIN community_bot_personas b ON b.user_id = l.shelf_user_id`);
+  if ((existing?.n ?? 0) > 0) return { likes: 0, follows: 0 };
+
+  // Doğal güç-yasası (power-law) popülerlik ağırlığı: bazı raflar öne çıksın, hepsi aynı sayıda kalmasın.
+  const targetPop = new Map<string, number>();
+  for (const t of publicTargets) {
+    const h = hashStr(`pop:${t.key}`) % 100;
+    const tier = h > 82 ? 9.5 : h > 55 ? 5.2 : h > 25 ? 2.2 : 0.4;
+    const ageBonus = Math.min(4, t.persona.accountAgeDays / 40);
+    targetPop.set(t.userId, tier + ageBonus);
+  }
+
+  const likeTuples: ReturnType<typeof sql>[] = [];
+  const followTuples: ReturnType<typeof sql>[] = [];
+  const likesPerTarget = new Map<string, number>();
+  const followsPerTarget = new Map<string, number>();
+
+  for (const actor of accounts) {
+    const candidates = publicTargets.filter((t) => t.userId !== actor.userId);
+    const likeQuota = Math.min(candidates.length, 3 + (hashStr(`lq:${actor.key}`) % 7));
+    const followQuota = Math.min(candidates.length, 2 + (hashStr(`fq:${actor.key}`) % 6));
+
+    const likeRanked = candidates
+      .map((t) => ({
+        t,
+        score:
+          personaAffinity(actor.persona, t.persona) +
+          (targetPop.get(t.userId) ?? 0) +
+          ((hashStr(`lk:${actor.key}:${t.key}`) % 100) / 14),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, likeQuota);
+
+    for (const { t } of likeRanked) {
+      const maxDays = Math.max(2, Math.min(actor.persona.accountAgeDays, t.persona.accountAgeDays, 75));
+      const daysAgo = 1 + (hashStr(`lt:${actor.key}:${t.key}`) % maxDays);
+      likeTuples.push(sql`(${actor.userId}::uuid, ${t.userId}::uuid, now() - (${daysAgo}::int * interval '1 day'))`);
+      likesPerTarget.set(t.userId, (likesPerTarget.get(t.userId) ?? 0) + 1);
+    }
+
+    const followRanked = candidates
+      .map((t) => ({
+        t,
+        score:
+          personaAffinity(actor.persona, t.persona) +
+          (targetPop.get(t.userId) ?? 0) * 0.92 +
+          ((hashStr(`fl:${actor.key}:${t.key}`) % 100) / 12),
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, followQuota);
+
+    for (const { t } of followRanked) {
+      const maxDays = Math.max(2, Math.min(actor.persona.accountAgeDays, t.persona.accountAgeDays, 75));
+      const daysAgo = 1 + (hashStr(`ft:${actor.key}:${t.key}`) % maxDays);
+      followTuples.push(sql`(${actor.userId}::uuid, ${t.userId}::uuid, now() - (${daysAgo}::int * interval '1 day'))`);
+      followsPerTarget.set(t.userId, (followsPerTarget.get(t.userId) ?? 0) + 1);
+    }
+  }
+
+  let likes = 0;
+  let follows = 0;
+  if (likeTuples.length) {
+    const ins = await rows<{ u: string }>(sql`
+      INSERT INTO shelf_likes (user_id, shelf_user_id, created_at)
+      VALUES ${sql.join(likeTuples, sql`, `)}
+      ON CONFLICT DO NOTHING RETURNING user_id AS u`);
+    likes = ins.length;
+  }
+  if (followTuples.length) {
+    const ins = await rows<{ u: string }>(sql`
+      INSERT INTO shelf_follows (follower_id, followed_user_id, created_at)
+      VALUES ${sql.join(followTuples, sql`, `)}
+      ON CONFLICT DO NOTHING RETURNING follower_id AS u`);
+    follows = ins.length;
+  }
+
+  for (const t of publicTargets) {
+    const lc = likesPerTarget.get(t.userId) ?? 0;
+    const fc = followsPerTarget.get(t.userId) ?? 0;
+    const visits = lc * 4 + fc * 3 + Math.round(t.persona.accountAgeDays / 4) + 10 + (hashStr(`vw:${t.key}`) % 26);
+    await rows(sql`UPDATE users SET shelf_views = shelf_views + ${visits} WHERE id = ${t.userId}::uuid RETURNING id`);
+  }
+
+  return { likes, follows };
+}
+
+/**
+ * Botlar arası süregelen organik profil etkileşimi:
+ * aktif botlar birbirlerinin herkese açık raflarını gezer (görüntülenme), beğenir, takip eder
+ * ve zaman zaman kendi rafına katalogdan yeni cilt ekleyerek "Son güncellenen" akışını canlı tutar.
+ */
+export async function runBotProfileInteraction(
+  accounts: BotAccount[],
+  opts: { now?: Date; hour?: number; force?: boolean } = {},
+): Promise<BotProfileInteractionResult> {
+  const now = opts.now ?? new Date();
+  const hour = opts.hour ?? istanbulHour(now);
+  const force = Boolean(opts.force);
+  const publicTargets = accounts.filter((a) => a.persona.shelfPublic);
+  if (accounts.length < 2 || publicTargets.length < 2) {
+    return { views: 0, likes: 0, follows: 0, shelfAdds: 0, summary: "Etkileşim için yeterli açık bot rafı yok." };
+  }
+
+  const awake = accounts.filter((a) => isPersonaActiveAt(a.persona, hour));
+  const actorPool = awake.length >= 2 ? awake : accounts;
+  const actors = shuffle(actorPool).slice(0, force ? 2 : randInt(1, 2));
+
+  let views = 0;
+  let likes = 0;
+  let follows = 0;
+  let shelfAdds = 0;
+  const notes: string[] = [];
+  const atSql = pgTs(now);
+
+  for (const actor of actors) {
+    const [existingLikes, existingFollows] = await Promise.all([
+      rows<{ id: string }>(sql`SELECT shelf_user_id AS id FROM shelf_likes WHERE user_id = ${actor.userId}::uuid`),
+      rows<{ id: string }>(sql`SELECT followed_user_id AS id FROM shelf_follows WHERE follower_id = ${actor.userId}::uuid`),
+    ]);
+    const likedSet = new Set(existingLikes.map((r) => r.id));
+    const followedSet = new Set(existingFollows.map((r) => r.id));
+
+    const candidates = publicTargets.filter((t) => t.userId !== actor.userId);
+    if (!candidates.length) continue;
+
+    // Henüz beğenilmemiş/takip edilmemiş ve tür olarak uyumlu raflara öncelik ver.
+    const scored = candidates.map((t) => {
+      const novelBonus = (!likedSet.has(t.userId) ? 4 : 0) + (!followedSet.has(t.userId) ? 3 : 0);
+      const aff = personaAffinity(actor.persona, t.persona);
+      return { t, score: (novelBonus + aff + 1) * (0.4 + Math.random()) };
+    });
+    const target = scored.sort((a, b) => b.score - a.score)[0].t;
+
+    await rows(sql`UPDATE users SET shelf_views = shelf_views + 1 WHERE id = ${target.userId}::uuid RETURNING id`);
+    views++;
+
+    const did: string[] = [];
+    if (!likedSet.has(target.userId) && (force || Math.random() < 0.72)) {
+      const ins = await rows<{ u: string }>(sql`
+        INSERT INTO shelf_likes (user_id, shelf_user_id, created_at)
+        VALUES (${actor.userId}::uuid, ${target.userId}::uuid, ${atSql})
+        ON CONFLICT DO NOTHING RETURNING user_id AS u`);
+      if (ins.length) {
+        likes++;
+        did.push("beğendi");
+      }
+    }
+    if (!followedSet.has(target.userId) && (force || Math.random() < 0.52)) {
+      const ins = await rows<{ u: string }>(sql`
+        INSERT INTO shelf_follows (follower_id, followed_user_id, created_at)
+        VALUES (${actor.userId}::uuid, ${target.userId}::uuid, ${atSql})
+        ON CONFLICT DO NOTHING RETURNING follower_id AS u`);
+      if (ins.length) {
+        follows++;
+        did.push("takip etti");
+      }
+    }
+
+    if (did.length) notes.push(`@${actor.handle} → @${target.handle} rafını ${did.join(" ve ")}`);
+    else notes.push(`@${actor.handle} → @${target.handle} rafını gezdi`);
+  }
+
+  // Zaman zaman açık raflı bir bot rafına katalogdan 1 yeni cilt eklesin (Son güncellenen + Takip akışı canlı kalsın).
+  if (force || Math.random() < 0.35) {
+    const awakePublic = publicTargets.filter((a) => isPersonaActiveAt(a.persona, hour));
+    const updater = pick(awakePublic.length ? awakePublic : publicTargets);
+    const [ownCnt] = await rows<{ n: number }>(sql`SELECT count(*)::int AS n FROM collection_items WHERE user_id = ${updater.userId}::uuid`);
+    if ((ownCnt?.n ?? 0) < 45) {
+      // Önce zaten topladığı bir serinin sıradaki cildini ara; yoksa popüler bir seriden 1. cilt seç.
+      const [nextVol] = await rows<{ id: number; title: string; number: number }>(sql`
+        SELECT v.id, s.title, v.number
+        FROM volumes v
+        JOIN series s ON s.id = v.series_id
+        WHERE NOT v.is_set
+          AND NOT EXISTS (SELECT 1 FROM collection_items c WHERE c.user_id = ${updater.userId}::uuid AND c.volume_id = v.id)
+        ORDER BY
+          EXISTS (
+            SELECT 1 FROM collection_items c2 JOIN volumes v2 ON v2.id = c2.volume_id
+            WHERE c2.user_id = ${updater.userId}::uuid AND v2.series_id = v.series_id
+          ) DESC,
+          v.number ASC,
+          s.popularity DESC
+        LIMIT 1`);
+      if (nextVol) {
+        const ins = await rows<{ v: number }>(sql`
+          INSERT INTO collection_items (user_id, volume_id, read, created_at)
+          VALUES (${updater.userId}::uuid, ${nextVol.id}, ${Math.random() < 0.6}, ${atSql})
+          ON CONFLICT DO NOTHING RETURNING volume_id AS v`);
+        if (ins.length) {
+          shelfAdds++;
+          notes.push(`@${updater.handle} rafına ${nextVol.title} #${nextVol.number} ekledi`);
+        }
+      }
+    }
+  }
+
+  const summary = `Profil etkileşimi: ${notes.join(" · ")}`;
+  return { views, likes, follows, shelfAdds, summary };
 }
 
 /* ---------- Düşük seviye gönderim / tepki yardımcıları ---------- */
@@ -1355,7 +1600,7 @@ export async function runCommunityBotCycle(opts: { force?: boolean; now?: Date }
   );
 
   // Eylem türünü seç
-  type ActionKind = "reply_human" | "dialogue" | "single" | "new_thread" | "reaction";
+  type ActionKind = "reply_human" | "dialogue" | "single" | "new_thread" | "reaction" | "profile";
   let action: ActionKind;
   if (unansweredHuman && (force || Math.random() < 0.7)) {
     action = "reply_human";
@@ -1364,10 +1609,23 @@ export async function runCommunityBotCycle(opts: { force?: boolean; now?: Date }
       counts.threads < settings.dailyThreadCap &&
       (force || counts.lastThreadHoursAgo === null || counts.lastThreadHoursAgo >= 4.5);
     const r = Math.random();
-    if (canNewThread && r < 0.16) action = "new_thread";
-    else if (r < 0.60) action = "dialogue";
-    else if (r < 0.88) action = "single";
-    else action = "reaction";
+    if (canNewThread && r < 0.14) action = "new_thread";
+    else if (r < 0.54) action = "dialogue";
+    else if (r < 0.78) action = "single";
+    else if (r < 0.89) action = "reaction";
+    else action = "profile";
+  }
+
+  // --- Eylem: Botlar arası profil etkileşimi (beğeni, takip, ziyaret, raf güncellemesi) ---
+  if (action === "profile") {
+    const prof = await runBotProfileInteraction(accounts, { now, hour, force });
+    await recordRun(prof.summary);
+    return { ok: true, action: "profile", engine: "builtin", posted: 0, queued: 0, summary: prof.summary };
+  }
+
+  // Sohbet turlarının yanında da organik olarak sessiz profil etkileşimi yürüsün.
+  if (!force && Math.random() < 0.45) {
+    await runBotProfileInteraction(accounts, { now, hour });
   }
 
   const byHandle = new Map(accounts.map((a) => [a.handle, a]));
@@ -1577,17 +1835,24 @@ async function recordRun(summary: string) {
 /* ---------- Yönetim Paneli Özeti ---------- */
 
 export async function getBotOverview(): Promise<BotOverview> {
-  const [settings, cfg, counts, queueRow, members] = await Promise.all([
+  const [settings, cfg, counts, queueRow, profileTotals, members] = await Promise.all([
     getBotSettings(),
     getAiConfig(),
     todayBotCounts(),
     rows<{ n: number }>(sql`SELECT count(*)::int AS n FROM community_bot_queue WHERE sent_at IS NULL`),
+    rows<{ likes: number; follows: number }>(sql`
+      SELECT
+        (SELECT count(*)::int FROM shelf_likes l JOIN community_bot_personas bp ON bp.user_id = l.user_id) AS likes,
+        (SELECT count(*)::int FROM shelf_follows f JOIN community_bot_personas bp ON bp.user_id = f.follower_id) AS follows`),
     rows<{
-      key: string; handle: string; shelfPublic: boolean; posts: number; threads: number; lastSpokeAt: string | null;
+      key: string; handle: string; shelfPublic: boolean; posts: number; threads: number;
+      likes: number; followers: number; views: number; lastSpokeAt: string | null;
     }>(sql`
-      SELECT bp.persona_key AS key, u.handle, u.shelf_public AS "shelfPublic",
+      SELECT bp.persona_key AS key, u.handle, u.shelf_public AS "shelfPublic", u.shelf_views AS views,
              (SELECT count(*)::int FROM posts p WHERE p.user_id = bp.user_id AND NOT p.hidden) AS posts,
              (SELECT count(*)::int FROM threads t WHERE t.user_id = bp.user_id AND NOT t.hidden) AS threads,
+             (SELECT count(*)::int FROM shelf_likes l WHERE l.shelf_user_id = bp.user_id) AS likes,
+             (SELECT count(*)::int FROM shelf_follows f WHERE f.followed_user_id = bp.user_id) AS followers,
              bp.last_spoke_at::text AS "lastSpokeAt"
       FROM community_bot_personas bp JOIN users u ON u.id = bp.user_id
       ORDER BY bp.created_at ASC`),
@@ -1600,6 +1865,8 @@ export async function getBotOverview(): Promise<BotOverview> {
     todayMessages: counts.messages,
     todayThreads: counts.threads,
     pendingQueue: queueRow[0]?.n ?? 0,
+    totalShelfLikes: profileTotals[0]?.likes ?? 0,
+    totalShelfFollows: profileTotals[0]?.follows ?? 0,
     members: members.map((m) => ({
       ...m,
       summary: BOT_BY_KEY.get(m.key)?.summary ?? "",

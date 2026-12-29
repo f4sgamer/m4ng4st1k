@@ -105,6 +105,7 @@ export default async function AdminCommunityPage({ searchParams }: { searchParam
             <p className="text-xs text-muted">
               Motor: <b>{bots.aiLabel}</b> · Bugün {bots.todayMessages}/{bots.settings.dailyMessageCap} mesaj, {bots.todayThreads}/{bots.settings.dailyThreadCap} yeni konu
               {bots.pendingQueue > 0 ? ` · ${bots.pendingQueue} devam mesajı kuyrukta` : ""}
+              {` · Profil etkileşimi: ${bots.totalShelfLikes} raf beğenisi, ${bots.totalShelfFollows} raf takibi`}
             </p>
           </div>
           <form action={triggerBotCycleAction}>
@@ -136,10 +137,16 @@ export default async function AdminCommunityPage({ searchParams }: { searchParam
         <ul className="grid gap-2 sm:grid-cols-2">
           {bots.members.map((m) => (
             <li key={m.key} className="mag-panel flex flex-col gap-1 p-3 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-extrabold">@{m.handle}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {m.shelfPublic ? (
+                  <Link href={`/raf/${m.handle}`} className="font-extrabold hover:underline">@{m.handle}</Link>
+                ) : (
+                  <span className="font-extrabold">@{m.handle}</span>
+                )}
                 <span className="text-muted">
-                  {m.posts} mesaj · {m.threads} konu · {m.lastSpokeAt ? timeAgo(m.lastSpokeAt) : "henüz yazmadı"}
+                  {m.posts} mesaj · {m.threads} konu
+                  {m.shelfPublic ? ` · ${m.likes} beğeni · ${m.followers} takipçi` : ""}
+                  {` · ${m.lastSpokeAt ? timeAgo(m.lastSpokeAt) : "henüz yazmadı"}`}
                 </span>
               </div>
               <p className="text-muted">{m.summary}</p>

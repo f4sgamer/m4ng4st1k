@@ -20,7 +20,9 @@ import {
   drainBotQueue,
   ensureBotPersonas,
   getBotOverview,
+  runBotProfileInteraction,
   runCommunityBotCycle,
+  seedBotProfileInteractions,
   updateBotSettings,
 } from "./community-bots";
 import { notify } from "./notify";
@@ -135,6 +137,45 @@ describe("topluluk sohbet aktifliği (veritabanı)", () => {
     await notify(first[0].userId, "mention", "test", "/sohbet");
     const mails = await rows<{ n: number }>(sql`SELECT count(*)::int AS n FROM mail_outbox`);
     expect(mails[0].n).toBe(0);
+
+    // Başlangıç profil etkileşimleri yalnızca botlar arasında ve herkese açık raflarda idempotent kurulmuştur.
+    const [stats] = await rows<{ likes: number; follows: number; selfLikes: number; privateLikes: number; humanTargeted: number }>(sql`
+      SELECT
+        (SELECT count(*)::int FROM shelf_likes) AS likes,
+        (SELECT count(*)::int FROM shelf_follows) AS follows,
+        (SELECT count(*)::int FROM shelf_likes WHERE user_id = shelf_user_id) AS "selfLikes",
+        (SELECT count(*)::int FROM shelf_likes l JOIN users u ON u.id = l.shelf_user_id WHERE NOT u.shelf_public) AS "privateLikes",
+        (SELECT count(*)::int FROM shelf_likes WHERE shelf_user_id = ${HUMAN_ID}::uuid) +
+        (SELECT count(*)::int FROM shelf_follows WHERE followed_user_id = ${HUMAN_ID}::uuid) AS "humanTargeted"`);
+    expect(stats.likes).toBeGreaterThan(50);
+    expect(stats.follows).toBeGreaterThan(40);
+    expect(stats.selfLikes).toBe(0);
+    expect(stats.privateLikes).toBe(0);
+    expect(stats.humanTargeted).toBe(0);
+
+    // Tekrar çağrıldığında idempotent kalır (çiftlemez).
+    const repeat = await seedBotProfileInteractions(first);
+    expect(repeat).toEqual({ likes: 0, follows: 0 });
+  });
+
+  it("botlar kendi aralarında süregelen profil etkileşimi (ziyaret, beğeni, takip, raf güncelleme) yürütür", async () => {
+    const accounts = await ensureBotPersonas();
+    const [beforeViews] = await rows<{ n: number }>(sql`
+      SELECT sum(u.shelf_views)::int AS n FROM users u JOIN community_bot_personas bp ON bp.user_id = u.id`);
+
+    const res = await runBotProfileInteraction(accounts, { force: true, now: new Date("2026-12-27T17:35:00Z") });
+    expect(res.views).toBeGreaterThanOrEqual(1);
+    expect(res.likes + res.follows + res.shelfAdds).toBeGreaterThanOrEqual(1);
+
+    const [afterViews] = await rows<{ n: number }>(sql`
+      SELECT sum(u.shelf_views)::int AS n FROM users u JOIN community_bot_personas bp ON bp.user_id = u.id`);
+    expect(afterViews.n).toBe(beforeViews.n + res.views);
+
+    // Gerçek kullanıcıya dokunmamış olmalı.
+    const [humanHits] = await rows<{ n: number }>(sql`
+      SELECT (SELECT count(*)::int FROM shelf_likes WHERE shelf_user_id = ${HUMAN_ID}::uuid) +
+             (SELECT count(*)::int FROM shelf_follows WHERE followed_user_id = ${HUMAN_ID}::uuid) AS n`);
+    expect(humanHits.n).toBe(0);
   });
 
   it("ilk kurulumda 5 genel oda, başlıklar ve haber için başlangıç sohbetini bir kez oluşturur", async () => {
@@ -190,5 +231,7 @@ describe("topluluk sohbet aktifliği (veritabanı)", () => {
     const ov = await getBotOverview();
     expect(ov.members).toHaveLength(50);
     expect(ov.settings.enabled).toBe(true);
+    expect(ov.totalShelfLikes).toBeGreaterThan(50);
+    expect(ov.totalShelfFollows).toBeGreaterThan(40);
   });
 });

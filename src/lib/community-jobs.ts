@@ -39,7 +39,7 @@ function scheduleBotCycle(ms: number) {
   const t = setTimeout(async () => {
     try {
       const res = await runCommunityBotCycle();
-      if (res.posted > 0 || res.queued > 0 || res.action === "reaction") {
+      if (res.posted > 0 || res.queued > 0 || res.action === "reaction" || res.action === "profile") {
         console.log(`[Topluluk Üyeleri] ${res.summary}`);
       }
     } catch (e) {
