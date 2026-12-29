@@ -12,7 +12,7 @@ const g = globalThis as unknown as {
 };
 
 const EVERY_MS = 60 * 60_000;
-const QUEUE_POLL_MS = 20_000;
+const QUEUE_POLL_MS = 10_000;
 
 function scheduleMaintenance(ms: number) {
   if (g.__mangastikCommunityTimer) clearTimeout(g.__mangastikCommunityTimer);

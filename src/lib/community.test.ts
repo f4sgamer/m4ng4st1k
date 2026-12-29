@@ -42,7 +42,9 @@ describe("içerik denetimi", () => {
     expect(moderate("pdf indir linki atayım mı")).toBe("piracy");
   });
   it("küfür, fazla bağlantı ve büyük harf seli", () => {
-    expect(moderate("bu çeviri amk ne biçim")).toBe("profanity");
+    expect(moderate("bu çeviri siktir et ne biçim")).toBe("profanity");
+    expect(moderate("fiyatlar yine uçmuş aq")).toBeNull();
+    expect(moderate("kargo gelmedi amk")).toBeNull();
     expect(moderate("ab.com bc.com cd.com de.com")).toBe("links");
     expect(moderate("BU ÇEVİRİ BERBAT OLMUŞ HERKES BİLSİN BUNU")).toBe("shouting");
     expect(moderate("   ")).toBe("empty");

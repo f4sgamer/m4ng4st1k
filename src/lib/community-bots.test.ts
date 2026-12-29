@@ -13,6 +13,7 @@ import {
   nextTickDelayMs,
   sanitizeBotText,
   sanitizeBotTitle,
+  toAsciiTurkish,
 } from "./community-bots-personas";
 import {
   bootstrapInitialChat,
@@ -65,6 +66,9 @@ describe("topluluk bot profilleri (saf)", () => {
     expect(keys.size).toBe(50);
     expect(handles.size).toBe(50);
     expect(emails.size).toBe(50);
+    expect(BOT_PERSONAS.filter((p) => p.asciiKeyboard).length).toBeGreaterThanOrEqual(8);
+    expect(BOT_PERSONAS.filter((p) => p.casualSlang).length).toBeGreaterThanOrEqual(8);
+    expect(BOT_PERSONAS.filter((p) => !p.asciiKeyboard && !p.casualSlang).length).toBeGreaterThanOrEqual(10);
     for (const p of BOT_PERSONAS) {
       expect(p.handle).toMatch(/^[a-z0-9_-]{3,24}$/);
       expect(p.handle).not.toContain("_");
@@ -94,8 +98,12 @@ describe("topluluk bot profilleri (saf)", () => {
       .toBe("bence 3. ciltten sonra baya açılıyo.");
     expect(sanitizeBotText("kurokaze: valla kargo şubede yatıyo"))
       .toBe("valla kargo şubede yatıyo");
+    expect(sanitizeBotText("fiyatlar yine uçmuş aq")).toBe("fiyatlar yine uçmuş aq");
+    expect(sanitizeBotText("kargo gelmedi amk")).toBe("kargo gelmedi amk");
+    expect(toAsciiTurkish("bu şekilde yazabileceğine inanıyorum ben çoğu kişinin"))
+      .toBe("bu sekilde yazabilecegine inaniyorum ben cogu kisinin");
     expect(sanitizeBotText("burdan oku https://mangadenizi.net/berserk")).toBeNull();
-    expect(sanitizeBotText("bu çeviri amk")).toBeNull();
+    expect(sanitizeBotText("bu çeviri siktir et")).toBeNull();
     expect(sanitizeBotTitle("Kısa")).toBeNull();
     expect(sanitizeBotTitle("Berserk baskı kalitesi hakkında ne düşünüyosunuz?")).toBe("Berserk baskı kalitesi hakkında ne düşünüyosunuz?");
   });

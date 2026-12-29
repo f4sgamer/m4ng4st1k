@@ -27,6 +27,7 @@ import {
   istanbulHour,
   sanitizeBotText,
   sanitizeBotTitle,
+  toAsciiTurkish,
   type BotPersona,
   type RoomKey,
 } from "./community-bots-personas";
@@ -294,7 +295,8 @@ async function postAsBot(opts: {
   createdAt?: Date;
   emitLive?: boolean;
 }): Promise<number | null> {
-  const clean = sanitizeBotText(opts.body, 500);
+  const sanitized = sanitizeBotText(opts.body, 500);
+  const clean = sanitized && opts.account.persona.asciiKeyboard ? toAsciiTurkish(sanitized) : sanitized;
   const media = opts.media?.length ? opts.media : null;
   if (!clean && !media) return null;
 
@@ -654,11 +656,17 @@ function pickSpeakers(accounts: BotAccount[], hour: number, roomKey: RoomKey | n
 const COMMON_DISCORD_RULES = `
 KRİTİK KURALLAR (asla bozma):
 - Burası Türkiye'de manga/anime seven insanların takıldığı bir Discord sohbet kanalı gibi akmalı.
-- Mesajlar GERÇEK Türk insanı gibi yazılmalı: kısa (çoğu 4-22 kelime, en fazla 2 kısa cümle), rahat, doğal.
-- Yazım kurallarına gerçek Türk internet kullanıcısı kadar uy: her karakterin kendi stiline göre kimi küçük harfle başlar, nokta koymaz, 'bi', 'valla', 'knk', 'hocam', 'ya', 'baya', 'aynen', 'fena', 'sarıyor', 'oluyo' gibi gündelik ifadeler kullanır; kimi daha düzgün ama hâlâ sıcak yazar.
+- Mesajlar GERÇEK Türk insanı gibi yazılmalı: kısa (çoğu 3-18 kelime), rahat, doğal.
+- TEK MESAJA SIĞDIRMA ZORUNLULUĞU YOK: Gerçek insanlar sık sık iki düşüncesini 2 ayrı kısa mesaj halinde art arda atar! Örneğin bir karakter önce soruya cevap verip 4-12 saniye sonra AYNI handle ile ikinci bir kısa mesajda ek yorum yapabilir ya da soru sorabilir ("bez ciltli ve şömizli olduğu için öyle duruyo normaldir" -> 6 sn sonra aynı kişi: "okuyan var mı bunu sonu nasıl bitiyo?").
+- YAZIM VE NOKTALAMA HERKESDE AYNI OLMASIN — her karakterin kendi profiline uy:
+  * Kimi yazım kurallarına, büyük harfe, noktaya ve soru işaretine (?) düzgün dikkat eder.
+  * Kimi yazım kurallarını hiç umursamaz, küçük harfle yazar, kısaltma kullanır ('slm', 'knk', 'bnc', 'tmm', 'eyw', 'vll', 'fln', 'ztn', 'nbr', 'aynn', 'nası', 'bisey', 'bi').
+  * İngilizce klavye kullanan karakterler Türkçe harf (ç, ğ, ı, ö, ş, ü) kullanmaz ("bu sekilde yazabilecegine inaniyorum ben cogu kisinin", "baskisi nasil bunun?", "cok iyiymis").
+  * Soru cümlelerinde karakterin stiline göre soru işareti ('?', '??', '?!') kullanmayı UNUTMA — bütün kullanıcılar soru işaretsiz yazmasın.
+  * Profilinde gündelik argo olan karakterler, başka bir üyeye hakaret etmeden sadece duruma tepki olarak ara sıra doğal 'aq' veya 'amk' kullanabilir ("fiyatlar yine uçmuş aq", "kargo 3 gündür şubede yatıyo amk"); ama her mesajda değil, sadece doğal düştüğünde.
 - ASLA yapay zekâ gibi konuşma! Yasaklı şeyler: "Harika bir soru", "Kesinlikle katılıyorum", "Elbette", "Siz ne düşünüyorsunuz?", "Keyifli okumalar", ansiklopedik özetler, madde işaretli listeler, aşırı ünlem/emoji yığını.
 - Hikâye spoiler'ı vereceksen sadece ||gizli kısım|| biçiminde gizle.
-- Korsan/izinsiz manga okuma sitesi adı veya küfür/hakaret ASLA yazma.
+- Korsan/izinsiz manga okuma sitesi adı veya kişilere yönelik ağır küfür/hakaret ASLA yazma.
 - Sadece geçerli JSON döndür, başka açıklama ekleme.`;
 
 type AiPlannedMessage = { handle: string; body: string; replyToPrev?: boolean; delaySec?: number };
@@ -691,11 +699,12 @@ async function generateAiDialogue(opts: {
     .map((d) => `${d.seriesTitle} ${volumeShort(d.volumeNumber, d.volumeLabel)} — ${d.storeName} ${formatPrice(d.price)}`)
     .join(" | ");
 
+  const maxMessages = Math.min(5, opts.turnCount + 2);
   const taskNote = opts.replyingToHuman
-    ? `Son mesajı atan kişi (@${opts.history.at(-1)?.handle}) gerçek bir üye. Ona doğal, samimi ve kısa şekilde cevap verin (en fazla ${opts.turnCount} mesaj).`
+    ? `Son mesajı atan kişi (@${opts.history.at(-1)?.handle}) gerçek bir üye. Ona doğal, samimi ve kısa şekilde cevap verin (en fazla ${maxMessages} mesaj; bir karakter cevabını isterse 2 kısa mesaj halinde peş peşe bölebilir).`
     : opts.turnCount > 1
-      ? `Seçili karakterler arasında ${opts.turnCount} mesajlık kısa, doğal bir paslaşma yaz. İlk kişi konuya girsin ya da son mesajlara bağlasın, diğerleri kısa tepki/cevap versin. Herkesin kendi yazım tarzı belli olsun.`
-      : `Seçili karakter (${opts.speakers[0].handle}) bu sohbete tek bir kısa, doğal mesaj bıraksın.`;
+      ? `Seçili karakterler arasında toplam ${opts.turnCount}-${maxMessages} mesajlık kısa, doğal bir sohbet akışı yaz. Bir karakter söyleyeceğini tek mesaja sıkıştırmak yerine isterse AYNI handle ile peş peşe 2 kısa mesaj (4-12 sn arayla) atabilir. Herkesin kendi yazım tarzı (düzgün yazım, İngilizce klavye, kısaltma, soru işareti vb.) net belli olsun.`
+      : `Seçili karakter (${opts.speakers[0].handle}) bu sohbete 1 veya art arda 2 kısa doğal mesaj bıraksın (iki mesaj atarsa aradaki delaySec 4-12 saniye olsun).`;
 
   const userPrompt = [
     `Sohbet alanı: "${opts.space.title}" (tür: ${opts.space.kind}${opts.space.roomKey ? `, oda: ${opts.space.roomKey}` : ""}${opts.space.seriesTitle ? `, seri: ${opts.space.seriesTitle}` : ""})`,
@@ -705,7 +714,7 @@ async function generateAiDialogue(opts: {
     `Son mesajlar:\n${historyLines}`,
     `Görev: ${taskNote}`,
     `JSON şeması: {"messages":[{"handle":"...","body":"...","replyToPrev":false,"delaySec":0}],"reaction":{"handle":"...","emoji":"🔥"} | null}`,
-    `Not: İlk mesajın delaySec değeri 0 olsun, sonraki mesajlar 35 ile 165 arasında rastgele saniye olsun. "handle" mutlaka yukarıdaki karakterlerden biri olsun.`,
+    `Not: İlk mesajın delaySec değeri 0 olsun. Aynı kişi peş peşe 2. mesajını atıyorsa delaySec 4-12 arası ve replyToPrev false olsun; farklı kişi cevap veriyorsa delaySec 35-165 arası olsun. "handle" mutlaka yukarıdaki karakterlerden biri olsun.`,
   ].filter(Boolean).join("\n\n");
 
   try {
@@ -713,7 +722,7 @@ async function generateAiDialogue(opts: {
       systemPrompt: `Sen Mangastik Türkçe manga topluluğunun doğal sohbet akışını üreten motorsun.\n${COMMON_DISCORD_RULES}`,
       messages: [{ role: "user", content: userPrompt }],
       temperature: 0.92,
-      maxTokens: 700,
+      maxTokens: 800,
       allowSearch: false,
       jsonMode: true,
     });
@@ -722,17 +731,23 @@ async function generateAiDialogue(opts: {
 
     const validHandles = new Set(opts.speakers.map((s) => s.handle));
     const messages: AiPlannedMessage[] = [];
-    for (const raw of parsed.messages.slice(0, opts.turnCount)) {
+    for (const raw of parsed.messages.slice(0, maxMessages)) {
       if (!raw || typeof raw !== "object") continue;
       const item = raw as Record<string, unknown>;
       const handle = typeof item.handle === "string" && validHandles.has(item.handle) ? item.handle : opts.speakers[messages.length % opts.speakers.length].handle;
       const body = sanitizeBotText(item.body, 320);
       if (!body) continue;
+      const sameAsPrev = messages.length > 0 && handle === messages[messages.length - 1].handle;
       messages.push({
         handle,
         body,
-        replyToPrev: Boolean(item.replyToPrev),
-        delaySec: messages.length === 0 ? 0 : Math.min(220, Math.max(30, Number(item.delaySec) || randInt(40, 140))),
+        replyToPrev: sameAsPrev ? false : Boolean(item.replyToPrev),
+        delaySec:
+          messages.length === 0
+            ? 0
+            : sameAsPrev
+              ? Math.min(16, Math.max(4, Number(item.delaySec) || randInt(5, 11)))
+              : Math.min(220, Math.max(30, Number(item.delaySec) || randInt(40, 140))),
       });
     }
     if (!messages.length) return null;
@@ -878,29 +893,31 @@ function buildBuiltinDialogue(opts: {
     }
   }
 
-  // Oda ve hedef türüne göre zengin çoklu/tekli doğal sohbet havuzu
-  let scripts: string[][] = [];
+  // Oda ve hedef türüne göre zengin çoklu/tekli doğal sohbet havuzu (string = tek mesaj, [s1, s2] = aynı kişiden art arda 2 kısa mesaj)
+  type TurnText = string | readonly string[];
+  let scripts: TurnText[][] = [];
+  const aSlang = Boolean(a?.persona.casualSlang);
 
   if (opts.space.kind === "news") {
     scripts = [
-      [`bu haberi yeni gördüm, türkçe baskıya yansıması kaç ay sürer acaba`, `en az bi 6 ayı var gibi geliyo bana`, `bekleriz ya yeter ki düzgün çevirsinler`],
-      [`sonunda güzel haber geldi ya, bayağıdır sessizdi ortalık`, `aynen takip ediyodum ben de sevindim`],
-      [`bunu görünce yine sepet dolmaya başladı şimdiden 😅`, `cüzdan zaten ay ortasını görmeden bitiyo`],
+      [[`bu haberi yeni gördüm ya`, `türkçe baskıya yansıması kaç ay sürer acaba?`], `en az bi 6 ayı var gibi geliyo bana`, `bekleriz ya yeter ki düzgün çevirsinler`],
+      [`sonunda güzel haber geldi, bayağıdır sessizdi ortalık`, `aynn takip ediyodum ben de sevindim`],
+      [aSlang ? `bunu görünce yine sepet dolmaya başladı aq 😅` : `bunu görünce yine sepet dolmaya başladı şimdiden 😅`, `cüzdan zaten ay ortasını görmeden bitiyo`],
       [`haberdeki detay hoşuma gitti, umarım ertelenmez`, `genelde 1-2 ay kayıyo ama bakalım`],
-      [`baya heyecanlandım ya bakalım beklentiyi karşılayacak mı`],
+      [[`baya heyecanlandım ya`, `bakalım beklentiyi karşılayacak mı?`]],
     ];
   } else if (opts.space.kind === "release") {
     scripts = [
-      [`eline ulaşan var mı bu cilt, baskı kalitesi nasıl`, `dün geldi bana, kâğıt fena değil ama şömiz hafif ince gibi`, `çeviride bi gariplik yoksa alınır o zaman`],
-      [`sonunda çıktı ya kaç haftadır bekliyodum`, `ben de sepete attım kargo eşiği tamamlanınca vericem siparişi`],
+      [[`eline ulaşan var mı bu cilt?`, `baskı kalitesi nasıl bilen var mı`], `dün geldi bana, kâğıt fena değil ama şömiz hafif ince gibi`, `çeviride bi gariplik yoksa alınır o zaman`],
+      [`sonunda çıktı ya kaç haftadır bekliyodum`, [`ben de sepete attım`, `kargo eşiği tamamlanınca vericem siparişi`]],
       [`mağazada gözüme çarptı kapağı baya iyi duruyo canlıda`, `akşam alırım muhtemelen dayanamadım`],
-      [`çeviri önceki ciltle tutarlı mı, çevirmen değişmemişti dimi`, `aynı kişi çevirmiş diye gördüm künyede, akıcıydı`],
+      [`çeviri önceki ciltle tutarlı mı, çevirmen değişmemişti dimi?`, `aynı kişi çevirmiş diye gördüm künyede, gayet akıcıydı`],
     ];
   } else if (opts.space.kind === "discussion" || opts.space.kind === "club" || opts.space.kind === "question") {
     scripts = [
-      [`${targetTitle} tarafında ben 2. ciltten sonra iyice bağlandım ya, başı biraz yavaş ama açılıyo`, `aynen sabreden kazanıyo bu seride`, `ben ilk ciltte bile baya sevmiştim şahsen`],
-      [`bunun türkçe çevirisini beğenen tek ben miyim yoksa genel memnun mu`, `ilk baskıda bi iki yazım hatası vardı ama sonra toparladılar`, `okurken hiç gözüme batmadı valla gayet akıcı`],
-      [`${targetTitle} okumaya yeni başladım, diğer ciltlerin stoğu kolay bulunuyo mu`, `ara ciltlerden biri bazen tükeniyo ama tekrar basıyolar genelde`, `evet denk geldikçe toplamak en iyisi`],
+      [[`${targetTitle} tarafında ben 2. ciltten sonra iyice bağlandım ya`, `başı biraz yavaş ama sonra fena açılıyo`], `aynen sabreden kazanıyo bu seride`, `ben ilk ciltte bile baya sevmiştim şahsen`],
+      [`bunun türkçe çevirisini beğenen tek ben miyim yoksa genel memnun mu?`, `ilk baskıda bi iki yazım hatası vardı ama sonra toparladılar`, `okurken hiç gözüme batmadı valla gayet akıcı`],
+      [[`${targetTitle} okumaya yeni başladım`, `diğer ciltlerin stoğu kolay bulunuyo mu?`], `ara ciltlerden biri bazen tükeniyo ama tekrar basıyolar genelde`, `evet denk geldikçe toplamak en iyisi`],
       [`rafta yan yana dizince ${targetTitle} sırtları aşırı iyi duruyo ya`, `sırf o görüntü için seti tamamlamaya çalışıyorum`],
       [`bu konuyu ben de merak ediyodum iyi ki açılmış, takipteyim`],
     ];
@@ -908,62 +925,73 @@ function buildBuiltinDialogue(opts: {
     scripts = [
       ...(deal
         ? [
-            [`${deal.seriesTitle} ${volumeShort(deal.volumeNumber, deal.volumeLabel)} ${deal.storeName}'da ${formatPrice(deal.price)} olmuş, eksik olan varsa kaçırmasın`, `oo iyi düşmüş harbi, sepete attım bile`, `kargoyu kurtarmak için yanına bi cilt daha bakıyorum şu an`],
-            [`${deal.storeName} tarafında ${deal.seriesTitle} baya inmiş (${formatPrice(deal.price)}), geçen hafta daha pahalıydı`, `eyvallah gördüğüm iyi oldu ya`, `etiket fiyatından almak artık hayal oldu zaten`],
+            [[`${deal.seriesTitle} ${volumeShort(deal.volumeNumber, deal.volumeLabel)} ${deal.storeName}'da ${formatPrice(deal.price)} olmuş`, `eksik olan varsa kaçırmasın bnc`], `oo iyi düşmüş harbi, sepete attım bile`, `kargoyu kurtarmak için yanına bi cilt daha bakıyorum şu an`],
+            [`${deal.storeName} tarafında ${deal.seriesTitle} baya inmiş (${formatPrice(deal.price)}), geçen hafta daha pahalıydı`, `eyw gördüğüm iyi oldu ya`, `etiket fiyatından almak artık hayal oldu ztn`],
           ]
         : []),
-      [`hafta sonu kampanyası olur mu sizce yoksa şimdiden mi alsam`, `ayın son haftası genelde ekstra indirim kodu çıkıyo, acelen yoksa 2-3 gün bekle`, `mantıklı o zaman alarm kurup bekleyeyim`],
-      [`kargo bedava sınırını geçmek için 1 manga alacakken 4 manga aldım yine`, `klasik ya herkesin başına geliyo o 😂`, `en azından kargo parası vermedik diye kendimizi kandırıyoruz`],
-      [`${s1.title} set olarak mı daha uyguna geliyo tek tek indirim kovalayınca mı`, `indirim yakalarsan tek tek daha ucuza geliyo ama stok bitme riski var`],
-      [`şu an ${s2.publisher} baskılarında en mantıklı fiyat hangi sitede denk geldi size`, `ben genelde burdan karşılaştırıp en ucuz hangisiyse ordan geçiyorum`],
+      [`hafta sonu kampanyası olur mu sizce yoksa şimdiden mi alsam?`, `ayın son haftası genelde ekstra indirim kodu çıkıyo, acelen yoksa 2-3 gün bekle`, `mantıklı o zaman alarm kurup bekleyeyim`],
+      [aSlang ? `kargo bedava sınırını geçmek için 1 manga alacakken 4 manga aldım yine aq` : `kargo bedava sınırını geçmek için 1 manga alacakken 4 manga aldım yine`, [`klasik ya herkesin başına geliyo o 😂`, `en azından kargo parası vermedik diye kendimizi kandırıyoruz`]],
+      [`${s1.title} set olarak mı daha uyguna geliyo tek tek indirim kovalayınca mı?`, `indirim yakalarsan tek tek daha ucuza geliyo ama stok bitme riski var`],
+      [`şu an ${s2.publisher} baskılarında en mantıklı fiyat hangi sitede denk geldi size?`, `ben genelde burdan karşılaştırıp en ucuz hangisiyse ordan geçiyorum`],
     ];
   } else if (opts.space.roomKey === "ne-okusam") {
     scripts = [
-      [`${s1.title} bitirdim boşluğa düştüm, buna benzer ne önerirsiniz`, `${s2.title} okumadıysan direkt ona gir bence`, `aynen ${s2.title} temposu çok iyi, hiç sıkmıyo`],
+      [[`${s1.title} bitirdim boşluğa düştüm`, `buna benzer ne önerirsiniz?`], `${s2.title} okumadıysan direkt ona gir bence`, `aynn ${s2.title} temposu çok iyi, hiç sıkmıyo`],
       [`akşamları yatmadan 1 cilt okuyabileceğim kafa yormayan bi seri arıyorum`, `kısa bitmiş bi şey istiyosan 3-5 ciltlik seriler çok rahat oluyo`, `evet 40 ciltlik seriye başlayınca gözüm korkuyo benim de`],
-      [`${s1.title} için çok övüyolar ama gerçekten abartıldığı kadar var mı`, `ilk cilt biraz ısınma turu gibi ama 2-3'te fena açılıyo`, `tamam ya 1. cildi alıp bi şans vereyim o zaman`],
-      [`uzun soluklu değil de maksimum 10-15 ciltte biten sağlam bi seri önerecek var mı`, `${s2.title} tam o kafada aslında, hem toplaması da kolay`],
-      [`bugün neye başlasam diye 20 dakikadır rafa bakıyorum karar veremedim 😅`, `gözüne ilk çarpanı çek oku ya düşünürsen hiç başlayamıyosun`],
+      [`${s1.title} için çok övüyolar ama gerçekten abartıldığı kadar var mı?`, `ilk cilt biraz ısınma turu gibi ama 2-3'te fena açılıyo`, `tmm ya 1. cildi alıp bi şans vereyim o zaman`],
+      [`uzun soluklu değil de maksimum 10-15 ciltte biten sağlam bi seri önerecek var mı?`, `${s2.title} tam o kafada aslında, hem toplaması da kolay`],
+      [[`bugün neye başlasam diye 20 dakikadır rafa bakıyorum 😅`, `karar veremedim bi türlü`], `gözüne ilk çarpanı çek oku ya düşünürsen hiç başlayamıyosun`],
     ];
   } else if (opts.space.roomKey === "raflar") {
     scripts = [
-      [`rafı yeniden dizdim sonunda, yayınevine göre mi türe göre mi diziyosunuz siz`, `ben yayınevine göre diziyorum boyutlar eşit duruyo öbür türlü gözüm takılıyo`, `renk sırasına dizenleri görüyorum çok hoş ama aradığımı bulamam ben`],
-      [`yeni gelen kargoları yerleştirecek yer kalmadı, çift sıra dizmeye başladım artık`, `çift sıra başlayınca ikinci kitaplık alma vakti gelmiş demektir 😂`, `valla odada duvar kalmadı ki`],
-      [`şeffaf manga poşeti kullanan var mı, gerçekten sararmayı geciktiriyo mu`, `toz ve köşe aşınması için baya işe yarıyo, güneş görmezse sararma da çok az oluyo`, `iyi o zaman sevdiğim serilere geçireyim ben de`],
+      [[`rafı yeniden dizdim sonunda`, `yayınevine göre mi türe göre mi diziyosunuz siz?`], `ben yayınevine göre diziyorum boyutlar eşit duruyo öbür türlü gözüm takılıyo`, `renk sırasına dizenleri görüyorum çok hoş ama aradığımı bulamam ben`],
+      [aSlang ? `yeni gelen kargoları yerleştirecek yer kalmadı aq, çift sıra dizmeye başladım artık` : `yeni gelen kargoları yerleştirecek yer kalmadı, çift sıra dizmeye başladım artık`, `çift sıra başlayınca ikinci kitaplık alma vakti gelmiş demektir 😂`, `valla odada duvar kalmadı ki`],
+      [`şeffaf manga poşeti kullanan var mı, gerçekten sararmayı geciktiriyo mu?`, `toz ve köşe aşınması için baya işe yarıyo, güneş görmezse sararma da çok az oluyo`, `iyi o zaman sevdiğim serilere geçireyim ben de`],
       [`${s1.title} ciltlerinin sırt tasarımı yan yana gelince çok iyi duruyo ya`, `evet özellikle ${s1.publisher} son serilerde baya özeniyo sırtlara`],
       [`bugün rafın tozunu aldım diye 2 saat gitti ama tertemiz oldu içim açıldı`],
     ];
   } else if (opts.space.roomKey === "anime") {
     scripts = [
-      [`bu sezon takip ettiğiniz anime var mı, ben iki tanesine başladım baya sardı`, `ben haftalık bekleyemiyorum ya sezon bitince toplu izliyorum`, `haftalık bekleyince mangasına kayıyorum direkt 😂`],
-      [`${s1.title} animesinden sonra mangaya geçen var mı, aradaki fark çok mu`, `manga çizimleri baya daha detaylı, bazı sahneleri animede kesmişler`, `bi de okuma hızın kendine göre oluyo mangada daha keyifli`],
+      [[`bu sezon takip ettiğiniz anime var mı?`, `ben iki tanesine başladım baya sardı`], `ben haftalık bekleyemiyorum ya sezon bitince toplu izliyorum`, `haftalık bekleyince mangasına kayıyorum direkt 😂`],
+      [`${s1.title} animesinden sonra mangaya geçen var mı, aradaki fark çok mu?`, `manga çizimleri baya daha detaylı, bazı sahneleri animede kesmişler`, `bi de okuma hızın kendine göre oluyo mangada daha keyifli`],
       [`açılış şarkısı o kadar iyi ki her bölüm geçmeden izlediğim nadir animelerden`, `bazen sırf ost yüzünden eski bölümleri açıp bakıyorum ben de`],
       [`uyarlamalarda mangadaki o karanlık atmosferi bazen yakalayamıyolar ya`, `aynen siyah beyaz mürekkep havası başka oluyo`, `yine de iyi stüdyoya denk gelince fena çıkıyo`],
-      [`bu akşam yeni bölüm düşüyodu dimi, spoiler yemeden izleyeyim hemen`],
+      [`bu akşam yeni bölüm düşüyodu dimi? spoiler yemeden izleyeyim hemen`],
     ];
   } else {
     // genel sohbet
     scripts = [
-      [`selam millet bugün ne okuyosunuz`, `ben ${s1.title} devam ediyorum kahvemi aldım geçtim`, `afiyet olsun, kaçıncı cilttesin`],
-      [`kargo şubede dağıtımda yazıyo sabahtan beri, kapıyı dinliyorum resmen`, `kesin evden çıktığın 5 dakikada gelip "bulamadık" yazıcaklar 😂`, `ağzını hayra aç ya 3 cilt var içinde`],
-      [`ya bu aralar manga fiyatları yüzünden her cilt alırken 3 kere düşünüyorum`, `aynen artık sırf gerçekten sevdiğim serileri fiziksel topluyorum`, `en mantıklısı o valla yoksa yetişilmiyo`],
-      [`${s1.title} ile ${s2.title} arasında kaldım bu ay hangisinin devam ciltlerini alsam`, `stokta azalan hangisiyse önce onu kapat bence`, `harbi mantıklı, sonra 4. cilt karaborsa oluyo`],
+      [`slm millet bugün ne okuyosunuz?`, [`ben ${s1.title} devam ediyorum kahvemi aldım geçtim`, `baya akıyo valla`], `afiyet olsun, kaçıncı cilttesin?`],
+      [aSlang ? `kargo şubede dağıtımda yazıyo sabahtan beri amk, kapıyı dinliyorum resmen` : `kargo şubede dağıtımda yazıyo sabahtan beri, kapıyı dinliyorum resmen`, `kesin evden çıktığın 5 dakikada gelip "bulamadık" yazıcaklar 😂`, `ağzını hayra aç ya 3 cilt var içinde`],
+      [aSlang ? `ya fiyatlar uçmuş aq her cilt alırken 3 kere düşünüyorum artık` : `ya bu aralar manga fiyatları yüzünden her cilt alırken 3 kere düşünüyorum`, `aynen artık sırf gerçekten sevdiğim serileri fiziksel topluyorum`, `en mantıklısı o valla yoksa yetişilmiyo`],
+      [[`${s1.title} ile ${s2.title} arasında kaldım`, `bu ay hangisinin devam ciltlerini alsam sizce?`], `stokta azalan hangisiyse önce onu kapat bence`, `harbi mantıklı, sonra 4. cilt karaborsa oluyo`],
       [`akşam iş/okul sonrası tek kafa dağıtan şey açıp bi cilt okumak ya`, `valla telefona bakmaktan çok daha iyi geliyo`, `bi de yanında çay olunca tadından yenmiyo`],
       [`hafta sonu kitapçıya uğrayıp sırf kapaklara bakıp çıkıcam diyorum hiç boş çıkamıyorum`, `kimse boş çıkamıyo ki ordan 😅`],
-      [`sizce bi seriyi toplarken bütün ciltleri çıkana kadar beklemek mi yoksa çıktıkça almak mı`, `çıktıkça almak daha iyi ya, eski baskıları sonra bulmak ölüm`],
+      [`sizce bi seriyi toplarken bütün ciltleri çıkana kadar beklemek mi yoksa çıktıkça almak mı?`, `çıktıkça almak daha iyi ya, eski baskıları sonra bulmak ölüm`],
       [`günaydın / iyi akşamlar derken yine saat olmuş kaç, son 1 bölüm diyip yatıyorum`, `o son 1 bölüm hiç 1 bölüm olmuyo ama`],
     ];
   }
 
   for (const sc of shuffle(scripts)) {
     const slice = sc.slice(0, Math.max(1, Math.min(opts.turnCount, opts.speakers.length)));
-    if (slice.some((line) => opts.usedBodies.has(normCmp(line)))) continue;
-    const messages: AiPlannedMessage[] = slice.map((line, i) => ({
-      handle: opts.speakers[i % opts.speakers.length].handle,
-      body: line,
-      replyToPrev: i > 0 && Math.random() < 0.5,
-      delaySec: i === 0 ? 0 : randInt(35, 130) * i,
-    }));
+    const flatLines = slice.flatMap((t) => (typeof t === "string" ? [t] : [...t]));
+    if (flatLines.some((line) => opts.usedBodies.has(normCmp(line)))) continue;
+    const messages: AiPlannedMessage[] = [];
+    for (let i = 0; i < slice.length; i++) {
+      const turn = slice[i];
+      const speaker = opts.speakers[i % opts.speakers.length];
+      const parts = typeof turn === "string" ? [turn] : [...turn];
+      for (let pi = 0; pi < parts.length; pi++) {
+        const isFirst = messages.length === 0;
+        const sameAsPrev = pi > 0;
+        messages.push({
+          handle: speaker.handle,
+          body: parts[pi],
+          replyToPrev: !sameAsPrev && i === 1 && Math.random() < 0.5,
+          delaySec: isFirst ? 0 : sameAsPrev ? randInt(5, 11) : randInt(35, 125),
+        });
+      }
+    }
     const reactor = c ?? b;
     const reaction = reactor && Math.random() < 0.55
       ? { handle: reactor.handle, emoji: pick(reactor.persona.favReactions) }
@@ -1431,7 +1459,7 @@ export async function runCommunityBotCycle(opts: { force?: boolean; now?: Date }
   }
 
   // --- Eylem: Kendi aralarında konuşma / tekil yorum / gerçek kullanıcıya yanıt ---
-  const remainingCap = force ? 4 : Math.max(1, settings.dailyMessageCap - counts.messages);
+  const remainingCap = force ? 5 : Math.max(1, settings.dailyMessageCap - counts.messages);
   const desiredTurns =
     action === "single"
       ? 1
@@ -1498,18 +1526,24 @@ export async function runCommunityBotCycle(opts: { force?: boolean; now?: Date }
     return { ok: true, skipped: "post_blocked", posted: 0, queued: 0, summary: "Hedef kilitli veya mesaj reddedildi." };
   }
 
-  // Sonraki mesajları doğal gecikmelerle kuyruğa koy (kendi aralarında gerçek zamanlı paslaşsınlar).
+  // Sonraki mesajları doğal gecikmelerle kuyruğa koy (aynı kişinin 2. mesajı 4-14 sn sonra, farklı kişi 30-140 sn sonra).
   let queued = 0;
   let offsetSec = 0;
-  for (let i = 1; i < plan.messages.length; i++) {
+  const maxExtra = Math.max(0, remainingCap - 1);
+  for (let i = 1; i < plan.messages.length && queued < maxExtra; i++) {
     const step = plan.messages[i];
+    const prev = plan.messages[i - 1];
     const acc = byHandle.get(step.handle) ?? speakers[i % speakers.length];
-    offsetSec += Math.max(30, step.delaySec ?? randInt(40, 125));
+    const sameAsPrev = step.handle === prev.handle;
+    offsetSec += sameAsPrev
+      ? Math.min(16, Math.max(4, step.delaySec ?? randInt(5, 11)))
+      : Math.max(30, step.delaySec ?? randInt(40, 125));
     await enqueueStep({
       personaUserId: acc.userId,
       target: chosenSpace.target,
       body: step.body,
-      replyToPostId: step.replyToPrev ? firstId : null,
+      // İlk mesaja doğrudan farklı bir kişi cevap veriyorsa alıntıla; aynı kişinin 2. mesajında veya daha sonraki cevaplarda yanlış mesajı alıntılama.
+      replyToPostId: !sameAsPrev && i === 1 && step.replyToPrev ? firstId : null,
       runAfter: new Date(now.getTime() + offsetSec * 1000),
     });
     queued++;

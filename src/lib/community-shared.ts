@@ -92,7 +92,7 @@ const PIRACY_TEXT = /\b(pdf|cbz|cbr)\W{0,3}(indir|link|linki)\b|\b(indir|downloa
 
 /** Sık kullanılan ağır küfür ve hakaretler (tam kelime eşleşmesi; yanlış pozitif olmasın diye kısa tutuldu). */
 const PROFANITY = [
-  "amk", "aq", "amına", "amina", "amcık", "amcik", "orospu", "orosbu", "piç", "siktir", "sikerim", "sikeyim", "siktiğim",
+  "amına", "amina", "amcık", "amcik", "orospu", "orosbu", "piç", "siktir", "sikerim", "sikeyim", "siktiğim",
   "yarrak", "yarak", "götveren", "ibne", "pezevenk", "kahpe", "şerefsiz", "gavat", "kancık", "sürtük", "oç",
 ];
 const foldTr = (s: string) => s.toLocaleLowerCase("tr").replace(/[^a-zçğıöşü0-9\s]/g, " ");
