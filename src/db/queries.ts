@@ -725,7 +725,7 @@ export async function searchSuggestions(rawQ: string): Promise<SearchSuggestion>
 /** Herkese açık kullanıcı rafı (/raf/[handle]). */
 export type PublicProfile = {
   userId: string; handle: string; totalOwned: number; totalRead: number; seriesCount: number; marketValue: number;
-  topPublisher: string | null; followerCount: number; isFollowing: boolean; views: number; prefs: ShelfPrefs;
+  topPublisher: string | null; followerCount: number; isFollowing: boolean; likeCount: number; isLiked: boolean; views: number; prefs: ShelfPrefs;
   shelves: PersonalShelfRow[];
 };
 export async function publicUserShelf(handle: string, viewerId?: string | null, countView = false): Promise<PublicProfile | null> {
@@ -745,9 +745,11 @@ export async function publicUserShelf(handle: string, viewerId?: string | null, 
       FROM collection_items c
       LEFT JOIN LATERAL (SELECT min(l.price) AS price FROM listings l JOIN stores st ON st.id = l.store_id WHERE l.volume_id = c.volume_id AND l.in_stock AND ${ACTIVE}) b ON true
       WHERE c.user_id = ${u.id}`),
-    rows<{ followerCount: number; isFollowing: boolean }>(sql`
+    rows<{ followerCount: number; isFollowing: boolean; likeCount: number; isLiked: boolean }>(sql`
       SELECT (SELECT count(*)::int FROM shelf_follows WHERE followed_user_id = ${u.id}) AS "followerCount",
-             ${viewerId ? sql`EXISTS (SELECT 1 FROM shelf_follows WHERE follower_id = ${viewerId} AND followed_user_id = ${u.id})` : sql`false`} AS "isFollowing"`),
+             ${viewerId ? sql`EXISTS (SELECT 1 FROM shelf_follows WHERE follower_id = ${viewerId} AND followed_user_id = ${u.id})` : sql`false`} AS "isFollowing",
+             (SELECT count(*)::int FROM shelf_likes WHERE shelf_user_id = ${u.id}) AS "likeCount",
+             ${viewerId ? sql`EXISTS (SELECT 1 FROM shelf_likes WHERE user_id = ${viewerId} AND shelf_user_id = ${u.id})` : sql`false`} AS "isLiked"`),
     userOwnBookcase(u.id),
     counted ? rows(sql`UPDATE users SET shelf_views = shelf_views + 1 WHERE id = ${u.id}`) : Promise.resolve([]),
   ]);
@@ -755,6 +757,7 @@ export async function publicUserShelf(handle: string, viewerId?: string | null, 
     userId: u.id, handle: u.handle, totalOwned: stats?.owned ?? 0, totalRead: stats?.read ?? 0,
     seriesCount: shelves.length, marketValue: stats?.value ?? 0, topPublisher: stats?.topPub ?? null,
     followerCount: followStats?.followerCount ?? 0, isFollowing: Boolean(followStats?.isFollowing),
+    likeCount: followStats?.likeCount ?? 0, isLiked: Boolean(followStats?.isLiked),
     views: (u.views ?? 0) + (counted ? 1 : 0), prefs: sanitizeShelfPrefs(u.prefs), shelves,
   };
 }

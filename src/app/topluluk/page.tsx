@@ -3,10 +3,12 @@ import Link from "next/link";
 import { shelfInsights } from "@/db/queries";
 import { Cover } from "@/components/Cover";
 import { Gated, Stars, ThreadList, UserTag } from "@/components/community/CommunityBits";
+import { CommunityShelves } from "@/components/community/CommunityShelves";
 import { PageBand, PageHero } from "@/components/PageBand";
 import { currentUser } from "@/lib/auth";
 import { roomList } from "@/lib/chat";
 import { clubThread, readMap, recentReviews, recentThreads, topContributors } from "@/lib/community";
+import { communityShelves, parseShelfSort } from "@/lib/community-shelves";
 import { timeAgo } from "@/lib/community-shared";
 import { pageMeta } from "@/lib/seo";
 import { BadgeIcon } from "@/components/BadgeIcon";
@@ -25,16 +27,22 @@ export const metadata: Metadata = pageMeta({
 
 const COMMUNITY_BADGES = ["ilk-inceleme", "baski-uzmani", "cok-yardimci", "sohbet", "kurucu"];
 
-export default async function CommunityPage() {
-  const user = await currentUser();
-  const [club, threads, reviews, top, insights, rooms] = await Promise.all([
+export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ raflar?: string | string[] }> }) {
+  const [user, params] = await Promise.all([currentUser(), searchParams]);
+  const wanted = parseShelfSort(params.raflar);
+  const [club, threads, reviews, top, insights, rooms, wantedShelves] = await Promise.all([
     clubThread(),
     recentThreads(20),
     recentReviews(9),
     topContributors(20),
     user ? shelfInsights(user.id) : Promise.resolve(null),
     roomList(user?.id ?? null),
+    communityShelves(wanted ?? "begenilen", user?.id),
   ]);
+  // Sekme seçilmediyse ve henüz beğenilen raf yoksa boş liste yerine en kalabalık raflar açılır.
+  const fallback = !wanted && !wantedShelves.length;
+  const shelfSort = fallback ? "kalabalik" : wanted ?? "begenilen";
+  const shelves = fallback ? await communityShelves("kalabalik", user?.id) : wantedShelves;
   const progress = user ? await readMap(user.id, reviews.map((r) => r.seriesId)) : {};
   // Henüz değerlendirme yazmamış ve faydalı oyu almamış üyeler sıralamaya girmez.
   const best = top.filter((t) => t.reviews > 0 || t.helpful > 0).slice(0, 8);
@@ -106,6 +114,8 @@ export default async function CommunityPage() {
           ))}
         </ul>
       </PageBand>
+
+      <CommunityShelves items={shelves} sort={shelfSort} viewer={user ? { id: user.id, shelfPublic: Boolean(user.shelfPublic && user.handle) } : null} />
 
       <PageBand tone="wh" innerClassName="grid gap-10 lg:grid-cols-[1fr_20rem]">
         <section aria-labelledby="son-basliklar" className="space-y-3">

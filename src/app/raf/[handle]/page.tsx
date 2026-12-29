@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { publicUserShelf, shelfCompatibility, shelfInsights } from "@/db/queries";
 import { FollowShelfButton } from "@/components/FollowShelfButton";
+import { LikeShelfButton } from "@/components/LikeShelfButton";
 import { PageBand, PageHero } from "@/components/PageBand";
 import { PersonalBookcase } from "@/components/PersonalBookcase";
 import { AddableGrid } from "@/components/ShelfAdd";
@@ -76,13 +77,22 @@ export default async function PublicShelfPage({ params }: Props) {
           )
         }
         actions={
-          <FollowShelfButton
-            handle={profile.handle}
-            initialFollowing={profile.isFollowing}
-            initialCount={profile.followerCount}
-            loggedIn={Boolean(user)}
-            isOwner={isOwner}
-          />
+          <>
+            <FollowShelfButton
+              handle={profile.handle}
+              initialFollowing={profile.isFollowing}
+              initialCount={profile.followerCount}
+              loggedIn={Boolean(user)}
+              isOwner={isOwner}
+            />
+            <LikeShelfButton
+              handle={profile.handle}
+              initialLiked={profile.isLiked}
+              initialCount={profile.likeCount}
+              loggedIn={Boolean(user)}
+              isOwner={isOwner}
+            />
+          </>
         }
       >
         <div className="mag-panel p-4 sm:p-5">

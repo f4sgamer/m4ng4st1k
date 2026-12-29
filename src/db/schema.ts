@@ -667,6 +667,16 @@ export const shelfFollows = pgTable("shelf_follows", {
   index("shelf_follows_followed_idx").on(t.followedUserId),
 ]);
 
+/** Herkese açık raf beğenileri. */
+export const shelfLikes = pgTable("shelf_likes", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  shelfUserId: uuid("shelf_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.shelfUserId] }),
+  index("shelf_likes_shelf_idx").on(t.shelfUserId),
+]);
+
 /* ---------- Pazaryeri Satış Ortaklığı (Amazon TR, Trendyol, Hepsiburada) ---------- */
 /**
  * Fiyat kazımadan, program kurallarına tam uyumlu pazaryeri satış ortaklığı ayarları.

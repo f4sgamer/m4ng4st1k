@@ -1,4 +1,4 @@
-import { AtSign, Bell, BookOpen, CircleQuestionMark, MessageCircle, Newspaper, Package, Reply, ShieldAlert, ThumbsUp, UserPlus, type LucideIcon } from "lucide-react";
+import { AtSign, Bell, BookOpen, CircleQuestionMark, Heart, MessageCircle, Newspaper, Package, Reply, ShieldAlert, ThumbsUp, UserPlus, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ReadAllButton } from "@/components/community/CommunityForms";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Bildirimler", robots: { index: false } };
 
 const ICON: Record<string, LucideIcon> = {
-  follow: UserPlus, mention: AtSign, quote: Reply, reply_thread: MessageCircle, reply_review: MessageCircle, reply_news: Newspaper, helpful: ThumbsUp, question: CircleQuestionMark, release: Package, club: BookOpen, moderation: ShieldAlert,
+  follow: UserPlus, shelf_like: Heart, mention: AtSign, quote: Reply, reply_thread: MessageCircle, reply_review: MessageCircle, reply_news: Newspaper, helpful: ThumbsUp, question: CircleQuestionMark, release: Package, club: BookOpen, moderation: ShieldAlert,
 };
 
 export default async function NotificationsPage() {

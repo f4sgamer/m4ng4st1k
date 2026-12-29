@@ -6,9 +6,9 @@ import { flushMail, mailReady, queueMail } from "./mail";
 
 /**
  * Site geneli (topluluk) bildirimleri.
- * kind: follow | mention | quote | reply_thread | reply_review | reply_news | helpful | question | release | club | moderation
+ * kind: follow | shelf_like | mention | quote | reply_thread | reply_review | reply_news | helpful | question | release | club | moderation
  */
-export type NotifyKind = "follow" | "mention" | "quote" | "reply_thread" | "reply_review" | "reply_news" | "helpful" | "question" | "release" | "club" | "moderation";
+export type NotifyKind = "follow" | "shelf_like" | "mention" | "quote" | "reply_thread" | "reply_review" | "reply_news" | "helpful" | "question" | "release" | "club" | "moderation";
 
 /** E-posta da gönderilen bildirim türleri (kişiye doğrudan yazılanlar). */
 const MAIL_KINDS: NotifyKind[] = ["question", "mention", "quote", "reply_thread", "reply_review"];
