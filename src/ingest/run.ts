@@ -3,6 +3,7 @@ import { getDb, rows } from "@/db/client";
 import * as s from "@/db/schema";
 import { fold, slugify } from "@/lib/text";
 import type { RawItem, StoreAdapter } from "./adapters";
+import { pickCoverUrls } from "./covers";
 import { PoliteClient } from "./http";
 import { Matcher } from "./match";
 import { ADAPTERS } from "./registry";
@@ -295,9 +296,7 @@ export async function matchAll() {
   // Bu turda yeni bağlanan ön sipariş ilanlarının cildi de hemen "ön sipariş" görünsün.
   await syncPreorders();
   // Kapağı olmayan ciltlere, bağlı ilanlardan sonradan gelen kapak işlenir (ilk eşleşmede kapak yoksa boş kalıyordu).
-  await db.execute(sql`
-    UPDATE volumes v SET cover_url = (SELECT l.cover_url FROM listings l WHERE l.volume_id = v.id AND l.cover_url IS NOT NULL ORDER BY l.id LIMIT 1)
-    WHERE v.cover_url IS NULL AND EXISTS (SELECT 1 FROM listings l WHERE l.volume_id = v.id AND l.cover_url IS NOT NULL)`);
+  await pickCoverUrls();
 }
 
 /** Mağaza listesindeki sıra, gerçek tıklama verisi birikene kadar popülerlik göstergesidir. */

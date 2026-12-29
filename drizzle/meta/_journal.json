@@ -232,6 +232,13 @@
       "when": 1796800016000,
       "tag": "0032_iletisim",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796800017000,
+      "tag": "0033_kapak_kalite",
+      "breakpoints": true
     }
   ]
 }

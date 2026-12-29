@@ -8,6 +8,7 @@ import { getHandle, rows } from "../src/db/client";
 import * as s from "../src/db/schema";
 import { applyAnimeGuides } from "../src/ingest/anime-guides";
 import { undoMixedCatalogSeries } from "../src/ingest/ai-matcher";
+import { dropSmallCovers } from "../src/ingest/covers";
 import { mergeDuplicateSeries } from "../src/ingest/merge-series";
 import { applyShelves } from "../src/ingest/shelves";
 import { fold, slugify } from "../src/lib/text";
@@ -71,6 +72,8 @@ async function main() {
       if (mixed.series) console.log(`Karışık katalog temizliği: ${mixed.series} hatalı seri geri alındı (${mixed.undone} işlem).`);
       const merged = await mergeDuplicateSeries();
       if (merged) console.log(`Tekrar eden seriler birleştirildi: ${merged.moved} cilt taşındı, ${merged.removed} seri kaldırıldı${merged.missing.length ? `; bulunamayan: ${merged.missing.join(", ")}` : ""}.`);
+      const small = await dropSmallCovers();
+      if (small) console.log(`Düşük çözünürlüklü ${small} kapak kaldırıldı; büyükleri sonraki kapak taramasında aranır.`);
       const ag = await applyAnimeGuides();
       console.log(`Veritabanı hazır. Anime rehberi: ${ag.matched}/${ag.total} seri eşleşti, ${ag.updated} seri güncellendi.`);
       return h.close();

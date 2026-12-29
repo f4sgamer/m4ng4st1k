@@ -89,6 +89,8 @@ export const volumes = pgTable("volumes", {
   coverUrl: text("cover_url"),
   /** Sunucumuzda saklanan kapak dosyası (COVER_DIR). */
   coverFile: text("cover_file"),
+  /** Çözünürlüğü yetersiz (MIN_COVER_WIDTH altı) ya da bozuk çıkan kapak adresleri; bir daha denenmez. */
+  coverRejected: text("cover_rejected").array().notNull().default(sql`'{}'::text[]`),
   /** Kapaktan çıkarılan sırt rengi (#rrggbb). */
   tone: text("tone"),
   releaseDate: date("release_date"),

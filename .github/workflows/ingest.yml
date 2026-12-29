@@ -6,13 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Çalışma modu (full: tüm mağazalar + AI + haberler, ai-only: sadece AI eşleştirme & kapak)"
+        description: "Çalışma modu (full: tüm mağazalar + AI + haberler, ai-only: sadece AI eşleştirme & kapak, covers: sadece kapaklar)"
         required: false
         default: "full"
         type: choice
         options:
           - full
           - ai-only
+          - covers
       stores:
         description: "Belirli mağaza anahtarları (boşsa tümü; sadece full modda)"
         required: false
@@ -56,6 +57,8 @@ jobs:
 
           if [ "$INGEST_MODE" = "ai-only" ]; then
             su -s /bin/bash mangastik -c "cd /var/www/mangastik && npx tsx scripts/ingest.ts --yok --kapak=200 --ai-limit=250"
+          elif [ "$INGEST_MODE" = "covers" ]; then
+            su -s /bin/bash mangastik -c "cd /var/www/mangastik && npx tsx scripts/ingest.ts --yalniz-kapak --kapak=3000 --isbn-kapak=2000 --kapak-dakika=40"
           elif [ -n "$INGEST_STORES" ]; then
             # Yalnızca güvenli mağaza anahtarı karakterlerine izin ver
             SAFE_STORES=$(printf '%s' "$INGEST_STORES" | tr -cd 'a-z0-9 -')

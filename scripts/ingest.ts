@@ -2,6 +2,7 @@
  * Fiyat güncelleme: tsx scripts/ingest.ts [mağaza...] [--isbn=200] [--kapak=300] [--dosya=klasör]
  * --dosya: önceden alınmış <mağaza>.json dosyalarını kullanır (siteye istek atmaz).
  * --yok: mağazaları taramaz, yalnızca eşleştirme/tür/kapak adımlarını çalıştırır.
+ * --yalniz-kapak: yalnızca kapakları arar ve indirir. --kapak-dakika=25: her kapak adımının süre sınırı.
  * --yeniden-eslestir: kataloğu ilanlardan yeniden kurar (kullanıcı verisi varsa reddeder).
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -33,12 +34,25 @@ async function rebuild() {
   for (const st of await rows<{ id: number }>(sql`SELECT id FROM stores ORDER BY id`)) await refreshRanks(st.id);
 }
 
+/** Mağaza kapakları → bulunamayanlar için ISBN araması → aramadan çıkanlar. */
+async function covers(limit: number, isbnLimit: number, minutes: number) {
+  await downloadCovers(limit, minutes);
+  try { await findCoversByIsbn(isbnLimit, minutes); } catch (e) { console.error("ISBN kapak araması:", e); }
+  await downloadCovers(limit, minutes);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
   const names = args.filter((a) => !a.startsWith("--"));
   const h = await getHandle();
   await h.migrate();
+  const coverMinutes = Number(opt("kapak-dakika") ?? 25);
+  if (args.includes("--yalniz-kapak")) {
+    await covers(Number(opt("kapak") ?? 500), Number(opt("isbn-kapak") ?? 300), coverMinutes);
+    await h.close();
+    process.exit(0);
+  }
   await purgeSample();
   await deactivateBrokenStores();
   let failed = 0;
@@ -82,11 +96,7 @@ async function main() {
     const n = await ingestNews();
     console.log(`Haberler: ${n.added} yeni haber (${n.checked} tarandı).`);
   } catch (e) { console.error("Haber taraması:", e); }
-  if (opt("kapak")) {
-    // Kitapseç'e 2 saniyede bir istek: 300 cilt ≈ 10 dakika.
-    try { await findCoversByIsbn(Number(opt("isbn-kapak") ?? 300)); } catch (e) { console.error("ISBN kapak araması:", e); }
-    await downloadCovers(Number(opt("kapak")));
-  }
+  if (opt("kapak")) await covers(Number(opt("kapak")), Number(opt("isbn-kapak") ?? 300), coverMinutes);
   await h.close();
   process.exit(failed ? 1 : 0);
 }
